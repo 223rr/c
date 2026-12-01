@@ -919,6 +919,7 @@ const char kIndexHtml[] = R"HTML(<<!DOCTYPE html>
         <button type="button" id="clearDone">清空已完成</button>
         <button type="button" id="openTrash">回收站</button>
         <button type="button" id="openTags">标签</button>
+        <button type="button" id="openImport">导入</button>
         <button type="button" id="openReview">今日回顾</button>
         <button type="button" id="openStats">打卡</button>
         <a href="/api/export.md">导出 Markdown</a>
@@ -1004,6 +1005,19 @@ const char kIndexHtml[] = R"HTML(<<!DOCTYPE html>
       <button type="button" id="pomoToggle">开始</button>
       <button type="button" id="pomoRecord">结束并记录</button>
       <button type="button" class="ghost" id="pomoClose">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="importModal" role="dialog" aria-modal="true" aria-labelledby="importTitle">
+  <div class="modal">
+    <h2 id="importTitle">导入任务</h2>
+    <p class="hint">每行一条，字段用制表符分隔：标题　优先级　截止日　目标完成日　标签（后四项可省略）</p>
+    <textarea id="importText" placeholder="写周报&#9;高&#9;2026-12-05&#9;2026-12-03&#9;工作 汇报&#10;买菜&#9;低&#9;2026-12-02&#10;- [ ] 只有标题也可以"></textarea>
+    <label class="upload">选择 .txt / .md 文件<input type="file" id="importFile" accept=".txt,.md,text/plain" hidden></label>
+    <div class="actions-row">
+      <button type="button" class="cancel" id="importCancel">取消</button>
+      <button type="button" id="importDo">导入</button>
     </div>
   </div>
 </div>
@@ -1962,6 +1976,42 @@ const char kIndexHtml[] = R"HTML(<<!DOCTYPE html>
   $("tagClose").addEventListener("click", closeTags);
   $("tagBack").addEventListener("click", closeTags);
 
+  /* ---------- 导入 ---------- */
+  function closeImport() { $("importModal").classList.remove("show"); }
+
+  $("openImport").addEventListener("click", function () {
+    $("importText").value = "";
+    $("importModal").classList.add("show");
+    $("importText").focus();
+  });
+  $("importCancel").addEventListener("click", closeImport);
+  $("importModal").addEventListener("click", function (event) {
+    if (event.target === this) closeImport();
+  });
+  $("importFile").addEventListener("change", function () {
+    var file = this.files && this.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () { $("importText").value = String(reader.result || ""); };
+    reader.readAsText(file, "utf-8");
+    this.value = "";
+  });
+  $("importDo").addEventListener("click", function () {
+    var text = $("importText").value;
+    if (!text.trim()) {
+      setStatus("没有可导入的内容", "err");
+      return;
+    }
+    fetch("/api/import", { method: "POST", body: new Blob([text], { type: "text/plain;charset=utf-8" }) })
+      .then(function (res) { return res.json(); })
+      .then(function (data) {
+        closeImport();
+        setStatus("导入 " + data.added + " 条，跳过 " + data.skipped + " 条", "ok");
+        return refresh();
+      })
+      .catch(function (err) { setStatus(err.message, "err"); });
+  });
+
   /* ---------- 复盘 / 打卡 ---------- */
   var lastStats = null;
   var lastAllDone = null;
@@ -2093,6 +2143,7 @@ const char kIndexHtml[] = R"HTML(<<!DOCTYPE html>
     closeTags();
     closePomo();
     closeLightbox();
+    closeImport();
     $("reviewModal").classList.remove("show");
     $("statsModal").classList.remove("show");
   });
