@@ -2364,6 +2364,14 @@ std::string toLower(std::string text) {
     return text;
 }
 
+std::string trim(const std::string& text) {
+    std::size_t begin = 0;
+    while (begin < text.size() && std::isspace(static_cast<unsigned char>(text[begin]))) ++begin;
+    std::size_t end = text.size();
+    while (end > begin && std::isspace(static_cast<unsigned char>(text[end - 1]))) --end;
+    return text.substr(begin, end - begin);
+}
+
 std::string jsonEscape(const std::string& text) {
     std::ostringstream out;
     for (unsigned char c : text) {
@@ -2904,7 +2912,8 @@ int main(int argc, char* argv[]) {
         }
         const Query query = parseQuery(rawQuery);
 
-        const bool isUpload = method == "POST" && (path == "/api/attach" || path == "/api/decor");
+        const bool isUpload = method == "POST" && (path == "/api/attach" || path == "/api/decor" ||
+                                                   path == "/api/import");
         if (method != "GET" && !isUpload) {
             respond(client, 405, "Method Not Allowed", "application/json",
                     errorJson("only GET is supported"));
@@ -2924,6 +2933,93 @@ int main(int argc, char* argv[]) {
                 }), tasks.end());
             }
             respond(client, 200, "OK", "application/json", tasksToJson(tasks));
+        } else if (path == "/api/import") {
+            // 批量导入：每行一条，字段用制表符或 | 分隔：标题、优先级、截止、目标、标签
+            const std::string body = readBody(client, request, contentLengthOf(request));
+            std::istringstream lines(body);
+            std::string line;
+            int added = 0;
+            int skipped = 0;
+            std::ostringstream ids;
+
+            while (std::getline(lines, line)) {
+                if (!line.empty() && line.back() == '\r') line.pop_back();
+                std::string text = trim(line);
+                if (text.empty() || text[0] == '#') continue;
+
+                // 兼容 Markdown 待办： "- [ ] 标题" / "- [x] 标题"
+                if (text.rfind("- [", 0) == 0 && text.size() > 5 && text[4] == ']') {
+                    bool doneMark = text[3] == 'x' || text[3] == 'X';
+                    text = trim(text.substr(5));
+                    if (doneMark) { /* 保持未完成，导入后再手动勾选 */ }
+                }
+
+                std::vector<std::string> fields;
+                char separator = text.find('\t') != std::string::npos ? '\t' : '|';
+                std::size_t start = 0;
+                while (true) {
+                    const std::size_t at = text.find(separator, start);
+                    if (at == std::string::npos) { fields.push_back(text.substr(start)); break; }
+                    fields.push_back(text.substr(start, at - start));
+                    start = at + 1;
+                }
+
+                const std::string title = trim(fields[0]);
+                if (title.empty()) { ++skipped; continue; }
+
+                Priority priority = Priority::Medium;
+                if (fields.size() > 1 && !trim(fields[1]).empty()) {
+                    priorityFromValue(trim(fields[1]), priority);
+                }
+                const std::string due = fields.size() > 2 ? trim(fields[2]) : "";
+                const std::string target = fields.size() > 3 ? trim(fields[3]) : "";
+                const std::string tags = fields.size() > 4 ? trim(fields[4]) : "";
+
+                const bool datesOk = (due.empty() || isValidDate(due)) &&
+                                     (target.empty() || isValidDate(target)) &&
+                                     datesConsistent(due, target);
+                if (!datesOk) { ++skipped; continue; }
+
+                if (!manager.add(title, priority, due, target, "")) { ++skipped; continue; }
+
+                const std::vector<Task> all = manager.sorted(SortMode::Id);
+                const int newId = all.empty() ? 0 : all.back().id;
+                if (ids.tellp() > 0) ids << ',';
+                ids << newId;
+
+                std::string token;
+                for (char c : tags) {
+                    if (c == ',' || c == ' ' || c == '\t') {
+                        if (!token.empty()) manager.addTag(newId, token);
+                        token.clear();
+                    } else if (static_cast<unsigned char>(c) >= 0x20) {
+                        token.push_back(c);
+                    }
+                }
+                if (!token.empty()) manager.addTag(newId, token);
+                ++added;
+            }
+
+            manager.save(dataPath);
+            respond(client, 200, "OK", "application/json",
+                    "{\"ok\":true,\"added\":" + std::to_string(added) +
+                    ",\"skipped\":" + std::to_string(skipped) +
+                    ",\"ids\":[" + ids.str() + "]}");
+        } else if (path == "/api/help") {
+            std::ostringstream out;
+            out << "{\"name\":\"Task Journal\",\"port\":" << port << ",\"endpoints\":["
+                << "\"GET /api/tasks?sort=id|priority|date&q=关键词\","
+                << "\"GET /api/add?title=&priority=1-3&due=YYYY-MM-DD&target=YYYY-MM-DD&repeat=daily|weekly|monthly&tags=工作 生活\","
+                << "\"POST /api/import  (正文每行一条：标题[\\t优先级][\\t截止][\\t目标][\\t标签]，也接受 - [ ] 标题)\","
+                << "\"GET /api/done?id=\",\"GET /api/remove?id=\",\"GET /api/update?id=&priority=&due=&target=\","
+                << "\"GET /api/subadd?id=&title=\",\"GET /api/subtoggle?id=&index=\",\"GET /api/subremove?id=&index=\","
+                << "\"GET /api/notes?id=&notes=\",\"POST /api/attach?id=&name=\",\"GET /api/attach?name=\",\"GET /api/detach?id=&name=\","
+                << "\"GET /api/tags 用 /api/tasks 的 tags 字段\",\"GET /api/stats\",\"GET /api/reviews\",\"GET /api/review?date=&mood=&text=\","
+                << "\"GET /api/trash\",\"GET /api/restore?index=\",\"GET /api/clear-done\",\"GET /api/undo\",\"GET /api/export.md\","
+                << "\"GET /api/decor\",\"POST /api/decor?name=\",\"GET /api/decor/update?name=&x=&y=&scale=&rot=\",\"GET /api/decor/remove?name=\","
+                << "\"GET /api/sticker?id=&sticker=\",\"GET /api/spent?id=&seconds=\""
+                << "]}";
+            respond(client, 200, "OK", "application/json", out.str());
         } else if (path == "/api/add") {
             const std::string title = queryValue(query, "title");
             const std::string due = queryValue(query, "due");
