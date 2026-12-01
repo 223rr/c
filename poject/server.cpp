@@ -372,6 +372,109 @@ const char kIndexHtml[] = R"HTML(<<!DOCTYPE html>
     font-size: 13.5px; color: var(--red); cursor: pointer;
     border-bottom: 1px dashed rgba(158, 66, 50, .6);
   }
+
+  /* 摆拍：宝丽来风格照片 */
+  .photos { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+  .photo {
+    position: relative;
+    background: #fffdf7;
+    padding: 5px 5px 20px;
+    box-shadow: 0 6px 14px -10px rgba(60, 48, 30, .9), 0 1px 0 rgba(255,255,255,.8) inset;
+    border: 1px solid #e6dcc4;
+    cursor: zoom-in;
+    transition: transform .18s, box-shadow .18s;
+  }
+  .photo:nth-child(3n+1) { transform: rotate(-2.2deg); }
+  .photo:nth-child(3n+2) { transform: rotate(1.6deg); }
+  .photo:nth-child(3n)   { transform: rotate(-.8deg); }
+  .photo:hover { transform: rotate(0) scale(1.04); box-shadow: 0 10px 22px -12px rgba(60, 48, 30, 1); z-index: 2; }
+  .photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .photo i {
+    position: absolute; top: -9px; left: 50%; transform: translateX(-50%) rotate(-3deg);
+    width: 44px; height: 14px; background: var(--tape);
+    border-left: 1px dashed rgba(120,100,60,.25);
+    border-right: 1px dashed rgba(120,100,60,.25);
+  }
+  .photos.small .photo { width: 76px; height: 76px; padding: 4px 4px 4px; }
+  .photos.small .photo img { width: 100%; height: 100%; }
+  .photos.small .photo i { display: none; }
+  .photos.large .photo { width: 128px; height: 148px; }
+  .photos.large .photo img { height: 118px; }
+
+  .lightbox {
+    position: fixed; inset: 0; z-index: 60;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(30, 24, 14, .78);
+    padding: 34px;
+  }
+  .lightbox.show { display: flex; }
+  .lightbox img {
+    max-width: 100%; max-height: 100%;
+    background: #fffdf7; padding: 10px 10px 34px;
+    box-shadow: 0 30px 60px -30px rgba(0, 0, 0, .9);
+    transform: rotate(-.6deg);
+  }
+
+  /* 手账表面装饰层：贴在纸面上，压住正文，方便直接拖动 */
+  .decor-layer { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+  .decor {
+    position: absolute;
+    pointer-events: auto;
+    cursor: grab;
+    touch-action: none;
+    filter: drop-shadow(0 8px 12px rgba(60, 48, 30, .28));
+  }
+  .decor img { display: block; width: 100%; height: auto; pointer-events: none; user-select: none; }
+  .decor.selected { outline: 1px dashed rgba(158, 66, 50, .75); outline-offset: 3px; }
+  .decor.selected:active { cursor: grabbing; }
+  .decor-tools {
+    position: absolute; top: -24px; right: -4px;
+    display: none; gap: 4px;
+  }
+  .decor.selected .decor-tools { display: flex; }
+  .decor-tools button {
+    font: inherit; font-size: 11px; line-height: 1;
+    padding: 3px 6px; cursor: pointer;
+    color: var(--ink-soft); background: #fffdf7;
+    border: 1px solid #cdbf9f; border-radius: 3px;
+  }
+  .decor-tools button:hover { color: var(--red); border-color: var(--red); }
+  .decor-resize {
+    position: absolute; right: -7px; bottom: -7px;
+    width: 15px; height: 15px; border-radius: 50%;
+    background: #fffdf7; border: 1.5px solid var(--red);
+    cursor: nwse-resize; display: none;
+    touch-action: none;
+  }
+  .decor.selected .decor-resize { display: block; }
+  .decor-rotate {
+    position: absolute; left: -7px; top: -7px;
+    width: 15px; height: 15px; border-radius: 50%;
+    background: #fffdf7; border: 1.5px solid var(--blue);
+    cursor: grab; display: none;
+    touch-action: none;
+    font-size: 10px; line-height: 12px; text-align: center; color: var(--blue);
+  }
+  .decor.selected .decor-rotate { display: block; }
+
+  /* 装饰入口：右下角常驻按钮 */
+  .decor-fab {
+    position: fixed; right: 22px; bottom: 22px; z-index: 20;
+    display: inline-flex; align-items: center; gap: 7px;
+    font: inherit; font-size: 14.5px; letter-spacing: .08em;
+    color: #fff6e6;
+    background: linear-gradient(180deg, #ac4a39, #8f3d2d);
+    border: 0; border-radius: 999px; padding: 11px 20px 12px;
+    box-shadow: 0 14px 26px -14px rgba(110, 42, 30, .95), 0 1px 0 rgba(255,255,255,.18) inset;
+    cursor: pointer;
+    transition: transform .15s, filter .15s;
+  }
+  .decor-fab:hover { filter: brightness(1.07); transform: translateY(-1px); }
+  .decor-fab.pulse { animation: fabPulse 1.5s ease 3; }
+  @keyframes fabPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.07); box-shadow: 0 18px 32px -14px rgba(110, 42, 30, 1); }
+  }
   .drawer-foot {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
     padding-top: 12px; border-top: 1px dashed #ded0b0;
@@ -729,6 +832,7 @@ const char kIndexHtml[] = R"HTML(<<!DOCTYPE html>
 
 <div class="wrap">
   <section class="sheet">
+    <div class="decor-layer" id="decorLayer" aria-hidden="true"></div>
     <span class="tape" aria-hidden="true"></span>
     <svg class="clip" viewBox="0 0 34 64" fill="none" stroke="currentColor" stroke-width="2.4"
          stroke-linecap="round" aria-hidden="true">
@@ -818,6 +922,7 @@ const char kIndexHtml[] = R"HTML(<<!DOCTYPE html>
         <button type="button" id="openReview">今日回顾</button>
         <button type="button" id="openStats">打卡</button>
         <a href="/api/export.md">导出 Markdown</a>
+        <input type="file" id="decorInput" accept="image/*" multiple hidden>
       </div>
       <span class="count" id="count"></span>
     </div>
@@ -826,6 +931,10 @@ const char kIndexHtml[] = R"HTML(<<!DOCTYPE html>
     <footer>— 本地手账 · 仅 127.0.0.1 —</footer>
   </section>
 </div>
+
+<button class="decor-fab" id="decorFab" type="button" title="贴一张图片装饰纸面">🖼 装饰纸面</button>
+
+<div class="lightbox" id="lightbox" aria-hidden="true"><img id="lightboxImg" alt="照片"></div>
 
 <div class="toast" id="toast">
   <span id="toastText"></span>
@@ -842,6 +951,9 @@ const char kIndexHtml[] = R"HTML(<<!DOCTYPE html>
     <span class="field-label">备注</span>
     <textarea id="notes" placeholder="写点细节、贴个链接…"></textarea>
     <div class="links" id="links"></div>
+
+    <span class="field-label" style="display:block;margin-top:14px">照片</span>
+    <div class="photos large" id="photos"></div>
 
     <span class="field-label" style="display:block;margin-top:14px">贴纸</span>
     <div class="stickers" id="stickers"></div>
@@ -1249,6 +1361,10 @@ const char kIndexHtml[] = R"HTML(<<!DOCTYPE html>
     meta.appendChild(subBtn);
     body.appendChild(meta);
 
+    var strip = el("div", "photos small");
+    renderPhotos(strip, task, "small");
+    if (strip.children.length) body.appendChild(strip);
+
     if (expandedSubs[task.id]) body.appendChild(renderSubs(task));
     li.appendChild(body);
 
@@ -1471,14 +1587,58 @@ const char kIndexHtml[] = R"HTML(<<!DOCTYPE html>
     }
   }
 
+  function isImage(name) {
+    return /\.(png|jpe?g|gif|webp|bmp)$/i.test(name);
+  }
+
+  function photoUrl(name) {
+    return "/attach?name=" + encodeURIComponent(name);
+  }
+
+  function openLightbox(name) {
+    $("lightboxImg").src = photoUrl(name);
+    $("lightbox").classList.add("show");
+    $("lightbox").setAttribute("aria-hidden", "false");
+  }
+
+  function closeLightbox() {
+    $("lightbox").classList.remove("show");
+    $("lightbox").setAttribute("aria-hidden", "true");
+    $("lightboxImg").src = "";
+  }
+
+  $("lightbox").addEventListener("click", closeLightbox);
+
+  // 生成宝丽来风格的照片贴纸
+  function buildPhoto(name, sizeClass) {
+    var box = el("div", "photo");
+    var img = document.createElement("img");
+    img.src = photoUrl(name);
+    img.alt = name.replace(/^\d+_/, "");
+    img.loading = "lazy";
+    box.appendChild(img);
+    box.appendChild(el("i"));
+    box.title = "点击放大";
+    box.addEventListener("click", function () { openLightbox(name); });
+    return box;
+  }
+
+  function renderPhotos(container, task, sizeClass) {
+    container.innerHTML = "";
+    (task.files || []).filter(isImage).forEach(function (name) {
+      container.appendChild(buildPhoto(name, sizeClass));
+    });
+    container.hidden = !container.children.length;
+  }
+
   function renderFiles(task) {
     var list = $("files");
     list.innerHTML = "";
-    (task.files || []).forEach(function (name) {
+    (task.files || []).filter(function (name) { return !isImage(name); }).forEach(function (name) {
       var li = document.createElement("li");
 
       var a = document.createElement("a");
-      a.href = "/attach?name=" + encodeURIComponent(name);
+      a.href = photoUrl(name);
       a.textContent = name.replace(/^\d+_/, "");
       a.target = "_blank";
       a.rel = "noreferrer";
@@ -1496,6 +1656,8 @@ const char kIndexHtml[] = R"HTML(<<!DOCTYPE html>
       li.appendChild(del);
       list.appendChild(li);
     });
+
+    renderPhotos($("photos"), task, "large");
   }
 
   function openDrawer(task) {
@@ -1555,8 +1717,7 @@ const char kIndexHtml[] = R"HTML(<<!DOCTYPE html>
   });
   $("saveNotes").addEventListener("click", saveNotes);
 
-  $("fileInput").addEventListener("change", function () {
-    if (!drawerTask) return;
+  $("fileInput").addEventListener("change", function () {    if (!drawerTask) return;
     var id = drawerTask.id;
     var picked = Array.prototype.slice.call(this.files || []);
     if (!picked.length) return;
@@ -1574,6 +1735,33 @@ const char kIndexHtml[] = R"HTML(<<!DOCTYPE html>
       setDrawerStatus("上传完成");
       return reloadDrawer();
     }).catch(function (err) { setDrawerStatus(err.message, true); });
+  });
+
+  // 直接粘贴截图：抽屉打开时把剪贴板里的图片存成任务照片
+  function uploadBlob(id, blob, name) {
+    setDrawerStatus("上传中…");
+    return fetch("/api/attach?id=" + id + "&name=" + encodeURIComponent(name),
+                 { method: "POST", body: blob })
+      .then(function () {
+        setDrawerStatus("已插入照片");
+        return reloadDrawer();
+      })
+      .catch(function (err) { setDrawerStatus(err.message, true); });
+  }
+
+  document.addEventListener("paste", function (event) {
+    if (!drawerTask) return;
+    var items = (event.clipboardData && event.clipboardData.items) || [];
+    for (var i = 0; i < items.length; ++i) {
+      if (items[i].type && items[i].type.indexOf("image/") === 0) {
+        var blob = items[i].getAsFile();
+        if (blob) {
+          event.preventDefault();
+          uploadBlob(drawerTask.id, blob, "paste-" + Date.now() + ".png");
+        }
+        return;
+      }
+    }
   });
 
   $("drawerClose").addEventListener("click", closeDrawer);
@@ -1904,6 +2092,7 @@ const char kIndexHtml[] = R"HTML(<<!DOCTYPE html>
     closeTrash();
     closeTags();
     closePomo();
+    closeLightbox();
     $("reviewModal").classList.remove("show");
     $("statsModal").classList.remove("show");
   });
@@ -1916,6 +2105,202 @@ const char kIndexHtml[] = R"HTML(<<!DOCTYPE html>
     var input = $(id);
     input.addEventListener("input", function () { syncDateStyle(input); });
     input.addEventListener("change", function () { syncDateStyle(input); });
+  });
+
+  /* ---------- 手账表面装饰 ---------- */
+  var decorItems = [];
+
+  function persistDecor(item) {
+    var query = "?name=" + encodeURIComponent(item.name) +
+                "&x=" + item.x.toFixed(2) + "&y=" + item.y.toFixed(2) +
+                "&scale=" + item.scale.toFixed(2) + "&rot=" + item.rot.toFixed(2);
+    return api("/api/decor/update" + query).then(function (data) {
+      decorItems = data.items;
+    }).catch(function (err) { setStatus(err.message, "err"); });
+  }
+
+  function selectDecor(box) {
+    Array.prototype.forEach.call($("decorLayer").querySelectorAll(".decor"), function (node) {
+      node.classList.remove("selected");
+    });
+    if (box) box.classList.add("selected");
+  }
+
+  $("decorLayer").addEventListener("pointerdown", function (event) {
+    if (!event.target.closest(".decor")) selectDecor(null);
+  });
+
+  function renderDecor() {
+    var layer = $("decorLayer");
+    layer.innerHTML = "";
+
+    decorItems.forEach(function (item) {
+      var box = el("div", "decor");
+      box.style.left = item.x + "%";
+      box.style.top = item.y + "%";
+      box.style.width = Math.round(150 * item.scale) + "px";
+      box.style.transform = "translate(-50%, -50%) rotate(" + item.rot + "deg)";
+
+      var img = document.createElement("img");
+      img.src = "/decor?name=" + encodeURIComponent(item.name);
+      img.alt = "";
+      img.draggable = false;
+      box.appendChild(img);
+
+      var tools = el("div", "decor-tools");
+      var bigger = el("button", "", "＋");
+      bigger.type = "button";
+      bigger.title = "放大";
+      bigger.addEventListener("click", function () {
+        item.scale = Math.min(3, item.scale + 0.15);
+        box.style.width = Math.round(150 * item.scale) + "px";
+        persistDecor(item);
+      });
+      var smaller = el("button", "", "－");
+      smaller.type = "button";
+      smaller.title = "缩小";
+      smaller.addEventListener("click", function () {
+        item.scale = Math.max(0.3, item.scale - 0.15);
+        box.style.width = Math.round(150 * item.scale) + "px";
+        persistDecor(item);
+      });
+      var remove = el("button", "", "✕");
+      remove.type = "button";
+      remove.title = "移除装饰";
+      remove.addEventListener("click", function () {
+        api("/api/decor/remove?name=" + encodeURIComponent(item.name))
+          .then(function (data) { decorItems = data.items; renderDecor(); })
+          .catch(function (err) { setStatus(err.message, "err"); });
+      });
+      tools.appendChild(bigger);
+      tools.appendChild(smaller);
+      tools.appendChild(remove);
+      box.appendChild(tools);
+
+      // 右下角手柄：拖动改大小
+      var handle = el("span", "decor-resize");
+      handle.title = "拖动调整大小";      box.appendChild(handle);
+
+      // 左上角手柄：拖动旋转
+      var rotateHandle = el("span", "decor-rotate", "↻");
+      rotateHandle.title = "拖动旋转";
+      box.appendChild(rotateHandle);
+      rotateHandle.addEventListener("pointerdown", function (event) {
+        event.stopPropagation();
+        event.preventDefault();
+        selectDecor(box);
+        var rect = box.getBoundingClientRect();
+        var centerX = rect.left + rect.width / 2;
+        var centerY = rect.top + rect.height / 2;
+        try { rotateHandle.setPointerCapture(event.pointerId); } catch (err) {}
+
+        function move(moveEvent) {
+          var angle = Math.atan2(moveEvent.clientY - centerY, moveEvent.clientX - centerX) * 180 / Math.PI;
+          item.rot = Math.round((angle + 90) * 10) / 10;
+          box.style.transform = "translate(-50%, -50%) rotate(" + item.rot + "deg)";
+        }
+        function up() {
+          rotateHandle.removeEventListener("pointermove", move);
+          rotateHandle.removeEventListener("pointerup", up);
+          persistDecor(item);
+        }
+        rotateHandle.addEventListener("pointermove", move);
+        rotateHandle.addEventListener("pointerup", up);
+      });
+      handle.addEventListener("pointerdown", function (event) {
+        event.stopPropagation();
+        event.preventDefault();
+        selectDecor(box);
+        var startX = event.clientX;
+        var startWidth = 150 * item.scale;
+        try { handle.setPointerCapture(event.pointerId); } catch (err) {}
+
+        function move(moveEvent) {
+          var width = startWidth + (moveEvent.clientX - startX);
+          width = Math.max(40, Math.min(600, width));
+          item.scale = width / 150;
+          box.style.width = Math.round(width) + "px";
+        }
+        function up() {
+          handle.removeEventListener("pointermove", move);
+          handle.removeEventListener("pointerup", up);
+          persistDecor(item);
+        }
+        handle.addEventListener("pointermove", move);
+        handle.addEventListener("pointerup", up);
+      });
+
+      box.addEventListener("pointerdown", function (event) {
+        if (event.target.closest(".decor-tools")) return;
+        selectDecor(box);
+        var rect = layer.getBoundingClientRect();
+        var startX = event.clientX;
+        var startY = event.clientY;
+        var originX = item.x;
+        var originY = item.y;
+        try { box.setPointerCapture(event.pointerId); } catch (err) {}
+
+        function move(moveEvent) {
+          var nextX = originX + (moveEvent.clientX - startX) / rect.width * 100;
+          var nextY = originY + (moveEvent.clientY - startY) / rect.height * 100;
+          item.x = Math.max(-30, Math.min(130, nextX));
+          item.y = Math.max(-30, Math.min(130, nextY));
+          box.style.left = item.x + "%";
+          box.style.top = item.y + "%";
+        }
+        function up() {
+          box.removeEventListener("pointermove", move);
+          box.removeEventListener("pointerup", up);
+          persistDecor(item);
+        }
+        box.addEventListener("pointermove", move);
+        box.addEventListener("pointerup", up);
+        event.preventDefault();
+      });
+
+      layer.appendChild(box);
+    });
+  }
+
+  function loadDecor() {
+    return api("/api/decor").then(function (data) {
+      decorItems = data.items;
+      renderDecor();
+      // 还没有装饰时，让右下角按钮跳一下，提示可以贴图
+      var fab = $("decorFab");
+      if (!decorItems.length && !fab.dataset.seen) {
+        fab.dataset.seen = "1";
+        fab.classList.add("pulse");
+      }
+    }).catch(function (err) { setStatus(err.message, "err"); });
+  }
+
+  $("decorFab").addEventListener("click", function () {
+    $("decorFab").classList.remove("pulse");
+    $("decorInput").click();
+  });
+
+  $("decorInput").addEventListener("change", function () {
+    var files = Array.prototype.slice.call(this.files || []);
+    if (!files.length) return;
+
+    var chain = Promise.resolve();
+    files.forEach(function (file) {
+      chain = chain.then(function () {
+        return fetch("/api/decor?name=" + encodeURIComponent(file.name),
+                     { method: "POST", body: file });
+      });
+    });
+    chain.then(function () {
+      $("decorInput").value = "";
+      return loadDecor();
+    }).then(function () {
+      var last = decorItems[decorItems.length - 1];
+      if (last && !last.rot) {
+        last.rot = Math.round((Math.random() * 6 - 3) * 10) / 10;
+        return persistDecor(last);
+      }
+    }).catch(function (err) { setStatus(err.message, "err"); });
   });
 
   /* ---------- 弹窗拖动 ---------- */
@@ -1964,6 +2349,7 @@ const char kIndexHtml[] = R"HTML(<<!DOCTYPE html>
   syncDateStyle($("due"));
   syncDateStyle($("target"));
   sortButtons();
+  loadDecor();
   refresh().catch(function (err) { setStatus(err.message, "err"); });
 })();
 </script>
@@ -2169,6 +2555,82 @@ std::string dirOf(const std::string& path) {
 
 std::string attachmentsDir(const std::string& dataPath) {
     return dirOf(dataPath) + "\\attachments";
+}
+
+// 手账表面装饰（贴纸/照片）单独放一个目录，位置存在 decor.txt
+struct Decor {
+    std::string name;
+    double x = 50;
+    double y = 30;
+    double scale = 1;
+    double rot = 0;
+};
+
+std::string decorDir(const std::string& dataPath) { return dirOf(dataPath) + "\\decor"; }
+std::string decorFile(const std::string& dataPath) { return dirOf(dataPath) + "\\decor.txt"; }
+
+std::vector<Decor> loadDecor(const std::string& path) {
+    std::vector<Decor> items;
+    std::ifstream in(path);
+    std::string line;
+    while (std::getline(in, line)) {
+        // 文件名里可能带空格，所以用制表符分隔
+        std::vector<std::string> parts;
+        std::size_t start = 0;
+        while (true) {
+            const std::size_t tab = line.find('\t', start);
+            if (tab == std::string::npos) { parts.push_back(line.substr(start)); break; }
+            parts.push_back(line.substr(start, tab - start));
+            start = tab + 1;
+        }
+        if (parts.size() != 5 || parts[0].empty()) continue;
+
+        Decor item;
+        item.name = parts[0];
+        try {
+            item.x = std::stod(parts[1]);
+            item.y = std::stod(parts[2]);
+            item.scale = std::stod(parts[3]);
+            item.rot = std::stod(parts[4]);
+        } catch (...) {
+            continue;
+        }
+        items.push_back(item);
+    }
+    return items;
+}
+
+bool saveDecor(const std::string& path, const std::vector<Decor>& items) {
+    std::ofstream out(path);
+    if (!out) return false;
+    for (const Decor& item : items) {
+        out << item.name << "\t" << item.x << "\t" << item.y << "\t"
+            << item.scale << "\t" << item.rot << "\n";
+    }
+    return static_cast<bool>(out);
+}
+
+std::string decorJson(const std::vector<Decor>& items) {
+    std::ostringstream out;
+    out << "{\"count\":" << items.size() << ",\"items\":[";
+    for (std::size_t i = 0; i < items.size(); ++i) {
+        if (i) out << ',';
+        out << "{\"name\":\"" << jsonEscape(items[i].name) << "\""
+            << ",\"x\":" << items[i].x << ",\"y\":" << items[i].y
+            << ",\"scale\":" << items[i].scale << ",\"rot\":" << items[i].rot << "}";
+    }
+    out << "]}";
+    return out.str();
+}
+
+double queryNumber(const Query& query, const std::string& key, double fallback) {
+    const std::string text = queryValue(query, key);
+    if (text.empty()) return fallback;
+    try {
+        return std::stod(text);
+    } catch (...) {
+        return fallback;
+    }
 }
 
 // 只保留能安全落盘的文件名字符，挡掉路径分隔符和 ..
@@ -2442,7 +2904,7 @@ int main(int argc, char* argv[]) {
         }
         const Query query = parseQuery(rawQuery);
 
-        const bool isUpload = method == "POST" && path == "/api/attach";
+        const bool isUpload = method == "POST" && (path == "/api/attach" || path == "/api/decor");
         if (method != "GET" && !isUpload) {
             respond(client, 405, "Method Not Allowed", "application/json",
                     errorJson("only GET is supported"));
@@ -2696,6 +3158,87 @@ int main(int argc, char* argv[]) {
                 manager.setNotes(id, queryValue(query, "notes"));
                 manager.save(dataPath);
                 respond(client, 200, "OK", "application/json", "{\"ok\":true}");
+            }
+        } else if (path == "/api/decor") {
+            if (method == "POST") {
+                const std::string body = readBody(client, request, contentLengthOf(request));
+                if (body.empty()) {
+                    respond(client, 400, "Bad Request", "application/json", errorJson("empty image"));
+                } else {
+                    const std::string dir = decorDir(dataPath);
+                    CreateDirectoryA(dir.c_str(), nullptr);
+                    const std::string base = "decor-" + std::to_string(static_cast<long long>(std::time(nullptr))) +
+                                             "-" + sanitizeName(queryValue(query, "name", "image.png"));
+                    std::string stored = base;
+                    {
+                        std::string probe;
+                        for (int n = 2; readFileBytes(dir + "\\" + stored, probe); ++n) {
+                            const std::size_t dot = base.find_last_of('.');
+                            stored = dot == std::string::npos
+                                         ? base + "-" + std::to_string(n)
+                                         : base.substr(0, dot) + "-" + std::to_string(n) + base.substr(dot);
+                        }
+                    }
+                    if (!writeFileBytes(dir + "\\" + stored, body)) {
+                        respond(client, 500, "Internal Server Error", "application/json",
+                                errorJson("cannot write decoration"));
+                    } else {
+                        std::vector<Decor> items = loadDecor(decorFile(dataPath));
+                        Decor item;
+                        item.name = stored;
+                        item.x = 50;
+                        item.y = 34;
+                        item.scale = 1;
+                        item.rot = 0;
+                        items.push_back(item);
+                        saveDecor(decorFile(dataPath), items);
+                        respond(client, 200, "OK", "application/json", decorJson(items));
+                    }
+                }
+            } else {
+                respond(client, 200, "OK", "application/json",
+                        decorJson(loadDecor(decorFile(dataPath))));
+            }
+        } else if (path == "/api/decor/update") {
+            const std::string name = queryValue(query, "name");
+            std::vector<Decor> items = loadDecor(decorFile(dataPath));
+            bool found = false;
+            for (Decor& item : items) {
+                if (item.name != name) continue;
+                item.x = queryNumber(query, "x", item.x);
+                item.y = queryNumber(query, "y", item.y);
+                item.scale = queryNumber(query, "scale", item.scale);
+                item.rot = queryNumber(query, "rot", item.rot);
+                found = true;
+            }
+            if (!found) {
+                respond(client, 404, "Not Found", "application/json", errorJson("no such decoration"));
+            } else {
+                saveDecor(decorFile(dataPath), items);
+                respond(client, 200, "OK", "application/json", decorJson(items));
+            }
+        } else if (path == "/api/decor/remove") {
+            const std::string name = queryValue(query, "name");
+            std::vector<Decor> items = loadDecor(decorFile(dataPath));
+            const std::size_t before = items.size();
+            items.erase(std::remove_if(items.begin(), items.end(),
+                                       [&](const Decor& item) { return item.name == name; }),
+                        items.end());
+            if (items.size() == before) {
+                respond(client, 404, "Not Found", "application/json", errorJson("no such decoration"));
+            } else {
+                saveDecor(decorFile(dataPath), items);
+                DeleteFileA((decorDir(dataPath) + "\\" + sanitizeName(name)).c_str());
+                respond(client, 200, "OK", "application/json", decorJson(items));
+            }
+        } else if (path == "/decor") {
+            const std::string name = sanitizeName(queryValue(query, "name"));
+            std::string data;
+            if (!readFileBytes(decorDir(dataPath) + "\\" + name, data)) {
+                respond(client, 404, "Not Found", "application/json", errorJson("no such file"));
+            } else {
+                respond(client, 200, "OK", mimeOf(name), data,
+                        "Content-Disposition: inline; filename=\"" + name + "\"\r\n");
             }
         } else if (path == "/api/attach") {
             int id = 0;
