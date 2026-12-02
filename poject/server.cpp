@@ -2646,7 +2646,12 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
 
   function ensureBgm() {
-    if (sound.bgm && sound.bgmUrl) {
+    if (!sound.bgm) {
+      if (bgmEl) bgmEl.pause();
+      stopAmbient();
+      return;
+    }
+    if (sound.bgmUrl) {
       stopAmbient();
       if (!bgmEl) {
         bgmEl = new Audio(sound.bgmUrl);
@@ -2657,21 +2662,21 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       return;
     }
     if (bgmEl) bgmEl.pause();
-    // 没有上传音乐时，用环境音（雨声/篝火/咖啡馆/白噪音）
+    // 没上传音乐时，用选中的环境音
     if (sound.amb) startAmbientIfNeeded(sound.amb);
     else stopAmbient();
   }
 
   function startAmbientIfNeeded(kind) {
     if (ambient.kind === kind && ambient.src) {
-      if (ambient.gain) ambient.gain.gain.value = 0.10 * volume();
+      if (ambient.bus) ambient.bus.gain.value = volume();
       return;
     }
     startAmbient(kind);
   }
 
-  // 环境音：全部用白噪声/粉红噪声现场合成，不用外部素材
-  var ambient = { src: null, gain: null, timer: null, kind: "" };
+  // 环境音：全部用噪声现场合成，不用外部素材
+  var ambient = { src: null, bus: null, timer: null, kind: "", extra: [] };
 
   function makeNoiseBuffer(ctx, seconds, color) {
     var length = Math.max(1, Math.floor(ctx.sampleRate * seconds));
@@ -2682,10 +2687,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       var white = Math.random() * 2 - 1;
       if (color === "brown") {
         last = (last + 0.02 * white) / 1.02;
-        data[i] = last * 3.2;
-      } else if (color === "pink") {
-        last = 0.985 * last + 0.015 * white;
-        data[i] = last * 3.8;
+        data[i] = last * 3.5;
       } else {
         data[i] = white;
       }
@@ -2705,7 +2707,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     gain.gain.exponentialRampToValueAtTime(0.0001, now + seconds);
     src.connect(filter);
     filter.connect(gain);
-    gain.connect(ambient.gain || masterGain);
+    gain.connect(ambient.bus || masterGain);
     src.start(now);
     src.stop(now + seconds + 0.02);
   }
@@ -2716,37 +2718,62 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     ambient.kind = kind;
     if (!ctx || !kind) return;
 
-    var color = kind === "white" ? "white" : (kind === "fire" ? "brown" : "pink");
+    // 每种音色走不同滤波，避免全都变成一片白噪
+    var bus = ctx.createGain();
+    bus.gain.value = volume();
+    bus.connect(masterGain);
+    ambient.bus = bus;
+
     var src = ctx.createBufferSource();
-    src.buffer = makeNoiseBuffer(ctx, 4, color);
+    src.buffer = makeNoiseBuffer(ctx, 8, kind === "fire" ? "brown" : "white");
     src.loop = true;
 
-    var filter = ctx.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.frequency.value = kind === "rain" ? 1800 : kind === "fire" ? 520 : kind === "cafe" ? 900 : 7000;
+    var node = src;
+    function addFilter(type, frequency, q) {
+      var filter = ctx.createBiquadFilter();
+      filter.type = type;
+      filter.frequency.value = frequency;
+      if (q) filter.Q.value = q;
+      node.connect(filter);
+      node = filter;
+      ambient.extra.push(filter);
+    }
 
-    var gain = ctx.createGain();
-    gain.gain.value = 0.10 * volume();
-    src.connect(filter);
-    filter.connect(gain);
-    gain.connect(masterGain);
+    if (kind === "rain") {
+      addFilter("highpass", 600);
+      addFilter("lowpass", 7500);
+    } else if (kind === "fire") {
+      addFilter("lowpass", 500);
+    } else if (kind === "cafe") {
+      addFilter("bandpass", 650, 0.6);
+    } else {
+      addFilter("lowpass", 9000);
+    }
+
+    var level = ctx.createGain();
+    level.gain.value = kind === "fire" ? 0.5 : kind === "rain" ? 0.22 : kind === "cafe" ? 0.4 : 0.14;
+    node.connect(level);
+    level.connect(bus);
+    ambient.extra.push(level);
     src.start();
 
     ambient.src = src;
-    ambient.gain = gain;
 
-    // 细节音：雨滴、火星爆裂、杯碟碰撞
     if (kind === "rain" || kind === "fire" || kind === "cafe") {
       ambient.timer = setInterval(function () {
         if (!ambient.kind) return;
-        var chance = kind === "rain" ? 0.85 : kind === "fire" ? 0.5 : 0.12;
+        var chance = kind === "rain" ? 0.7 : kind === "fire" ? 0.45 : 0.1;
         if (Math.random() > chance) return;
         try {
-          if (kind === "rain") burst(ctx, 0.06 + Math.random() * 0.05, "bandpass", 2200 + Math.random() * 1800, 0.05 * volume());
-          else if (kind === "fire") burst(ctx, 0.03 + Math.random() * 0.04, "bandpass", 500 + Math.random() * 900, 0.12 * volume());
-          else burst(ctx, 0.18, "bandpass", 1800 + Math.random() * 600, 0.05 * volume());
+          if (kind === "rain") {
+            burst(ctx, 0.05 + Math.random() * 0.04, "bandpass", 2500 + Math.random() * 2000, 0.10);
+          } else if (kind === "fire") {
+            burst(ctx, 0.03 + Math.random() * 0.05, "bandpass", 400 + Math.random() * 900, 0.22);
+          } else {
+            burst(ctx, 0.16, "bandpass", 1900 + Math.random() * 700, 0.08);
+          }
         } catch (err) {}
-      }, kind === "rain" ? 140 : kind === "fire" ? 420 : 3200);
+      }, kind === "rain" ? 150 : kind === "fire" ? 450 : 3400);
     }
   }
 
@@ -2761,7 +2788,14 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       try { ambient.src.disconnect(); } catch (err) {}
       ambient.src = null;
     }
-    ambient.gain = null;
+    ambient.extra.forEach(function (node) {
+      try { node.disconnect(); } catch (err) {}
+    });
+    ambient.extra = [];
+    if (ambient.bus) {
+      try { ambient.bus.disconnect(); } catch (err) {}
+      ambient.bus = null;
+    }
   }
 
   // 第一次点击后才有权限播放音频，所以挂在全局点击上
@@ -2806,7 +2840,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     sound.vol = Number(this.value);
     persistSound();
     if (bgmEl) bgmEl.volume = Math.max(0, Math.min(1, (sound.vol / 100) * 0.5));
-    if (ambient.gain) ambient.gain.gain.value = 0.10 * volume();
+    if (ambient.bus) ambient.bus.gain.value = volume();
   });
 
   $("pickSfx").addEventListener("click", function () { $("sfxFile").click(); });
