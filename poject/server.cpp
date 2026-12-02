@@ -943,6 +943,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         <button type="button" id="openReview">今日回顾</button>
         <button type="button" id="openStats">打卡</button>
         <a href="/api/export.md">导出 Markdown</a>
+        <button type="button" id="logoutBtn" hidden>退出登录</button>
         <input type="file" id="decorInput" accept="image/*" multiple hidden>
       </div>
       <span class="count" id="count"></span>
@@ -2429,6 +2430,16 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     makeDraggable(box.querySelector(".modal") || box.querySelector(".pomo-card"));
   });
 
+  /* ---------- 退出登录 ---------- */
+  if (window.TJ_MULTI) {
+    var logoutBtn = $("logoutBtn");
+    logoutBtn.hidden = false;
+    logoutBtn.addEventListener("click", function () {
+      api("/api/logout").then(function () { location.href = "/login"; })
+        .catch(function () { location.href = "/login"; });
+    });
+  }
+
   var now = new Date();
   $("noteDate").textContent = String(now.getMonth() + 1) + "/" + String(now.getDate());
   $("due").value = today();
@@ -3601,7 +3612,14 @@ int main(int argc, char* argv[]) {
             respond(client, 405, "Method Not Allowed", "application/json",
                     errorJson("only GET is supported"));
         } else if (path == "/" || path == "/index.html") {
-            respond(client, 200, "OK", "text/html", kIndexHtml);
+            std::string page = kIndexHtml;
+            if (multiUser) {
+                // 注入一个标记，页面据此显示「退出登录」
+                const std::string marker = "<script>window.TJ_MULTI=true;</script></body>";
+                const std::size_t at = page.rfind("</body>");
+                if (at != std::string::npos) page.replace(at, 7, marker);
+            }
+            respond(client, 200, "OK", "text/html", page);
         } else if (path == "/api/tasks") {
             const std::string sortKey = toLower(queryValue(query, "sort", "id"));
             SortMode mode = SortMode::Id;
