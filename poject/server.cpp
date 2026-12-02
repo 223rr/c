@@ -3017,6 +3017,88 @@ std::string sanitizeUser(const std::string& name) {
     return out;
 }
 
+// 注册/登录只认 ^[A-Za-z0-9_]{3,20}$，从源头挡掉 ../ 之类的名字
+bool validAccountName(const std::string& name) {
+    if (name.size() < 3 || name.size() > 20) return false;
+    for (unsigned char c : name) {
+        if (!(std::isalnum(c) || c == '_')) return false;
+    }
+    return true;
+}
+
+// 会话 Cookie 的属性：HTTPS 下加 Secure，防中间人偷 cookie
+std::string sessionCookie(const std::string& token, bool secure, int maxAge) {
+    std::string cookie = "Set-Cookie: tj_session=" + token + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" +
+                         std::to_string(maxAge);
+    if (secure) cookie += "; Secure";
+    return cookie + "\r\n";
+}
+
+// 服务器本地控制台用：重置某个账号的密码
+int resetPassword(const std::string& baseDir, const std::string& name) {
+    if (!validAccountName(name)) {
+        std::cerr << "invalid account name (3-20 letters, digits or underscore)\n";
+        return 2;
+    }
+
+    std::vector<std::pair<std::string, std::string>> lines; // name -> "salt\thash"
+    bool found = false;
+    {
+        std::ifstream in(usersFilePath(baseDir));
+        std::string line;
+        while (std::getline(in, line)) {
+            const std::size_t a = line.find('\t');
+            const std::size_t b = a == std::string::npos ? std::string::npos : line.find('\t', a + 1);
+            if (a == std::string::npos || b == std::string::npos) continue;
+            const std::string key = line.substr(0, a);
+            if (key == name) found = true;
+            lines.emplace_back(key, line /* 保留整行 */);
+        }
+    }
+    if (!found) {
+        std::cerr << "no such account: " << name << "\n";
+        return 1;
+    }
+
+    std::cout << "new password for " << name << ": " << std::flush;
+    std::string pass;
+    if (!std::getline(std::cin, pass) || pass.size() < 4) {
+        std::cerr << "password too short (>= 4)\n";
+        return 2;
+    }
+
+    const std::string salt = randomToken().substr(0, 16);
+    const std::string hash = sha256Hex(salt + pass);
+
+    std::ofstream out(usersFilePath(baseDir));
+    for (const auto& item : lines) {
+        if (item.first == name) {
+            out << name << "\t" << salt << "\t" << hash << "\n";
+        } else {
+            out << item.second << "\n";
+        }
+    }
+    out.close();
+
+    // 该账号的旧会话全部作废
+    std::map<std::string, std::string> sessions;
+    {
+        std::ifstream in(sessionsFilePath(baseDir));
+        std::string line;
+        while (std::getline(in, line)) {
+            const std::size_t tab = line.find('\t');
+            if (tab != std::string::npos) sessions[line.substr(0, tab)] = line.substr(tab + 1);
+        }
+    }
+    std::ofstream sout(sessionsFilePath(baseDir));
+    for (const auto& item : sessions) {
+        if (item.second != name) sout << item.first << "\t" << item.second << "\n";
+    }
+
+    std::cout << "password updated for " << name << "\n";
+    return 0;
+}
+
 std::string headerValue(const std::string& request, const std::string& name) {
     std::size_t at = request.find("\r\n" + name);
     if (at == std::string::npos) {
@@ -3141,11 +3223,16 @@ const char kLoginHtml[] = R"HTML(<!DOCTYPE html>
 
 
 int main(int argc, char* argv[]) {
-    int port = 8080;
-    if (argc > 1) parseInt(argv[1], port);
-
     const std::string baseDir = dirOf(defaultDataPath(argc > 0 ? argv[0] : nullptr));
     const std::string localDataPath = baseDir + TJ_SEP + "tasks.txt";
+
+    // 本机控制台专用：taskjournal --reset-password <账号>
+    if (argc > 2 && std::string(argv[1]) == "--reset-password") {
+        return resetPassword(baseDir, argv[2]);
+    }
+
+    int port = 8080;
+    if (argc > 1) parseInt(argv[1], port);
 
     // 账号：<程序目录>/users.txt，每行 name\tsalt\thash；有账号即进入多用户模式
     std::map<std::string, std::pair<std::string, std::string>> users;
@@ -3296,6 +3383,9 @@ int main(int argc, char* argv[]) {
         const bool isUpload = method == "POST" && (path == "/api/attach" || path == "/api/decor" ||
                                                    path == "/api/import" || path == "/api/login" ||
                                                    path == "/api/register");
+        const bool secureCookie = headerValue(request, "X-Forwarded-Proto:") == "https" ||
+                                  std::getenv("TJ_SECURE") != nullptr;
+
         if (path == "/login") {
             respond(client, 200, "OK", "text/html", kLoginHtml);
         } else if (path == "/api/register" || path == "/api/login") {
@@ -3303,11 +3393,11 @@ int main(int argc, char* argv[]) {
             const Query form = parseQuery(body);
             const std::string name = trim(queryValue(form, "user"));
             const std::string pass = queryValue(form, "pass");
-            const std::string key = sanitizeUser(name);
+            const std::string key = name;
 
-            if (key.size() < 2) {
+            if (!validAccountName(key)) {
                 respond(client, 400, "Bad Request", "application/json",
-                        errorJson("账号至少 2 个字符（字母、数字、下划线）"));
+                        errorJson("账号需为 3-20 位字母、数字或下划线"));
             } else if (pass.size() < 4) {
                 respond(client, 400, "Bad Request", "application/json", errorJson("密码至少 4 位"));
             } else if (path == "/api/register") {
@@ -3326,8 +3416,7 @@ int main(int argc, char* argv[]) {
                     sout << token << "\t" << key << "\n";
 
                     respond(client, 200, "OK", "application/json", "{\"ok\":true}",
-                            "Set-Cookie: tj_session=" + token +
-                                "; Path=/; HttpOnly; Max-Age=2592000; SameSite=Lax\r\n");
+                            sessionCookie(token, secureCookie, 2592000));
                 }
             } else {
                 const std::map<std::string, std::pair<std::string, std::string>>::const_iterator it =
@@ -3340,8 +3429,7 @@ int main(int argc, char* argv[]) {
                     std::ofstream sout(sessionsFilePath(baseDir), std::ios::app);
                     sout << token << "\t" << key << "\n";
                     respond(client, 200, "OK", "application/json", "{\"ok\":true}",
-                            "Set-Cookie: tj_session=" + token +
-                                "; Path=/; HttpOnly; Max-Age=2592000; SameSite=Lax\r\n");
+                            sessionCookie(token, secureCookie, 2592000));
                 }
             }
         } else if (path == "/api/logout") {
@@ -3350,7 +3438,7 @@ int main(int argc, char* argv[]) {
             std::ofstream out(sessionsFilePath(baseDir));
             for (const auto& item : sessions) out << item.first << "\t" << item.second << "\n";
             respond(client, 200, "OK", "application/json", "{\"ok\":true}",
-                    "Set-Cookie: tj_session=; Path=/; HttpOnly; Max-Age=0\r\n");
+                    sessionCookie("", secureCookie, 0));
         } else if (method != "GET" && !isUpload) {
             respond(client, 405, "Method Not Allowed", "application/json",
                     errorJson("only GET is supported"));
