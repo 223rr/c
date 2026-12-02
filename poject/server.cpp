@@ -3073,6 +3073,16 @@ std::string randomToken() {
     return token;
 }
 
+// 会话带过期时间，避免 sessions.txt 无限增长
+struct Session {
+    std::string user;
+    std::int64_t expires = 0;
+};
+
+std::int64_t nowSeconds() { return static_cast<std::int64_t>(std::time(nullptr)); }
+
+const std::int64_t kSessionTtl = 30 * 24 * 60 * 60; // 30 天
+
 std::string usersFilePath(const std::string& base) { return base + TJ_SEP + "users.txt"; }
 std::string sessionsFilePath(const std::string& base) { return base + TJ_SEP + "sessions.txt"; }
 
@@ -3155,19 +3165,22 @@ int resetPassword(const std::string& baseDir, const std::string& name) {
     out.close();
 
     // 该账号的旧会话全部作废
-    std::map<std::string, std::string> sessions;
+    std::vector<std::string> kept;
     {
         std::ifstream in(sessionsFilePath(baseDir));
         std::string line;
         while (std::getline(in, line)) {
-            const std::size_t tab = line.find('\t');
-            if (tab != std::string::npos) sessions[line.substr(0, tab)] = line.substr(tab + 1);
+            const std::size_t first = line.find('\t');
+            if (first == std::string::npos) continue;
+            const std::size_t second = line.find('\t', first + 1);
+            const std::string user = line.substr(first + 1, second == std::string::npos
+                                                             ? std::string::npos
+                                                             : second - first - 1);
+            if (user != name) kept.push_back(line);
         }
     }
     std::ofstream sout(sessionsFilePath(baseDir));
-    for (const auto& item : sessions) {
-        if (item.second != name) sout << item.first << "\t" << item.second << "\n";
-    }
+    for (const std::string& line : kept) sout << line << "\n";
 
     std::cout << "password updated for " << name << "\n";
     return 0;
@@ -3321,14 +3334,30 @@ int main(int argc, char* argv[]) {
         }
     }
 
-    std::map<std::string, std::string> sessions;   // token -> user
+    std::map<std::string, Session> sessions; // token -> {user, expires}
     {
         std::ifstream in(sessionsFilePath(baseDir));
         std::string line;
         while (std::getline(in, line)) {
-            const std::size_t tab = line.find('\t');
-            if (tab == std::string::npos) continue;
-            sessions[line.substr(0, tab)] = line.substr(tab + 1);
+            const std::size_t first = line.find('\t');
+            if (first == std::string::npos) continue;
+            const std::size_t second = line.find('\t', first + 1);
+            Session session;
+            session.user = line.substr(first + 1, second == std::string::npos
+                                                     ? std::string::npos
+                                                     : second - first - 1);
+            if (second != std::string::npos) {
+                try { session.expires = std::stoll(line.substr(second + 1)); } catch (...) { session.expires = 0; }
+            }
+            if (session.expires == 0) session.expires = nowSeconds() + kSessionTtl; // 旧格式：补一个期限
+            if (session.expires > nowSeconds()) sessions[line.substr(0, first)] = session;
+        }
+    }
+    // 启动时清掉过期会话并回写，避免文件只增不减
+    {
+        std::ofstream out(sessionsFilePath(baseDir));
+        for (const auto& item : sessions) {
+            out << item.first << "\t" << item.second.user << "\t" << item.second.expires << "\n";
         }
     }
 
@@ -3387,6 +3416,12 @@ int main(int argc, char* argv[]) {
 #ifdef _WIN32
     // 用默认浏览器打开页面；失败也不影响服务本身。
     ShellExecuteA(nullptr, "open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+#else
+    // Linux 桌面环境下自动拉起浏览器；服务器（有 TJ_BIND_ALL）不打开
+    if (!bindAll && (std::getenv("DISPLAY") != nullptr || std::getenv("WAYLAND_DISPLAY") != nullptr)) {
+        const std::string cmd = "xdg-open '" + url + "' >/dev/null 2>&1 &";
+        std::system(cmd.c_str());
+    }
 #endif
 
     std::mutex queueMutex;
@@ -3433,8 +3468,10 @@ int main(int argc, char* argv[]) {
                 const std::string cookies = headerValue(request, "Cookie:");
                 const std::string token = cookieValue(cookies, "tj_session");
                 if (!token.empty()) {
-                    const std::map<std::string, std::string>::const_iterator it = sessions.find(token);
-                    if (it != sessions.end()) currentUser = it->second;
+                    const std::map<std::string, Session>::const_iterator it = sessions.find(token);
+                    if (it != sessions.end() && it->second.expires > nowSeconds()) {
+                        currentUser = it->second.user;
+                    }
                 }
             }
         }
@@ -3514,9 +3551,10 @@ int main(int argc, char* argv[]) {
                     out.close();
 
                     const std::string token = randomToken();
-                    sessions[token] = key;
+                    const std::int64_t expires = nowSeconds() + kSessionTtl;
+                    sessions[token] = Session{key, expires};
                     std::ofstream sout(sessionsFilePath(baseDir), std::ios::app);
-                    sout << token << "\t" << key << "\n";
+                    sout << token << "\t" << key << "\t" << expires << "\n";
 
                     respond(client, 200, "OK", "application/json", "{\"ok\":true}",
                             sessionCookie(token, secureCookie, 2592000));
@@ -3528,9 +3566,10 @@ int main(int argc, char* argv[]) {
                     respond(client, 401, "Unauthorized", "application/json", errorJson("账号或密码不对"));
                 } else {
                     const std::string token = randomToken();
-                    sessions[token] = key;
+                    const std::int64_t expires = nowSeconds() + kSessionTtl;
+                    sessions[token] = Session{key, expires};
                     std::ofstream sout(sessionsFilePath(baseDir), std::ios::app);
-                    sout << token << "\t" << key << "\n";
+                    sout << token << "\t" << key << "\t" << expires << "\n";
                     respond(client, 200, "OK", "application/json", "{\"ok\":true}",
                             sessionCookie(token, secureCookie, 2592000));
                 }
@@ -3540,7 +3579,9 @@ int main(int argc, char* argv[]) {
             const std::string token = cookieValue(headerValue(request, "Cookie:"), "tj_session");
             sessions.erase(token);
             std::ofstream out(sessionsFilePath(baseDir));
-            for (const auto& item : sessions) out << item.first << "\t" << item.second << "\n";
+            for (const auto& item : sessions) {
+                out << item.first << "\t" << item.second.user << "\t" << item.second.expires << "\n";
+            }
             respond(client, 200, "OK", "application/json", "{\"ok\":true}",
                     sessionCookie("", secureCookie, 0));
         } else if (method != "GET" && !isUpload) {
