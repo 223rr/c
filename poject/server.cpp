@@ -601,16 +601,44 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .moods button[aria-pressed="true"] { background: var(--p2-bg); border-color: var(--p2-bg); color: var(--p2-fg); font-weight: 700; }
 
   /* 声音设置 */
-  .soundrow { display: flex; align-items: center; gap: 10px; margin: 10px 0; font-size: 14.5px; color: var(--ink); }
-  .soundrow input[type=range] { flex: 1; accent-color: var(--red); }
-  .soundrow button {
-    font: inherit; font-size: 13px; padding: 5px 12px;
-    border: 1px solid #cdbf9f; background: #fffdf7; color: var(--ink-soft);
-    border-radius: 4px; cursor: pointer;
+  .sound-modal { width: min(430px, 92vw); }
+  .set-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px dashed rgba(190,175,140,.35); }
+  .set-row:last-of-type { border-bottom: 0; }
+  .set-row.column { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .set-label { font-size: 12.5px; letter-spacing: .14em; color: var(--ink-soft); font-family: "Segoe UI", system-ui, sans-serif; }
+  .set-row .state { font-size: 12px; color: #a89c80; }
+  .set-row.sub { padding: 0 0 10px; border-bottom: 1px dashed rgba(190,175,140,.35); }
+  .set-row.sub button {
+    font: inherit; font-size: 12.5px; padding: 4px 14px;
+    border: 1px solid #d8cbaa; background: #fffdf6; border-radius: 999px;
+    color: var(--ink-soft); cursor: pointer;
   }
-  .soundrow button:hover { color: var(--red); border-color: var(--red); }
-  .soundrow .state { font-size: 12.5px; color: var(--ink-soft); }
-  .soundrow button[aria-pressed="true"] { background: var(--p2-bg); border-color: var(--p2-bg); color: var(--p2-fg); font-weight: 700; }
+  .set-row.sub button:hover { border-color: var(--red); color: var(--red); }
+  .set-row input[type=range] { width: 100%; accent-color: var(--red); }
+  .toggle { position: relative; width: 40px; height: 22px; margin-left: auto; flex: none; }
+  .toggle input { opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .toggle span {
+    position: absolute; inset: 0; background: #ded2b8; border-radius: 999px;
+    transition: background .18s; pointer-events: none;
+  }
+  .toggle span::after {
+    content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px;
+    background: #fffdf6; border-radius: 50%; transition: transform .18s;
+    box-shadow: 0 1px 2px rgba(90,70,30,.25);
+  }
+  .toggle input:checked + span { background: var(--red); }
+  .toggle input:checked + span::after { transform: translateX(18px); }
+  .pill-group { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill-group button {
+    font: inherit; font-size: 13px; padding: 5px 15px; border-radius: 999px;
+    border: 1px solid #d8cbaa; background: transparent; color: var(--ink-soft); cursor: pointer;
+    transition: border-color .15s, color .15s;
+  }
+  .pill-group button:hover { border-color: var(--red); color: var(--red); }
+  .pill-group button[aria-pressed="true"] {
+    background: var(--p2-bg); border-color: var(--p2-bg); color: var(--p2-fg); font-weight: 700;
+  }
+  .pill-group button.missing { border-style: dashed; }
 
   /* 标签 */
   .tagchip {
@@ -1044,26 +1072,44 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 </div>
 
 <div class="modal-backdrop" id="soundModal" role="dialog" aria-modal="true" aria-labelledby="soundTitle">
-  <div class="modal">
+  <div class="modal sound-modal">
     <h2 id="soundTitle">声音</h2>
-    <p class="hint">按钮音效可以用系统提示音，也可以换成自己的音频文件</p>
+    <p class="hint">按钮音效可换成自己的音频；环境音先占位，导入音频后即可播放</p>
 
-    <label class="soundrow"><input type="checkbox" id="sfxOn"> 按钮音效</label>
-    <div class="soundrow"><button type="button" id="pickSfx">选择点击音效…</button><span class="state" id="sfxState">未自定义</span></div>
-
-    <label class="soundrow"><input type="checkbox" id="bgmOn"> 背景音乐</label>
-    <div class="soundrow"><button type="button" id="pickBgm">选择背景音乐…</button><span class="state" id="bgmState">未自定义</span></div>
-
-    <div class="soundrow" id="ambRow">
-      <span class="state">环境音</span>
-      <button type="button" data-amb="">关闭</button>
-      <button type="button" data-amb="rain">雨声</button>
-      <button type="button" data-amb="fire">篝火</button>
-      <button type="button" data-amb="cafe">咖啡馆</button>
-      <button type="button" data-amb="white">白噪音</button>
+    <div class="set-row">
+      <span class="set-label">按钮音效</span>
+      <label class="toggle"><input type="checkbox" id="sfxOn"><span></span></label>
+    </div>
+    <div class="set-row sub">
+      <button type="button" id="pickSfx">更换音效</button>
+      <span class="state" id="sfxState">未自定义</span>
     </div>
 
-    <label class="soundrow">音量 <input type="range" id="vol" min="0" max="100" step="5"></label>
+    <div class="set-row">
+      <span class="set-label">背景音乐</span>
+      <label class="toggle"><input type="checkbox" id="bgmOn"><span></span></label>
+    </div>
+    <div class="set-row sub">
+      <button type="button" id="pickBgm">更换音乐</button>
+      <span class="state" id="bgmState">未自定义</span>
+    </div>
+
+    <div class="set-row column">
+      <span class="set-label">环境音</span>
+      <div class="pill-group" id="ambRow">
+        <button type="button" data-amb="">关闭</button>
+        <button type="button" data-amb="rain">雨声</button>
+        <button type="button" data-amb="fire">篝火</button>
+        <button type="button" data-amb="cafe">咖啡馆</button>
+        <button type="button" data-amb="white">白噪音</button>
+      </div>
+      <span class="state" id="ambState">音频待导入</span>
+    </div>
+
+    <div class="set-row column">
+      <span class="set-label">音量</span>
+      <input type="range" id="vol" min="0" max="100" step="5">
+    </div>
 
     <input type="file" id="sfxFile" accept="audio/*" hidden>
     <input type="file" id="bgmFile" accept="audio/*" hidden>
@@ -2481,7 +2527,9 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     vol: Number(localStorage.getItem("tj_vol") || 60),
     amb: localStorage.getItem("tj_amb") || "rain",
     clickUrl: "",
-    bgmUrl: ""
+    bgmUrl: "",
+    ambUrl: "",
+    ambFiles: {}
   };
   var audioCtx = null;
   var masterGain = null;
@@ -2668,134 +2716,40 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
 
   function startAmbientIfNeeded(kind) {
-    if (ambient.kind === kind && ambient.src) {
-      if (ambient.bus) ambient.bus.gain.value = volume();
+    if (ambient.kind === kind && ambient.el) {
+      ambient.el.volume = Math.max(0, Math.min(1, volume() * 0.6));
       return;
     }
     startAmbient(kind);
   }
 
-  // 环境音：全部用噪声现场合成，不用外部素材
-  var ambient = { src: null, bus: null, timer: null, kind: "", extra: [] };
-
-  function makeNoiseBuffer(ctx, seconds, color) {
-    var length = Math.max(1, Math.floor(ctx.sampleRate * seconds));
-    var buffer = ctx.createBuffer(1, length, ctx.sampleRate);
-    var data = buffer.getChannelData(0);
-    var last = 0;
-    for (var i = 0; i < length; i++) {
-      var white = Math.random() * 2 - 1;
-      if (color === "brown") {
-        last = (last + 0.02 * white) / 1.02;
-        data[i] = last * 3.5;
-      } else {
-        data[i] = white;
-      }
-    }
-    return buffer;
-  }
-
-  function burst(ctx, seconds, type, frequency, peak) {
-    var src = ctx.createBufferSource();
-    src.buffer = makeNoiseBuffer(ctx, Math.max(0.05, seconds), "white");
-    var filter = ctx.createBiquadFilter();
-    filter.type = type;
-    filter.frequency.value = frequency;
-    var gain = ctx.createGain();
-    var now = ctx.currentTime;
-    gain.gain.setValueAtTime(Math.max(0.0002, peak), now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + seconds);
-    src.connect(filter);
-    filter.connect(gain);
-    gain.connect(ambient.bus || masterGain);
-    src.start(now);
-    src.stop(now + seconds + 0.02);
-  }
+  // 环境音：暂不内置音源，先保留入口；后续导入音频即自动生效
+  var ambient = { el: null, kind: "" };
 
   function startAmbient(kind) {
-    var ctx = ensureAudio();
     stopAmbient();
     ambient.kind = kind;
-    if (!ctx || !kind) return;
-
-    // 每种音色走不同滤波，避免全都变成一片白噪
-    var bus = ctx.createGain();
-    bus.gain.value = volume();
-    bus.connect(masterGain);
-    ambient.bus = bus;
-
-    var src = ctx.createBufferSource();
-    src.buffer = makeNoiseBuffer(ctx, 8, kind === "fire" ? "brown" : "white");
-    src.loop = true;
-
-    var node = src;
-    function addFilter(type, frequency, q) {
-      var filter = ctx.createBiquadFilter();
-      filter.type = type;
-      filter.frequency.value = frequency;
-      if (q) filter.Q.value = q;
-      node.connect(filter);
-      node = filter;
-      ambient.extra.push(filter);
-    }
-
-    if (kind === "rain") {
-      addFilter("highpass", 600);
-      addFilter("lowpass", 7500);
-    } else if (kind === "fire") {
-      addFilter("lowpass", 500);
-    } else if (kind === "cafe") {
-      addFilter("bandpass", 650, 0.6);
-    } else {
-      addFilter("lowpass", 9000);
-    }
-
-    var level = ctx.createGain();
-    level.gain.value = kind === "fire" ? 0.5 : kind === "rain" ? 0.22 : kind === "cafe" ? 0.4 : 0.14;
-    node.connect(level);
-    level.connect(bus);
-    ambient.extra.push(level);
-    src.start();
-
-    ambient.src = src;
-
-    if (kind === "rain" || kind === "fire" || kind === "cafe") {
-      ambient.timer = setInterval(function () {
-        if (!ambient.kind) return;
-        var chance = kind === "rain" ? 0.7 : kind === "fire" ? 0.45 : 0.1;
-        if (Math.random() > chance) return;
-        try {
-          if (kind === "rain") {
-            burst(ctx, 0.05 + Math.random() * 0.04, "bandpass", 2500 + Math.random() * 2000, 0.10);
-          } else if (kind === "fire") {
-            burst(ctx, 0.03 + Math.random() * 0.05, "bandpass", 400 + Math.random() * 900, 0.22);
-          } else {
-            burst(ctx, 0.16, "bandpass", 1900 + Math.random() * 700, 0.08);
-          }
-        } catch (err) {}
-      }, kind === "rain" ? 150 : kind === "fire" ? 450 : 3400);
-    }
+    if (!kind || !sound.ambUrl) return;
+    ambient.el = new Audio(sound.ambUrl);
+    ambient.el.loop = true;
+    ambient.el.volume = Math.max(0, Math.min(1, volume() * 0.6));
+    ambient.el.play().catch(function () {});
   }
 
   function stopAmbient() {
     ambient.kind = "";
-    if (ambient.timer) {
-      clearInterval(ambient.timer);
-      ambient.timer = null;
+    if (ambient.el) {
+      try { ambient.el.pause(); } catch (err) {}
+      ambient.el = null;
     }
-    if (ambient.src) {
-      try { ambient.src.stop(); } catch (err) {}
-      try { ambient.src.disconnect(); } catch (err) {}
-      ambient.src = null;
+  }
+
+  function startAmbientIfNeeded(kind) {
+    if (ambient.kind === kind && ambient.el) {
+      ambient.el.volume = Math.max(0, Math.min(1, volume() * 0.6));
+      return;
     }
-    ambient.extra.forEach(function (node) {
-      try { node.disconnect(); } catch (err) {}
-    });
-    ambient.extra = [];
-    if (ambient.bus) {
-      try { ambient.bus.disconnect(); } catch (err) {}
-      ambient.bus = null;
-    }
+    startAmbient(kind);
   }
 
   // 第一次点击后才有权限播放音频，所以挂在全局点击上
@@ -2840,22 +2794,35 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     sound.vol = Number(this.value);
     persistSound();
     if (bgmEl) bgmEl.volume = Math.max(0, Math.min(1, (sound.vol / 100) * 0.5));
-    if (ambient.bus) ambient.bus.gain.value = volume();
+    if (ambient.el) ambient.el.volume = Math.max(0, Math.min(1, volume() * 0.6));
   });
 
   $("pickSfx").addEventListener("click", function () { $("sfxFile").click(); });
   $("pickBgm").addEventListener("click", function () { $("bgmFile").click(); });
 
+  function ambientUrlOf(kind) {
+    return (sound.ambFiles && kind && sound.ambFiles[kind]) ? sound.ambFiles[kind] : "";
+  }
+
   function renderAmbientButtons() {
     Array.prototype.forEach.call($("ambRow").querySelectorAll("button[data-amb]"), function (button) {
-      button.setAttribute("aria-pressed", String((button.dataset.amb || "") === sound.amb));
+      var kind = button.dataset.amb || "";
+      button.setAttribute("aria-pressed", String(kind === sound.amb));
+      button.classList.toggle("missing", !!kind && !ambientUrlOf(kind));
+      button.title = !kind ? "关闭环境音" : (ambientUrlOf(kind) ? "播放" : "音频还没有导入");
     });
+    var hint = $("ambState");
+    if (hint) {
+      if (!sound.amb) hint.textContent = "已关闭";
+      else hint.textContent = ambientUrlOf(sound.amb) ? "已导入" : "音频待导入";
+    }
   }
 
   $("ambRow").addEventListener("click", function (event) {
     var button = event.target.closest("button[data-amb]");
     if (!button) return;
     sound.amb = button.dataset.amb || "";
+    sound.ambUrl = ambientUrlOf(sound.amb);
     persistSound();
     renderAmbientButtons();
     if (sound.bgm && !sound.bgmUrl) {
@@ -2899,6 +2866,12 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     return api("/api/audio").then(function (data) {
       sound.clickUrl = data.click ? "/audio?kind=click&v=" + Date.now() : "";
       sound.bgmUrl = data.bgm ? "/audio?kind=bgm&v=" + Date.now() : "";
+      sound.ambFiles = {};
+      ["rain", "fire", "cafe", "white"].forEach(function (kind) {
+        if (data["amb_" + kind]) sound.ambFiles[kind] = "/audio?kind=amb_" + kind + "&v=" + Date.now();
+      });
+      sound.ambUrl = ambientUrlOf(sound.amb);
+      renderAmbientButtons();
       if ($("soundModal").classList.contains("show")) renderSound();
     }).catch(function () {});
   }
@@ -4542,8 +4515,11 @@ int main(int argc, char* argv[]) {
             if (method == "POST") {
                 const std::string kind = queryValue(query, "kind");
                 const std::string rawName = queryValue(query, "name", "audio.mp3");
-                if (kind != "click" && kind != "bgm") {
-                    respond(client, 400, "Bad Request", "application/json", errorJson("kind must be click or bgm"));
+                const bool kindOk = (kind == "click" || kind == "bgm" || kind == "amb_rain" ||
+                                     kind == "amb_fire" || kind == "amb_cafe" || kind == "amb_white");
+                if (!kindOk) {
+                    respond(client, 400, "Bad Request", "application/json",
+                            errorJson("kind must be click, bgm or amb_*"));
                 } else {
                     const std::string body = readBody(client, request, contentLengthOf(request));
                     if (body.empty()) {
