@@ -600,6 +600,17 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
   .moods button[aria-pressed="true"] { background: var(--p2-bg); border-color: var(--p2-bg); color: var(--p2-fg); font-weight: 700; }
 
+  /* 声音设置 */
+  .soundrow { display: flex; align-items: center; gap: 10px; margin: 10px 0; font-size: 14.5px; color: var(--ink); }
+  .soundrow input[type=range] { flex: 1; accent-color: var(--red); }
+  .soundrow button {
+    font: inherit; font-size: 13px; padding: 5px 12px;
+    border: 1px solid #cdbf9f; background: #fffdf7; color: var(--ink-soft);
+    border-radius: 4px; cursor: pointer;
+  }
+  .soundrow button:hover { color: var(--red); border-color: var(--red); }
+  .soundrow .state { font-size: 12.5px; color: var(--ink-soft); }
+
   /* 标签 */
   .tagchip {
     font: inherit; font-size: 12.5px; color: var(--red);
@@ -943,6 +954,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         <button type="button" id="openReview">今日回顾</button>
         <button type="button" id="openStats">打卡</button>
         <a href="/api/export.md">导出 Markdown</a>
+        <button type="button" id="openSound">声音</button>
         <button type="button" id="logoutBtn" hidden>退出登录</button>
         <input type="file" id="decorInput" accept="image/*" multiple hidden>
       </div>
@@ -1026,6 +1038,28 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       <button type="button" id="pomoToggle">开始</button>
       <button type="button" id="pomoRecord">结束并记录</button>
       <button type="button" class="ghost" id="pomoClose">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="soundModal" role="dialog" aria-modal="true" aria-labelledby="soundTitle">
+  <div class="modal">
+    <h2 id="soundTitle">声音</h2>
+    <p class="hint">按钮音效可以用系统提示音，也可以换成自己的音频文件</p>
+
+    <label class="soundrow"><input type="checkbox" id="sfxOn"> 按钮音效</label>
+    <div class="soundrow"><button type="button" id="pickSfx">选择点击音效…</button><span class="state" id="sfxState">未自定义</span></div>
+
+    <label class="soundrow"><input type="checkbox" id="bgmOn"> 背景音乐</label>
+    <div class="soundrow"><button type="button" id="pickBgm">选择背景音乐…</button><span class="state" id="bgmState">未自定义</span></div>
+
+    <label class="soundrow">音量 <input type="range" id="vol" min="0" max="100" step="5"></label>
+
+    <input type="file" id="sfxFile" accept="audio/*" hidden>
+    <input type="file" id="bgmFile" accept="audio/*" hidden>
+
+    <div class="actions-row">
+      <button type="button" class="cancel" id="soundClose">关闭</button>
     </div>
   </div>
 </div>
@@ -2430,6 +2464,146 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     makeDraggable(box.querySelector(".modal") || box.querySelector(".pomo-card"));
   });
 
+  /* ---------- 声音 ---------- */
+  var sound = {
+    sfx: localStorage.getItem("tj_sfx") !== "0",
+    bgm: localStorage.getItem("tj_bgm") === "1",
+    vol: Number(localStorage.getItem("tj_vol") || 60),
+    clickUrl: "",
+    bgmUrl: ""
+  };
+  var audioCtx = null;
+  var bgmEl = null;
+
+  function persistSound() {
+    localStorage.setItem("tj_sfx", sound.sfx ? "1" : "0");
+    localStorage.setItem("tj_bgm", sound.bgm ? "1" : "0");
+    localStorage.setItem("tj_vol", String(sound.vol));
+  }
+
+  function playClick() {
+    if (!sound.sfx) return;
+    var volume = Math.max(0, Math.min(1, sound.vol / 100));
+    if (sound.clickUrl) {
+      try {
+        var clip = new Audio(sound.clickUrl);
+        clip.volume = volume;
+        clip.play().catch(function () {});
+      } catch (err) {}
+      return;
+    }
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.value = 680;
+      gain.gain.setValueAtTime(0.06 * volume, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0005, audioCtx.currentTime + 0.09);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.1);
+    } catch (err) {}
+  }
+
+  function ensureBgm() {
+    if (!sound.bgm || !sound.bgmUrl) {
+      if (bgmEl) bgmEl.pause();
+      return;
+    }
+    if (!bgmEl) {
+      bgmEl = new Audio(sound.bgmUrl);
+      bgmEl.loop = true;
+    }
+    bgmEl.volume = Math.max(0, Math.min(1, (sound.vol / 100) * 0.5));
+    if (bgmEl.paused) bgmEl.play().catch(function () {});
+  }
+
+  // 第一次点击后才有权限播放音频，所以挂在全局点击上
+  document.addEventListener("click", function (event) {
+    if (event.target.closest("button")) playClick();
+    ensureBgm();
+  }, true);
+
+  function renderSound() {
+    $("sfxOn").checked = sound.sfx;
+    $("bgmOn").checked = sound.bgm;
+    $("vol").value = String(sound.vol);
+    $("sfxState").textContent = sound.clickUrl ? "已自定义" : "未自定义（默认提示音）";
+    $("bgmState").textContent = sound.bgmUrl ? "已自定义" : "未自定义";
+  }
+
+  $("openSound").addEventListener("click", function () {
+    renderSound();
+    $("soundModal").classList.add("show");
+  });
+  $("soundClose").addEventListener("click", function () {
+    $("soundModal").classList.remove("show");
+  });
+  $("soundModal").addEventListener("click", function (event) {
+    if (event.target === this) this.classList.remove("show");
+  });
+
+  $("sfxOn").addEventListener("change", function () {
+    sound.sfx = this.checked;
+    persistSound();
+    if (sound.sfx) ensureBgm();
+  });
+  $("bgmOn").addEventListener("change", function () {
+    sound.bgm = this.checked;
+    persistSound();
+    if (sound.bgm) ensureBgm();
+    else if (bgmEl) bgmEl.pause();
+  });
+  $("vol").addEventListener("input", function () {
+    sound.vol = Number(this.value);
+    persistSound();
+    if (bgmEl) bgmEl.volume = Math.max(0, Math.min(1, (sound.vol / 100) * 0.5));
+  });
+
+  $("pickSfx").addEventListener("click", function () { $("sfxFile").click(); });
+  $("pickBgm").addEventListener("click", function () { $("bgmFile").click(); });
+
+  function uploadSound(kind, file) {
+    return fetch("/api/audio?kind=" + kind + "&name=" + encodeURIComponent(file.name),
+                 { method: "POST", body: file })
+      .then(redirectIfUnauthorized)
+      .then(function () { return loadSound(); });
+  }
+
+  $("sfxFile").addEventListener("change", function () {
+    var file = this.files && this.files[0];
+    this.value = "";
+    if (!file) return;
+    uploadSound("click", file).then(function () {
+      sound.sfx = true;
+      persistSound();
+      renderSound();
+    }).catch(function (err) { setStatus(err.message, "err"); });
+  });
+
+  $("bgmFile").addEventListener("change", function () {
+    var file = this.files && this.files[0];
+    this.value = "";
+    if (!file) return;
+    uploadSound("bgm", file).then(function () {
+      sound.bgm = true;
+      persistSound();
+      renderSound();
+      if (bgmEl) { bgmEl.pause(); bgmEl = null; }
+      ensureBgm();
+    }).catch(function (err) { setStatus(err.message, "err"); });
+  });
+
+  function loadSound() {
+    return api("/api/audio").then(function (data) {
+      sound.clickUrl = data.click ? "/audio?kind=click&v=" + Date.now() : "";
+      sound.bgmUrl = data.bgm ? "/audio?kind=bgm&v=" + Date.now() : "";
+      if ($("soundModal").classList.contains("show")) renderSound();
+    }).catch(function () {});
+  }
+
   /* ---------- 退出登录 ---------- */
   if (window.TJ_MULTI) {
     var logoutBtn = $("logoutBtn");
@@ -2446,6 +2620,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   syncDateStyle($("due"));
   syncDateStyle($("target"));
   sortButtons();
+  loadSound();
   loadDecor();
   refresh().catch(function (err) { setStatus(err.message, "err"); });
 })();
@@ -2731,7 +2906,30 @@ struct Decor {
 };
 
 std::string decorDir(const std::string& dataPath) { return dirOf(dataPath) + TJ_SEP + "decor"; }
-std::string decorFile(const std::string& dataPath) { return dirOf(dataPath) + TJ_SEP + "decor.txt"; }
+
+// 用户自定义音效：点击音效 click.*、背景音乐 bgm.*，文件名记在 audio/list.txt
+std::string audioDir(const std::string& dataPath) { return dirOf(dataPath) + TJ_SEP + "audio"; }
+std::string audioListFile(const std::string& dataPath) { return audioDir(dataPath) + TJ_SEP + "list.txt"; }
+
+std::map<std::string, std::string> loadAudioList(const std::string& dataPath) {
+    std::map<std::string, std::string> items;
+    std::ifstream in(audioListFile(dataPath));
+    std::string line;
+    while (std::getline(in, line)) {
+        const std::size_t tab = line.find('\t');
+        if (tab == std::string::npos) continue;
+        items[line.substr(0, tab)] = line.substr(tab + 1);
+    }
+    return items;
+}
+
+bool saveAudioList(const std::string& dataPath, const std::map<std::string, std::string>& items) {
+    ensureDir(audioDir(dataPath));
+    std::ofstream out(audioListFile(dataPath));
+    if (!out) return false;
+    for (const auto& item : items) out << item.first << "\t" << item.second << "\n";
+    return static_cast<bool>(out);
+}std::string decorFile(const std::string& dataPath) { return dirOf(dataPath) + TJ_SEP + "decor.txt"; }
 
 std::vector<Decor> loadDecor(const std::string& path) {
     std::vector<Decor> items;
@@ -2990,6 +3188,11 @@ const char* mimeOf(const std::string& name) {    const std::size_t dot = name.fi
     if (ext == ".jpg" || ext == ".jpeg") return "image/jpeg";
     if (ext == ".gif") return "image/gif";
     if (ext == ".pdf") return "application/pdf";
+    if (ext == ".m4a") return "audio/mp4";
+    if (ext == ".mp3") return "audio/mpeg";
+    if (ext == ".wav") return "audio/wav";
+    if (ext == ".ogg" || ext == ".oga") return "audio/ogg";
+    if (ext == ".flac") return "audio/flac";
     if (ext == ".txt" || ext == ".md") return "text/plain";
     return "application/octet-stream";
 }
@@ -3625,8 +3828,8 @@ int main(int argc, char* argv[]) {
         std::vector<Task>& trash = *trashPtr;
 
         const bool isUpload = method == "POST" && (path == "/api/attach" || path == "/api/decor" ||
-                                                   path == "/api/import" || path == "/api/login" ||
-                                                   path == "/api/register");
+                                                   path == "/api/audio" || path == "/api/import" ||
+                                                   path == "/api/login" || path == "/api/register");
         const bool secureCookie = headerValue(request, "X-Forwarded-Proto:") == "https" ||
                                   std::getenv("TJ_SECURE") != nullptr;
 
@@ -4034,6 +4237,63 @@ int main(int argc, char* argv[]) {
                 manager.setNotes(id, queryValue(query, "notes"));
                 saveTasksLocked(manager, dataPath);
                 respond(client, 200, "OK", "application/json", "{\"ok\":true}");
+            }
+        } else if (path == "/api/audio") {
+            const std::map<std::string, std::string> items = loadAudioList(dataPath);
+            if (method == "POST") {
+                const std::string kind = queryValue(query, "kind");
+                const std::string rawName = queryValue(query, "name", "audio.mp3");
+                if (kind != "click" && kind != "bgm") {
+                    respond(client, 400, "Bad Request", "application/json", errorJson("kind must be click or bgm"));
+                } else {
+                    const std::string body = readBody(client, request, contentLengthOf(request));
+                    if (body.empty()) {
+                        respond(client, 400, "Bad Request", "application/json", errorJson("empty audio"));
+                    } else {
+                        ensureDir(audioDir(dataPath));
+                        const std::size_t dot = rawName.find_last_of('.');
+                        std::string ext = dot == std::string::npos ? ".mp3" : rawName.substr(dot);
+                        for (char& c : ext) {
+                            if (!std::isalnum(static_cast<unsigned char>(c)) && c != '.') c = '_';
+                        }
+                        const std::string stored = kind + ext;
+                        if (!writeFileBytes(audioDir(dataPath) + TJ_SEP + stored, body)) {
+                            respond(client, 500, "Internal Server Error", "application/json",
+                                    errorJson("cannot write audio"));
+                        } else {
+                            std::map<std::string, std::string> updated = items;
+                            updated[kind] = stored;
+                            saveAudioList(dataPath, updated);
+                            respond(client, 200, "OK", "application/json", "{\"ok\":true}");
+                        }
+                    }
+                }
+            } else {
+                std::ostringstream out;
+                out << "{";
+                bool first = true;
+                for (const auto& item : items) {
+                    if (!first) out << ",";
+                    first = false;
+                    out << "\"" << item.first << "\":\"" << jsonEscape(item.second) << "\"";
+                }
+                out << "}";
+                respond(client, 200, "OK", "application/json", out.str());
+            }
+        } else if (path == "/audio") {
+            const std::string kind = queryValue(query, "kind");
+            const std::map<std::string, std::string> items = loadAudioList(dataPath);
+            const std::map<std::string, std::string>::const_iterator it = items.find(kind);
+            if (it == items.end()) {
+                respond(client, 404, "Not Found", "application/json", errorJson("no audio"));
+            } else {
+                std::string data;
+                if (!readFileBytes(audioDir(dataPath) + TJ_SEP + it->second, data)) {
+                    respond(client, 404, "Not Found", "application/json", errorJson("no audio"));
+                } else {
+                    respond(client, 200, "OK", mimeOf(it->second), data,
+                            "Accept-Ranges: none\r\n");
+                }
             }
         } else if (path == "/api/decor") {
             if (method == "POST") {
