@@ -3614,10 +3614,11 @@ int main(int argc, char* argv[]) {
         } else if (path == "/" || path == "/index.html") {
             std::string page = kIndexHtml;
             if (multiUser) {
-                // 注入一个标记，页面据此显示「退出登录」
-                const std::string marker = "<script>window.TJ_MULTI=true;</script></body>";
-                const std::size_t at = page.rfind("</body>");
-                if (at != std::string::npos) page.replace(at, 7, marker);
+                // 注入标记（放在 <head> 里，确保页面脚本执行前就已存在）
+                const std::size_t at = page.find("<head>");
+                if (at != std::string::npos) {
+                    page.insert(at + 6, "<script>window.TJ_MULTI=true;</script>");
+                }
             }
             respond(client, 200, "OK", "text/html", page);
         } else if (path == "/api/tasks") {
