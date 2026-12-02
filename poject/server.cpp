@@ -16,18 +16,23 @@
 
 #include <algorithm>
 #include <cctype>
+#include <condition_variable>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <deque>
 #include <fstream>
 #include <iostream>
 #include <map>
+#include <memory>
+#include <mutex>
 #include <random>
 #include <set>
 #include <sstream>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace {
@@ -3315,10 +3320,23 @@ int main(int argc, char* argv[]) {
     ShellExecuteA(nullptr, "open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
 #endif
 
-    while (true) {
-        SOCKET client = accept(server, nullptr, nullptr);
-        if (client == INVALID_SOCKET) continue;
+    std::mutex queueMutex;
+    std::condition_variable queueCv;
+    std::deque<SOCKET> pending;
+    std::mutex mapsMutex;                                        // 保护 managers / trashes / loadedUsers
+    std::mutex sessionsMutex;                                    // 保护 sessions / users
+    std::map<std::string, std::shared_ptr<std::mutex>> userLocks; // 每个账号一把锁
+    std::mutex userLocksMutex;
 
+    // 取（或创建）某个账号的互斥锁；同一账号的请求会排队，不同账号并行
+    auto lockForUser = [&](const std::string& key) -> std::shared_ptr<std::mutex> {
+        std::lock_guard<std::mutex> guard(userLocksMutex);
+        std::shared_ptr<std::mutex>& slot = userLocks[key];
+        if (!slot) slot = std::make_shared<std::mutex>();
+        return slot;
+    };
+
+    auto handleClient = [&](SOCKET client) {
         const std::string request = readRequestText(client);
         std::string method = "GET";
         std::string target = "/";
@@ -3338,16 +3356,21 @@ int main(int argc, char* argv[]) {
 
         // ---- 登录状态与数据目录 ----
         std::string currentUser;
-        if (!users.empty()) {
-            const std::string cookies = headerValue(request, "Cookie:");
-            const std::string token = cookieValue(cookies, "tj_session");
-            if (!token.empty()) {
-                const std::map<std::string, std::string>::const_iterator it = sessions.find(token);
-                if (it != sessions.end()) currentUser = it->second;
+        bool needUsers = false;
+        {
+            std::lock_guard<std::mutex> guard(sessionsMutex);
+            needUsers = !users.empty();
+            if (needUsers) {
+                const std::string cookies = headerValue(request, "Cookie:");
+                const std::string token = cookieValue(cookies, "tj_session");
+                if (!token.empty()) {
+                    const std::map<std::string, std::string>::const_iterator it = sessions.find(token);
+                    if (it != sessions.end()) currentUser = it->second;
+                }
             }
         }
         const bool publicPath = (path == "/login" || path == "/api/login" || path == "/api/register");
-        if (multiUser && currentUser.empty() && !publicPath) {
+        if (needUsers && currentUser.empty() && !publicPath) {
             if (path.rfind("/api/", 0) == 0) {
                 respond(client, 401, "Unauthorized", "application/json", errorJson("login required"));
             } else {
@@ -3355,27 +3378,37 @@ int main(int argc, char* argv[]) {
             }
             shutdown(client, SD_SEND);
             closesocket(client);
-            continue;
+            return;
         }
+
+        // 每个账号一把锁：同一账号的请求串行，不同账号可以并行
+        const std::string lockKey = (multiUser && !currentUser.empty())
+                                        ? sanitizeUser(currentUser)
+                                        : std::string("__local__");
+        std::shared_ptr<std::mutex> userLock = lockForUser(lockKey);
+        std::unique_lock<std::mutex> userGuard(*userLock);
 
         std::string dataPath;
         TaskManager* managerPtr = nullptr;
         std::vector<Task>* trashPtr = nullptr;
-        if (!multiUser || currentUser.empty()) {
+        if (users.empty() || currentUser.empty()) {
             dataPath = localDataPath;
             managerPtr = &localManager;
             trashPtr = &localTrash;
         } else {
-            const std::string dir = userDataDir(baseDir, sanitizeUser(currentUser));
+            const std::string dir = userDataDir(baseDir, lockKey);
             CreateDirectoryA((baseDir + TJ_SEP + "users").c_str(), nullptr);
             CreateDirectoryA(dir.c_str(), nullptr);
             dataPath = dir + TJ_SEP + "tasks.txt";
-            if (loadedUsers.find(currentUser) == loadedUsers.end()) {
-                managers[currentUser].load(dataPath);
-                loadedUsers.insert(currentUser);
+            {
+                std::lock_guard<std::mutex> guard(mapsMutex);
+                if (loadedUsers.find(currentUser) == loadedUsers.end()) {
+                    managers[currentUser].load(dataPath);
+                    loadedUsers.insert(currentUser);
+                }
+                managerPtr = &managers[currentUser];
+                trashPtr = &trashes[currentUser];
             }
-            managerPtr = &managers[currentUser];
-            trashPtr = &trashes[currentUser];
         }
         TaskManager& manager = *managerPtr;
         std::vector<Task>& trash = *trashPtr;
@@ -3389,6 +3422,7 @@ int main(int argc, char* argv[]) {
         if (path == "/login") {
             respond(client, 200, "OK", "text/html", kLoginHtml);
         } else if (path == "/api/register" || path == "/api/login") {
+            std::lock_guard<std::mutex> authGuard(sessionsMutex);
             const std::string body = readBody(client, request, contentLengthOf(request));
             const Query form = parseQuery(body);
             const std::string name = trim(queryValue(form, "user"));
@@ -3433,6 +3467,7 @@ int main(int argc, char* argv[]) {
                 }
             }
         } else if (path == "/api/logout") {
+            std::lock_guard<std::mutex> authGuard(sessionsMutex);
             const std::string token = cookieValue(headerValue(request, "Cookie:"), "tj_session");
             sessions.erase(token);
             std::ofstream out(sessionsFilePath(baseDir));
@@ -4003,8 +4038,40 @@ int main(int argc, char* argv[]) {
 
         shutdown(client, SD_SEND);
         closesocket(client);
+    };
+
+    // 固定的工作线程池
+    unsigned workerCount = std::thread::hardware_concurrency();
+    if (workerCount < 4) workerCount = 4;
+    if (workerCount > 16) workerCount = 16;
+    std::vector<std::thread> workers;
+    workers.reserve(workerCount);
+    for (unsigned i = 0; i < workerCount; ++i) {
+        workers.emplace_back([&]() {
+            while (true) {
+                SOCKET client;
+                {
+                    std::unique_lock<std::mutex> lock(queueMutex);
+                    queueCv.wait(lock, [&]() { return !pending.empty(); });
+                    client = pending.front();
+                    pending.pop_front();
+                }
+                handleClient(client);
+            }
+        });
     }
 
+    while (true) {
+        SOCKET client = accept(server, nullptr, nullptr);
+        if (client == INVALID_SOCKET) continue;
+        {
+            std::lock_guard<std::mutex> lock(queueMutex);
+            pending.push_back(client);
+        }
+        queueCv.notify_one();
+    }
+
+    for (std::thread& worker : workers) worker.join();
     closesocket(server);
     WSACleanup();
     return 0;
