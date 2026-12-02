@@ -1,27 +1,38 @@
-// 用一个极简本地 HTTP 服务把任务管理器暴露给网页。
-// 只监听 127.0.0.1，所有接口都是 GET + 查询参数，页面用 fetch 调用。
+// 用一个极简 HTTP 服务把任务管理器暴露给网页。
+// 默认只监听 127.0.0.1；设置环境变量 TJ_BIND_ALL=1 可监听所有网卡（部署到服务器时用）。
+// 公网访问时的鉴权交给前置的 nginx（Basic Auth）。
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <shellapi.h>
+#define TJ_SEP "\\"
+#else
+#include "compat_posix.h"
+#define TJ_SEP "/"
 #endif
 
 #include "task.h"
 
 #include <algorithm>
 #include <cctype>
+#include <cstdint>
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <ctime>
 #include <fstream>
 #include <iostream>
+#include <map>
+#include <random>
+#include <set>
 #include <sstream>
 #include <string>
 #include <vector>
 
 namespace {
 
-const char kIndexHtml[] = R"HTML(<<!DOCTYPE html>
+const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -2613,7 +2624,7 @@ std::string dirOf(const std::string& path) {
 }
 
 std::string attachmentsDir(const std::string& dataPath) {
-    return dirOf(dataPath) + "\\attachments";
+    return dirOf(dataPath) + TJ_SEP + "attachments";
 }
 
 // 手账表面装饰（贴纸/照片）单独放一个目录，位置存在 decor.txt
@@ -2625,8 +2636,8 @@ struct Decor {
     double rot = 0;
 };
 
-std::string decorDir(const std::string& dataPath) { return dirOf(dataPath) + "\\decor"; }
-std::string decorFile(const std::string& dataPath) { return dirOf(dataPath) + "\\decor.txt"; }
+std::string decorDir(const std::string& dataPath) { return dirOf(dataPath) + TJ_SEP + "decor"; }
+std::string decorFile(const std::string& dataPath) { return dirOf(dataPath) + TJ_SEP + "decor.txt"; }
 
 std::vector<Decor> loadDecor(const std::string& path) {
     std::vector<Decor> items;
@@ -2883,16 +2894,291 @@ const char* mimeOf(const std::string& name) {    const std::size_t dot = name.fi
     return "application/octet-stream";
 }
 
+// ---------------- 账号与会话 ----------------
+// 多用户模式下，每个账号的数据放在 <程序目录>/users/<用户名>/ 下。
+
+struct Sha256 {
+    std::uint32_t state[8];
+    std::uint64_t bits = 0;
+    unsigned char buffer[64];
+    std::size_t used = 0;
+
+    Sha256() {
+        static const std::uint32_t init[8] = {0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+                                              0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19};
+        for (int i = 0; i < 8; ++i) state[i] = init[i];
+    }
+
+    static std::uint32_t rotr(std::uint32_t x, int n) { return (x >> n) | (x << (32 - n)); }
+
+    void block(const unsigned char* p) {
+        static const std::uint32_t k[64] = {
+            0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+            0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+            0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+            0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+            0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+            0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+            0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+            0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2};
+        std::uint32_t w[64];
+        for (int i = 0; i < 16; ++i) {
+            w[i] = (static_cast<std::uint32_t>(p[i * 4]) << 24) |
+                   (static_cast<std::uint32_t>(p[i * 4 + 1]) << 16) |
+                   (static_cast<std::uint32_t>(p[i * 4 + 2]) << 8) |
+                   static_cast<std::uint32_t>(p[i * 4 + 3]);
+        }
+        for (int i = 16; i < 64; ++i) {
+            const std::uint32_t s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >> 3);
+            const std::uint32_t s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >> 10);
+            w[i] = w[i - 16] + s0 + w[i - 7] + s1;
+        }
+        std::uint32_t a = state[0], b = state[1], c = state[2], d = state[3];
+        std::uint32_t e = state[4], f = state[5], g = state[6], h = state[7];
+        for (int i = 0; i < 64; ++i) {
+            const std::uint32_t s1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+            const std::uint32_t ch = (e & f) ^ ((~e) & g);
+            const std::uint32_t t1 = h + s1 + ch + k[i] + w[i];
+            const std::uint32_t s0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+            const std::uint32_t maj = (a & b) ^ (a & c) ^ (b & c);
+            const std::uint32_t t2 = s0 + maj;
+            h = g; g = f; f = e; e = d + t1;
+            d = c; c = b; b = a; a = t1 + t2;
+        }
+        state[0] += a; state[1] += b; state[2] += c; state[3] += d;
+        state[4] += e; state[5] += f; state[6] += g; state[7] += h;
+    }
+
+    void update(const unsigned char* data, std::size_t len) {
+        bits += static_cast<std::uint64_t>(len) * 8;
+        while (len > 0) {
+            const std::size_t take = std::min(len, 64 - used);
+            std::memcpy(buffer + used, data, take);
+            used += take;
+            data += take;
+            len -= take;
+            if (used == 64) { block(buffer); used = 0; }
+        }
+    }
+
+    std::string final() {
+        const std::uint64_t totalBits = bits;
+        const unsigned char pad = 0x80;
+        update(&pad, 1);
+        const unsigned char zero = 0;
+        while (used != 56) update(&zero, 1);
+        unsigned char length[8];
+        for (int i = 0; i < 8; ++i) length[i] = static_cast<unsigned char>((totalBits >> (56 - i * 8)) & 0xff);
+        update(length, 8);
+
+        std::string out;
+        out.reserve(64);
+        for (int i = 0; i < 8; ++i) {
+            for (int shift = 28; shift >= 0; shift -= 4) {
+                const int digit = (state[i] >> shift) & 0xf;
+                out.push_back(static_cast<char>(digit < 10 ? '0' + digit : 'a' + digit - 10));
+            }
+        }
+        return out;
+    }
+};
+
+std::string sha256Hex(const std::string& text) {
+    Sha256 sha;
+    sha.update(reinterpret_cast<const unsigned char*>(text.data()), text.size());
+    return sha.final();
+}
+
+std::string randomToken() {
+    static std::mt19937_64 rng(static_cast<std::uint64_t>(std::time(nullptr)) ^
+                               std::random_device{}());
+    std::uniform_int_distribution<int> dist(0, 15);
+    const char* hex = "0123456789abcdef";
+    std::string token;
+    for (int i = 0; i < 40; ++i) token.push_back(hex[dist(rng)]);
+    return token;
+}
+
+std::string usersFilePath(const std::string& base) { return base + TJ_SEP + "users.txt"; }
+std::string sessionsFilePath(const std::string& base) { return base + TJ_SEP + "sessions.txt"; }
+
+std::string userDataDir(const std::string& base, const std::string& user) {
+    return base + TJ_SEP + "users" + TJ_SEP + user;
+}
+
+// 只允许字母数字、下划线、短横线、汉字等安全字符，防止路径穿越
+std::string sanitizeUser(const std::string& name) {
+    std::string out;
+    for (unsigned char c : name) {
+        if (c >= 0x80) { out.push_back(static_cast<char>(c)); continue; }
+        if (std::isalnum(c) || c == '_' || c == '-') out.push_back(static_cast<char>(c));
+    }
+    if (out.size() > 32) out.resize(32);
+    return out;
+}
+
+std::string headerValue(const std::string& request, const std::string& name) {
+    std::size_t at = request.find("\r\n" + name);
+    if (at == std::string::npos) {
+        if (request.compare(0, name.size(), name) == 0) at = 0;
+        else return {};
+    } else {
+        at += 2;
+    }
+    std::size_t start = at + name.size();
+    while (start < request.size() && (request[start] == ' ' || request[start] == '\t')) ++start;
+    std::size_t end = start;
+    while (end < request.size() && request[end] != '\r' && request[end] != '\n') ++end;
+    return request.substr(start, end - start);
+}
+
+std::string cookieValue(const std::string& cookies, const std::string& key) {
+    std::size_t start = 0;
+    while (start <= cookies.size()) {
+        const std::size_t end = cookies.find(';', start);
+        const std::string item = end == std::string::npos ? cookies.substr(start)
+                                                          : cookies.substr(start, end - start);
+        const std::size_t eq = item.find('=');
+        if (eq != std::string::npos) {
+            std::string name = item.substr(0, eq);
+            while (!name.empty() && name[0] == ' ') name.erase(0, 1);
+            if (name == key) {
+                std::string value = item.substr(eq + 1);
+                while (!value.empty() && (value.back() == ' ' || value.back() == '\r')) value.pop_back();
+                return value;
+            }
+        }
+        if (end == std::string::npos) break;
+        start = end + 1;
+    }
+    return {};
+}
+
+const char kLoginHtml[] = R"HTML(<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>任务手账 · 登录</title>
+<style>
+  :root { --paper:#fffdf4; --ink:#2b2a26; --soft:#6d6656; --red:#9e4232; --desk:#e8dcc4; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: var(--desk); color: var(--ink);
+    font: 16px/1.8 "KaiTi","STKaiti","楷体",Georgia,serif;
+    background-image: repeating-linear-gradient(92deg, rgba(160,140,100,.05) 0 1px, transparent 1px 7px);
+  }
+  .card {
+    width: min(380px, 92vw); background: var(--paper); border: 1px solid #e3d8bd;
+    box-shadow: 0 18px 34px -22px rgba(90,74,40,.6); padding: 30px 30px 24px; position: relative;
+  }
+  h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: .06em; transform: rotate(-.7deg); }
+  .sub { color: var(--soft); font-size: 13px; margin-bottom: 18px; }
+  label { display: block; font-size: 12px; letter-spacing: .16em; color: var(--soft);
+          font-family: "Segoe UI", system-ui, sans-serif; margin-bottom: 2px; }
+  input {
+    width: 100%; font: inherit; color: var(--ink); background: transparent;
+    border: 0; border-bottom: 1px solid rgba(205,193,165,.6); padding: 5px 2px; outline: none;
+    margin-bottom: 16px;
+  }
+  input:focus { border-bottom: 1.5px solid var(--red); }
+  button {
+    font: inherit; font-size: 15px; letter-spacing: .12em; cursor: pointer;
+    border-radius: 5px; padding: 9px 18px; border: 1px solid var(--red);
+  }
+  #loginBtn { background: var(--red); color: #fff6e6; }
+  #registerBtn { background: transparent; color: var(--red); margin-left: 8px; }
+  .msg { min-height: 20px; color: var(--red); font-size: 13px; margin-top: 10px; }
+  footer { text-align: center; color: #9d9179; font-size: 12px; margin-top: 18px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>任务手账</h1>
+  <div class="sub">登录后你的任务只有自己能看到</div>
+  <form id="form">
+    <label>账号</label>
+    <input id="user" autocomplete="username" maxlength="32" required>
+    <label>密码</label>
+    <input id="pass" type="password" autocomplete="current-password" maxlength="64" required>
+    <div>
+      <button type="submit" id="loginBtn">登录</button>
+      <button type="button" id="registerBtn">注册新账号</button>
+    </div>
+  </form>
+  <div class="msg" id="msg"></div>
+  <footer>— 本地部署 · 数据仅存于本站 —</footer>
+</div>
+<script>
+(function () {
+  var msg = document.getElementById("msg");
+  function send(path) {
+    var body = "user=" + encodeURIComponent(document.getElementById("user").value) +
+               "&pass=" + encodeURIComponent(document.getElementById("pass").value);
+    fetch(path, { method: "POST", body: body })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+      .then(function (res) {
+        if (!res.ok) { msg.textContent = res.data.error || "操作失败"; return; }
+        location.href = "/";
+      })
+      .catch(function () { msg.textContent = "连接失败，请稍后再试"; });
+  }
+  document.getElementById("form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    send("/api/login");
+  });
+  document.getElementById("registerBtn").addEventListener("click", function () {
+    send("/api/register");
+  });
+})();
+</script>
+</body>
+</html>
+)HTML";
+
 } // namespace
+
 
 int main(int argc, char* argv[]) {
     int port = 8080;
     if (argc > 1) parseInt(argv[1], port);
 
-    const std::string dataPath = defaultDataPath(argc > 0 ? argv[0] : nullptr);
-    TaskManager manager;
-    if (manager.load(dataPath)) {
-        std::cout << "Loaded " << manager.size() << " task(s) from " << dataPath << "\n";
+    const std::string baseDir = dirOf(defaultDataPath(argc > 0 ? argv[0] : nullptr));
+    const std::string localDataPath = baseDir + TJ_SEP + "tasks.txt";
+
+    // 账号：<程序目录>/users.txt，每行 name\tsalt\thash；有账号即进入多用户模式
+    std::map<std::string, std::pair<std::string, std::string>> users;
+    {
+        std::ifstream in(usersFilePath(baseDir));
+        std::string line;
+        while (std::getline(in, line)) {
+            const std::size_t a = line.find('\t');
+            const std::size_t b = a == std::string::npos ? std::string::npos : line.find('\t', a + 1);
+            if (a == std::string::npos || b == std::string::npos) continue;
+            users[line.substr(0, a)] = std::make_pair(line.substr(a + 1, b - a - 1), line.substr(b + 1));
+        }
+    }
+
+    std::map<std::string, std::string> sessions;   // token -> user
+    {
+        std::ifstream in(sessionsFilePath(baseDir));
+        std::string line;
+        while (std::getline(in, line)) {
+            const std::size_t tab = line.find('\t');
+            if (tab == std::string::npos) continue;
+            sessions[line.substr(0, tab)] = line.substr(tab + 1);
+        }
+    }
+
+    std::map<std::string, TaskManager> managers;
+    std::map<std::string, std::vector<Task>> trashes;
+    std::set<std::string> loadedUsers;
+    const bool multiUser = !users.empty() || std::getenv("TJ_USERS") != nullptr;
+    TaskManager localManager;
+    std::vector<Task> localTrash;
+    if (localManager.load(localDataPath)) {
+        std::cout << "Loaded " << localManager.size() << " task(s) from " << localDataPath << "\n";
     }
 
     WSADATA wsa{};
@@ -2911,10 +3197,11 @@ int main(int argc, char* argv[]) {
     BOOL reuse = TRUE;
     setsockopt(server, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char*>(&reuse), sizeof(reuse));
 
+    const bool bindAll = std::getenv("TJ_BIND_ALL") != nullptr;
     sockaddr_in address{};
     address.sin_family = AF_INET;
     address.sin_port = htons(static_cast<unsigned short>(port));
-    address.sin_addr.s_addr = htonl(INADDR_LOOPBACK); // 只监听 127.0.0.1
+    address.sin_addr.s_addr = htonl(bindAll ? INADDR_ANY : INADDR_LOOPBACK);
 
     if (bind(server, reinterpret_cast<sockaddr*>(&address), sizeof(address)) == SOCKET_ERROR) {
         std::cerr << "cannot bind port " << port << " (already in use?)\n";
@@ -2929,9 +3216,10 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    const std::string url = "http://127.0.0.1:" + std::to_string(port) + "/";
+    const std::string url = (bindAll ? "http://0.0.0.0:" : "http://127.0.0.1:") + std::to_string(port) + "/";
     std::cout << "Task server: " << url << "\n"
-              << "Data file:   " << dataPath << "\n"
+              << "Accounts:    " << (users.empty() ? "off (single user)" : std::to_string(users.size()) + " user(s)") << "\n"
+              << "Data dir:    " << baseDir << "\n"
               << "Close this window to stop.\n";
     std::cout.flush();
 
@@ -2939,8 +3227,6 @@ int main(int argc, char* argv[]) {
     // 用默认浏览器打开页面；失败也不影响服务本身。
     ShellExecuteA(nullptr, "open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
 #endif
-
-    std::vector<Task> trash; // 最近删除的任务，用于撤销
 
     while (true) {
         SOCKET client = accept(server, nullptr, nullptr);
@@ -2963,9 +3249,109 @@ int main(int argc, char* argv[]) {
         }
         const Query query = parseQuery(rawQuery);
 
+        // ---- 登录状态与数据目录 ----
+        std::string currentUser;
+        if (!users.empty()) {
+            const std::string cookies = headerValue(request, "Cookie:");
+            const std::string token = cookieValue(cookies, "tj_session");
+            if (!token.empty()) {
+                const std::map<std::string, std::string>::const_iterator it = sessions.find(token);
+                if (it != sessions.end()) currentUser = it->second;
+            }
+        }
+        const bool publicPath = (path == "/login" || path == "/api/login" || path == "/api/register");
+        if (multiUser && currentUser.empty() && !publicPath) {
+            if (path.rfind("/api/", 0) == 0) {
+                respond(client, 401, "Unauthorized", "application/json", errorJson("login required"));
+            } else {
+                respond(client, 200, "OK", "text/html", kLoginHtml);
+            }
+            shutdown(client, SD_SEND);
+            closesocket(client);
+            continue;
+        }
+
+        std::string dataPath;
+        TaskManager* managerPtr = nullptr;
+        std::vector<Task>* trashPtr = nullptr;
+        if (!multiUser || currentUser.empty()) {
+            dataPath = localDataPath;
+            managerPtr = &localManager;
+            trashPtr = &localTrash;
+        } else {
+            const std::string dir = userDataDir(baseDir, sanitizeUser(currentUser));
+            CreateDirectoryA((baseDir + TJ_SEP + "users").c_str(), nullptr);
+            CreateDirectoryA(dir.c_str(), nullptr);
+            dataPath = dir + TJ_SEP + "tasks.txt";
+            if (loadedUsers.find(currentUser) == loadedUsers.end()) {
+                managers[currentUser].load(dataPath);
+                loadedUsers.insert(currentUser);
+            }
+            managerPtr = &managers[currentUser];
+            trashPtr = &trashes[currentUser];
+        }
+        TaskManager& manager = *managerPtr;
+        std::vector<Task>& trash = *trashPtr;
+
         const bool isUpload = method == "POST" && (path == "/api/attach" || path == "/api/decor" ||
-                                                   path == "/api/import");
-        if (method != "GET" && !isUpload) {
+                                                   path == "/api/import" || path == "/api/login" ||
+                                                   path == "/api/register");
+        if (path == "/login") {
+            respond(client, 200, "OK", "text/html", kLoginHtml);
+        } else if (path == "/api/register" || path == "/api/login") {
+            const std::string body = readBody(client, request, contentLengthOf(request));
+            const Query form = parseQuery(body);
+            const std::string name = trim(queryValue(form, "user"));
+            const std::string pass = queryValue(form, "pass");
+            const std::string key = sanitizeUser(name);
+
+            if (key.size() < 2) {
+                respond(client, 400, "Bad Request", "application/json",
+                        errorJson("账号至少 2 个字符（字母、数字、下划线）"));
+            } else if (pass.size() < 4) {
+                respond(client, 400, "Bad Request", "application/json", errorJson("密码至少 4 位"));
+            } else if (path == "/api/register") {
+                if (users.find(key) != users.end()) {
+                    respond(client, 409, "Conflict", "application/json", errorJson("账号已存在"));
+                } else {
+                    const std::string salt = randomToken().substr(0, 16);
+                    const std::string hash = sha256Hex(salt + pass);
+                    users[key] = std::make_pair(salt, hash);
+                    std::ofstream out(usersFilePath(baseDir), std::ios::app);
+                    out << key << "\t" << salt << "\t" << hash << "\n";
+
+                    const std::string token = randomToken();
+                    sessions[token] = key;
+                    std::ofstream sout(sessionsFilePath(baseDir), std::ios::app);
+                    sout << token << "\t" << key << "\n";
+
+                    respond(client, 200, "OK", "application/json", "{\"ok\":true}",
+                            "Set-Cookie: tj_session=" + token +
+                                "; Path=/; HttpOnly; Max-Age=2592000; SameSite=Lax\r\n");
+                }
+            } else {
+                const std::map<std::string, std::pair<std::string, std::string>>::const_iterator it =
+                    users.find(key);
+                if (it == users.end() || sha256Hex(it->second.first + pass) != it->second.second) {
+                    respond(client, 401, "Unauthorized", "application/json", errorJson("账号或密码不对"));
+                } else {
+                    const std::string token = randomToken();
+                    sessions[token] = key;
+                    std::ofstream sout(sessionsFilePath(baseDir), std::ios::app);
+                    sout << token << "\t" << key << "\n";
+                    respond(client, 200, "OK", "application/json", "{\"ok\":true}",
+                            "Set-Cookie: tj_session=" + token +
+                                "; Path=/; HttpOnly; Max-Age=2592000; SameSite=Lax\r\n");
+                }
+            }
+        } else if (path == "/api/logout") {
+            const std::string token = cookieValue(headerValue(request, "Cookie:"), "tj_session");
+            sessions.erase(token);
+            std::ofstream out(sessionsFilePath(baseDir));
+            for (const auto& item : sessions) out << item.first << "\t" << item.second << "\n";
+            respond(client, 200, "OK", "application/json", "{\"ok\":true}",
+                    "Set-Cookie: tj_session=; Path=/; HttpOnly; Max-Age=0\r\n");
+        } else if (method != "GET" && !isUpload) {
             respond(client, 405, "Method Not Allowed", "application/json",
                     errorJson("only GET is supported"));
         } else if (path == "/" || path == "/index.html") {
@@ -3319,14 +3705,14 @@ int main(int argc, char* argv[]) {
                     std::string stored = base;
                     {
                         std::string probe;
-                        for (int n = 2; readFileBytes(dir + "\\" + stored, probe); ++n) {
+                        for (int n = 2; readFileBytes(dir + TJ_SEP + stored, probe); ++n) {
                             const std::size_t dot = base.find_last_of('.');
                             stored = dot == std::string::npos
                                          ? base + "-" + std::to_string(n)
                                          : base.substr(0, dot) + "-" + std::to_string(n) + base.substr(dot);
                         }
                     }
-                    if (!writeFileBytes(dir + "\\" + stored, body)) {
+                    if (!writeFileBytes(dir + TJ_SEP + stored, body)) {
                         respond(client, 500, "Internal Server Error", "application/json",
                                 errorJson("cannot write decoration"));
                     } else {
@@ -3375,13 +3761,13 @@ int main(int argc, char* argv[]) {
                 respond(client, 404, "Not Found", "application/json", errorJson("no such decoration"));
             } else {
                 saveDecor(decorFile(dataPath), items);
-                DeleteFileA((decorDir(dataPath) + "\\" + sanitizeName(name)).c_str());
+                DeleteFileA((decorDir(dataPath) + TJ_SEP + sanitizeName(name)).c_str());
                 respond(client, 200, "OK", "application/json", decorJson(items));
             }
         } else if (path == "/decor") {
             const std::string name = sanitizeName(queryValue(query, "name"));
             std::string data;
-            if (!readFileBytes(decorDir(dataPath) + "\\" + name, data)) {
+            if (!readFileBytes(decorDir(dataPath) + TJ_SEP + name, data)) {
                 respond(client, 404, "Not Found", "application/json", errorJson("no such file"));
             } else {
                 respond(client, 200, "OK", mimeOf(name), data,
@@ -3402,7 +3788,7 @@ int main(int argc, char* argv[]) {
                     CreateDirectoryA(dir.c_str(), nullptr);
                     const std::string stored = std::to_string(id) + "_" +
                                                sanitizeName(queryValue(query, "name", "file"));
-                    if (!writeFileBytes(dir + "\\" + stored, body)) {
+                    if (!writeFileBytes(dir + TJ_SEP + stored, body)) {
                         respond(client, 500, "Internal Server Error", "application/json",
                                 errorJson("cannot write attachment"));
                     } else {
@@ -3416,7 +3802,7 @@ int main(int argc, char* argv[]) {
         } else if (path == "/attach") {
             const std::string name = sanitizeName(queryValue(query, "name"));
             std::string data;
-            if (!readFileBytes(attachmentsDir(dataPath) + "\\" + name, data)) {
+            if (!readFileBytes(attachmentsDir(dataPath) + TJ_SEP + name, data)) {
                 respond(client, 404, "Not Found", "application/json", errorJson("no such file"));
             } else {
                 respond(client, 200, "OK", mimeOf(name), data,
