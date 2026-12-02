@@ -2473,7 +2473,11 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     bgmUrl: ""
   };
   var audioCtx = null;
+  var masterGain = null;
+  var noiseBuffer = null;
   var bgmEl = null;
+  var ambientTimer = null;
+  var ambientStep = 0;
 
   function persistSound() {
     localStorage.setItem("tj_sfx", sound.sfx ? "1" : "0");
@@ -2481,48 +2485,225 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     localStorage.setItem("tj_vol", String(sound.vol));
   }
 
+  function volume() { return Math.max(0, Math.min(1, sound.vol / 100)); }
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      var Ctor = window.AudioContext || window.webkitAudioContext;
+      if (!Ctor) return null;
+      audioCtx = new Ctor();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 1;
+      masterGain.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(function () {});
+    return audioCtx;
+  }
+
+  function noiseSource(ctx, seconds) {
+    if (!noiseBuffer || noiseBuffer.duration < seconds) {
+      var len = Math.max(1, Math.floor(ctx.sampleRate * Math.max(0.3, seconds)));
+      noiseBuffer = ctx.createBuffer(1, len, ctx.sampleRate);
+      var data = noiseBuffer.getChannelData(0);
+      for (var i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    }
+    var src = ctx.createBufferSource();
+    src.buffer = noiseBuffer;
+    return src;
+  }
+
+  // 铅笔划掉：带通噪声 + 快衰减
+  function sfxPencil() {
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    var src = noiseSource(ctx, 0.35);
+    var filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.value = 1700;
+    filter.Q.value = 0.8;
+    var gain = ctx.createGain();
+    var now = ctx.currentTime;
+    var level = 0.16 * volume();
+    gain.gain.setValueAtTime(level, now);
+    gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.28);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(masterGain);
+    src.start(now);
+    src.stop(now + 0.3);
+  }
+
+  // 擦除/删除：更闷的两段摩擦声
+  function sfxErase() {
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    var now = ctx.currentTime;
+    [0, 0.14].forEach(function (offset) {
+      var src = noiseSource(ctx, 0.2);
+      var filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = 900;
+      var gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, now + offset);
+      gain.gain.exponentialRampToValueAtTime(0.13 * volume(), now + offset + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0005, now + offset + 0.16);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(masterGain);
+      src.start(now + offset);
+      src.stop(now + offset + 0.18);
+    });
+  }
+
+  // 盖章：低频闷响
+  function sfxStamp() {
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    var now = ctx.currentTime;
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(220, now);
+    osc.frequency.exponentialRampToValueAtTime(90, now + 0.12);
+    gain.gain.setValueAtTime(0.22 * volume(), now);
+    gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.16);
+    osc.connect(gain);
+    gain.connect(masterGain);
+    osc.start(now);
+    osc.stop(now + 0.18);
+  }
+
+  // 工具条/开关：轻脆的小点
+  function sfxTick() {
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    var now = ctx.currentTime;
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+    osc.type = "square";
+    osc.frequency.value = 1250;
+    gain.gain.setValueAtTime(0.05 * volume(), now);
+    gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.04);
+    osc.connect(gain);
+    gain.connect(masterGain);
+    osc.start(now);
+    osc.stop(now + 0.05);
+  }
+
+  // 默认点击：短三角波
+  function sfxClick() {
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    var now = ctx.currentTime;
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.value = 680;
+    gain.gain.setValueAtTime(0.07 * volume(), now);
+    gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.08);
+    osc.connect(gain);
+    gain.connect(masterGain);
+    osc.start(now);
+    osc.stop(now + 0.09);
+  }
+
   function playClick() {
     if (!sound.sfx) return;
-    var volume = Math.max(0, Math.min(1, sound.vol / 100));
     if (sound.clickUrl) {
       try {
         var clip = new Audio(sound.clickUrl);
-        clip.volume = volume;
+        clip.volume = volume();
         clip.play().catch(function () {});
       } catch (err) {}
       return;
     }
+    return sfxClick();
+  }
+
+  // 不同区域用不同音色
+  function playFor(element) {
+    if (!sound.sfx || !element) return;
     try {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      var osc = audioCtx.createOscillator();
-      var gain = audioCtx.createGain();
-      osc.type = "triangle";
-      osc.frequency.value = 680;
-      gain.gain.setValueAtTime(0.06 * volume, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.0005, audioCtx.currentTime + 0.09);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + 0.1);
+      if (element.classList.contains("check")) return sfxPencil();
+      if (element.id === "addBtn") return sfxStamp();
+      if (element.classList.contains("danger") || (element.title || "").indexOf("移除") >= 0) return sfxErase();
+      if (element.closest(".sortseg") || element.closest(".seg") || element.closest(".foot-actions") ||
+          element.closest(".drawer-tools") || element.id === "openSound") {
+        return sfxTick();
+      }
+      return playClick();
     } catch (err) {}
   }
 
   function ensureBgm() {
-    if (!sound.bgm || !sound.bgmUrl) {
+    if (!sound.bgm) {
       if (bgmEl) bgmEl.pause();
+      stopAmbient();
       return;
     }
-    if (!bgmEl) {
-      bgmEl = new Audio(sound.bgmUrl);
-      bgmEl.loop = true;
+    if (sound.bgmUrl) {
+      stopAmbient();
+      if (!bgmEl) {
+        bgmEl = new Audio(sound.bgmUrl);
+        bgmEl.loop = true;
+      }
+      bgmEl.volume = Math.max(0, Math.min(1, volume() * 0.5));
+      if (bgmEl.paused) bgmEl.play().catch(function () {});
+      return;
     }
-    bgmEl.volume = Math.max(0, Math.min(1, (sound.vol / 100) * 0.5));
-    if (bgmEl.paused) bgmEl.play().catch(function () {});
+    if (bgmEl) bgmEl.pause();
+    startAmbient();
+  }
+
+  // 没有自定义音乐时，用合成的舒缓和弦铺底
+  function scheduleAmbient() {
+    var ctx = ensureAudio();
+    if (!ctx || !sound.bgm) return;
+    var chords = [
+      [261.63, 329.63, 392.00, 523.25],
+      [220.00, 261.63, 329.63, 440.00],
+      [174.61, 220.00, 261.63, 349.23],
+      [196.00, 246.94, 293.66, 392.00]
+    ];
+    var chord = chords[ambientStep % chords.length];
+    ambientStep += 1;
+    var now = ctx.currentTime;
+    chord.forEach(function (freq, index) {
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      var peak = 0.045 * volume() / (1 + index * 0.15);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), now + 2.0);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 8.0);
+      osc.connect(gain);
+      gain.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + 8.2);
+    });
+  }
+
+  function startAmbient() {
+    if (ambientTimer) return;
+    scheduleAmbient();
+    ambientTimer = setInterval(function () {
+      if (!sound.bgm || sound.bgmUrl) { stopAmbient(); return; }
+      scheduleAmbient();
+    }, 7000);
+  }
+
+  function stopAmbient() {
+    if (ambientTimer) {
+      clearInterval(ambientTimer);
+      ambientTimer = null;
+    }
   }
 
   // 第一次点击后才有权限播放音频，所以挂在全局点击上
   document.addEventListener("click", function (event) {
-    if (event.target.closest("button")) playClick();
+    var target = event.target.closest("button, a");
+    if (target) playFor(target);
     ensureBgm();
   }, true);
 
@@ -2548,7 +2729,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   $("sfxOn").addEventListener("change", function () {
     sound.sfx = this.checked;
     persistSound();
-    if (sound.sfx) ensureBgm();
+    if (sound.sfx) playClick();
   });
   $("bgmOn").addEventListener("change", function () {
     sound.bgm = this.checked;
