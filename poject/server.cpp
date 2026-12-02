@@ -3299,32 +3299,113 @@ const char kLoginHtml[] = R"HTML(<!DOCTYPE html>
     <input id="pass" type="password" autocomplete="current-password" maxlength="64" required>
     <div>
       <button type="submit" id="loginBtn">登录</button>
-      <button type="button" id="registerBtn">注册新账号</button>
     </div>
   </form>
   <div class="msg" id="msg"></div>
+  <div class="switch">还没有账号？<a href="/register">去注册</a></div>
   <footer>— 本地部署 · 数据仅存于本站 —</footer>
 </div>
 <script>
 (function () {
   var msg = document.getElementById("msg");
-  function send(path) {
-    var body = "user=" + encodeURIComponent(document.getElementById("user").value) +
-               "&pass=" + encodeURIComponent(document.getElementById("pass").value);
-    fetch(path, { method: "POST", body: body })
-      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
-      .then(function (res) {
-        if (!res.ok) { msg.textContent = res.data.error || "操作失败"; return; }
-        location.href = "/";
-      })
-      .catch(function () { msg.textContent = "连接失败，请稍后再试"; });
+  if (location.search.indexOf("registered") >= 0) {
+    msg.style.color = "#3f6140";
+    msg.textContent = "注册成功，请用新账号登录";
   }
   document.getElementById("form").addEventListener("submit", function (e) {
     e.preventDefault();
-    send("/api/login");
+    var body = "user=" + encodeURIComponent(document.getElementById("user").value) +
+               "&pass=" + encodeURIComponent(document.getElementById("pass").value);
+    fetch("/api/login", { method: "POST", body: body })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+      .then(function (res) {
+        if (!res.ok) { msg.style.color = "#9e4232"; msg.textContent = res.data.error || "登录失败"; return; }
+        location.href = "/";
+      })
+      .catch(function () { msg.textContent = "连接失败，请稍后再试"; });
   });
-  document.getElementById("registerBtn").addEventListener("click", function () {
-    send("/api/register");
+})();
+</script>
+</body>
+</html>
+)HTML";
+
+const char kRegisterHtml[] = R"HTML(<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>任务手账 · 注册</title>
+<style>
+  :root { --paper:#fffdf4; --ink:#2b2a26; --soft:#6d6656; --red:#9e4232; --desk:#e8dcc4; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: var(--desk); color: var(--ink);
+    font: 16px/1.8 "KaiTi","STKaiti","楷体",Georgia,serif;
+    background-image: repeating-linear-gradient(92deg, rgba(160,140,100,.05) 0 1px, transparent 1px 7px);
+  }
+  .card {
+    width: min(380px, 92vw); background: var(--paper); border: 1px solid #e3d8bd;
+    box-shadow: 0 18px 34px -22px rgba(90,74,40,.6); padding: 30px 30px 24px; position: relative;
+  }
+  h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: .06em; transform: rotate(-.7deg); }
+  .sub { color: var(--soft); font-size: 13px; margin-bottom: 18px; }
+  label { display: block; font-size: 12px; letter-spacing: .16em; color: var(--soft);
+          font-family: "Segoe UI", system-ui, sans-serif; margin-bottom: 2px; }
+  input {
+    width: 100%; font: inherit; color: var(--ink); background: transparent;
+    border: 0; border-bottom: 1px solid rgba(205,193,165,.6); padding: 5px 2px; outline: none;
+    margin-bottom: 14px;
+  }
+  input:focus { border-bottom: 1.5px solid var(--red); }
+  button {
+    font: inherit; font-size: 15px; letter-spacing: .12em; cursor: pointer;
+    border-radius: 5px; padding: 9px 18px; border: 1px solid var(--red);
+    background: var(--red); color: #fff6e6;
+  }
+  .msg { min-height: 20px; color: var(--red); font-size: 13px; margin-top: 10px; }
+  .switch { font-size: 13.5px; color: var(--soft); margin-top: 8px; }
+  .switch a { color: var(--red); }
+  footer { text-align: center; color: #9d9179; font-size: 12px; margin-top: 16px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>注册账号</h1>
+  <div class="sub">账号 3-20 位字母、数字或下划线；密码至少 4 位</div>
+  <form id="form">
+    <label>账号</label>
+    <input id="user" autocomplete="username" maxlength="32" required>
+    <label>密码</label>
+    <input id="pass" type="password" autocomplete="new-password" maxlength="64" required>
+    <label>确认密码</label>
+    <input id="pass2" type="password" autocomplete="new-password" maxlength="64" required>
+    <div><button type="submit">注册</button></div>
+  </form>
+  <div class="msg" id="msg"></div>
+  <div class="switch">已有账号？<a href="/login">去登录</a></div>
+  <footer>— 本地部署 · 数据仅存于本站 —</footer>
+</div>
+<script>
+(function () {
+  var msg = document.getElementById("msg");
+  document.getElementById("form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var user = document.getElementById("user").value;
+    var pass = document.getElementById("pass").value;
+    var pass2 = document.getElementById("pass2").value;
+    if (pass !== pass2) { msg.textContent = "两次输入的密码不一致"; return; }
+    fetch("/api/register", {
+      method: "POST",
+      body: "user=" + encodeURIComponent(user) + "&pass=" + encodeURIComponent(pass)
+    })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+      .then(function (res) {
+        if (!res.ok) { msg.textContent = res.data.error || "注册失败"; return; }
+        location.href = "/login?registered=1";
+      })
+      .catch(function () { msg.textContent = "连接失败，请稍后再试"; });
   });
 })();
 </script>
@@ -3499,7 +3580,8 @@ int main(int argc, char* argv[]) {
                 }
             }
         }
-        const bool publicPath = (path == "/login" || path == "/api/login" || path == "/api/register");
+        const bool publicPath = (path == "/login" || path == "/register" ||
+                                 path == "/api/login" || path == "/api/register");
         if (multiUser && currentUser.empty() && !publicPath) {
             if (path.rfind("/api/", 0) == 0) {
                 respond(client, 401, "Unauthorized", "application/json", errorJson("login required"));
@@ -3550,6 +3632,8 @@ int main(int argc, char* argv[]) {
 
         if (path == "/login") {
             respond(client, 200, "OK", "text/html", kLoginHtml);
+        } else if (path == "/register") {
+            respond(client, 200, "OK", "text/html", kRegisterHtml);
         } else if (path == "/api/register" || path == "/api/login") {
             std::lock_guard<std::mutex> authGuard(sessionsMutex);
             const std::string body = readBody(client, request, contentLengthOf(request));
@@ -3574,14 +3658,8 @@ int main(int argc, char* argv[]) {
                     out << key << "\t" << salt << "\t" << hash << "\n";
                     out.close();
 
-                    const std::string token = randomToken();
-                    const std::int64_t expires = nowSeconds() + kSessionTtl;
-                    sessions[token] = Session{key, expires};
-                    std::ofstream sout(sessionsFilePath(baseDir), std::ios::app);
-                    sout << token << "\t" << key << "\t" << expires << "\n";
-
-                    respond(client, 200, "OK", "application/json", "{\"ok\":true}",
-                            sessionCookie(token, secureCookie, 2592000));
+                    // 注册不自动登录，引导用户回登录页
+                    respond(client, 200, "OK", "application/json", "{\"ok\":true}");
                 }
             } else {
                 const std::map<std::string, std::pair<std::string, std::string>>::const_iterator it =
