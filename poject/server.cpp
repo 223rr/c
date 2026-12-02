@@ -610,6 +610,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
   .soundrow button:hover { color: var(--red); border-color: var(--red); }
   .soundrow .state { font-size: 12.5px; color: var(--ink-soft); }
+  .soundrow button[aria-pressed="true"] { background: var(--p2-bg); border-color: var(--p2-bg); color: var(--p2-fg); font-weight: 700; }
 
   /* 标签 */
   .tagchip {
@@ -1052,6 +1053,15 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 
     <label class="soundrow"><input type="checkbox" id="bgmOn"> 背景音乐</label>
     <div class="soundrow"><button type="button" id="pickBgm">选择背景音乐…</button><span class="state" id="bgmState">未自定义</span></div>
+
+    <div class="soundrow" id="ambRow">
+      <span class="state">环境音</span>
+      <button type="button" data-amb="">关闭</button>
+      <button type="button" data-amb="rain">雨声</button>
+      <button type="button" data-amb="fire">篝火</button>
+      <button type="button" data-amb="cafe">咖啡馆</button>
+      <button type="button" data-amb="white">白噪音</button>
+    </div>
 
     <label class="soundrow">音量 <input type="range" id="vol" min="0" max="100" step="5"></label>
 
@@ -2469,6 +2479,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     sfx: localStorage.getItem("tj_sfx") !== "0",
     bgm: localStorage.getItem("tj_bgm") === "1",
     vol: Number(localStorage.getItem("tj_vol") || 60),
+    amb: localStorage.getItem("tj_amb") || "rain",
     clickUrl: "",
     bgmUrl: ""
   };
@@ -2476,13 +2487,12 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   var masterGain = null;
   var noiseBuffer = null;
   var bgmEl = null;
-  var ambientTimer = null;
-  var ambientStep = 0;
 
   function persistSound() {
     localStorage.setItem("tj_sfx", sound.sfx ? "1" : "0");
     localStorage.setItem("tj_bgm", sound.bgm ? "1" : "0");
     localStorage.setItem("tj_vol", String(sound.vol));
+    localStorage.setItem("tj_amb", sound.amb || "");
   }
 
   function volume() { return Math.max(0, Math.min(1, sound.vol / 100)); }
@@ -2636,12 +2646,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
 
   function ensureBgm() {
-    if (!sound.bgm) {
-      if (bgmEl) bgmEl.pause();
-      stopAmbient();
-      return;
-    }
-    if (sound.bgmUrl) {
+    if (sound.bgm && sound.bgmUrl) {
       stopAmbient();
       if (!bgmEl) {
         bgmEl = new Audio(sound.bgmUrl);
@@ -2652,52 +2657,111 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       return;
     }
     if (bgmEl) bgmEl.pause();
-    startAmbient();
+    // 没有上传音乐时，用环境音（雨声/篝火/咖啡馆/白噪音）
+    if (sound.amb) startAmbientIfNeeded(sound.amb);
+    else stopAmbient();
   }
 
-  // 没有自定义音乐时，用合成的舒缓和弦铺底
-  function scheduleAmbient() {
-    var ctx = ensureAudio();
-    if (!ctx || !sound.bgm) return;
-    var chords = [
-      [261.63, 329.63, 392.00, 523.25],
-      [220.00, 261.63, 329.63, 440.00],
-      [174.61, 220.00, 261.63, 349.23],
-      [196.00, 246.94, 293.66, 392.00]
-    ];
-    var chord = chords[ambientStep % chords.length];
-    ambientStep += 1;
+  function startAmbientIfNeeded(kind) {
+    if (ambient.kind === kind && ambient.src) {
+      if (ambient.gain) ambient.gain.gain.value = 0.10 * volume();
+      return;
+    }
+    startAmbient(kind);
+  }
+
+  // 环境音：全部用白噪声/粉红噪声现场合成，不用外部素材
+  var ambient = { src: null, gain: null, timer: null, kind: "" };
+
+  function makeNoiseBuffer(ctx, seconds, color) {
+    var length = Math.max(1, Math.floor(ctx.sampleRate * seconds));
+    var buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    var data = buffer.getChannelData(0);
+    var last = 0;
+    for (var i = 0; i < length; i++) {
+      var white = Math.random() * 2 - 1;
+      if (color === "brown") {
+        last = (last + 0.02 * white) / 1.02;
+        data[i] = last * 3.2;
+      } else if (color === "pink") {
+        last = 0.985 * last + 0.015 * white;
+        data[i] = last * 3.8;
+      } else {
+        data[i] = white;
+      }
+    }
+    return buffer;
+  }
+
+  function burst(ctx, seconds, type, frequency, peak) {
+    var src = ctx.createBufferSource();
+    src.buffer = makeNoiseBuffer(ctx, Math.max(0.05, seconds), "white");
+    var filter = ctx.createBiquadFilter();
+    filter.type = type;
+    filter.frequency.value = frequency;
+    var gain = ctx.createGain();
     var now = ctx.currentTime;
-    chord.forEach(function (freq, index) {
-      var osc = ctx.createOscillator();
-      var gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.value = freq;
-      var peak = 0.045 * volume() / (1 + index * 0.15);
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), now + 2.0);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 8.0);
-      osc.connect(gain);
-      gain.connect(masterGain);
-      osc.start(now);
-      osc.stop(now + 8.2);
-    });
+    gain.gain.setValueAtTime(Math.max(0.0002, peak), now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + seconds);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ambient.gain || masterGain);
+    src.start(now);
+    src.stop(now + seconds + 0.02);
   }
 
-  function startAmbient() {
-    if (ambientTimer) return;
-    scheduleAmbient();
-    ambientTimer = setInterval(function () {
-      if (!sound.bgm || sound.bgmUrl) { stopAmbient(); return; }
-      scheduleAmbient();
-    }, 7000);
+  function startAmbient(kind) {
+    var ctx = ensureAudio();
+    stopAmbient();
+    ambient.kind = kind;
+    if (!ctx || !kind) return;
+
+    var color = kind === "white" ? "white" : (kind === "fire" ? "brown" : "pink");
+    var src = ctx.createBufferSource();
+    src.buffer = makeNoiseBuffer(ctx, 4, color);
+    src.loop = true;
+
+    var filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = kind === "rain" ? 1800 : kind === "fire" ? 520 : kind === "cafe" ? 900 : 7000;
+
+    var gain = ctx.createGain();
+    gain.gain.value = 0.10 * volume();
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(masterGain);
+    src.start();
+
+    ambient.src = src;
+    ambient.gain = gain;
+
+    // 细节音：雨滴、火星爆裂、杯碟碰撞
+    if (kind === "rain" || kind === "fire" || kind === "cafe") {
+      ambient.timer = setInterval(function () {
+        if (!ambient.kind) return;
+        var chance = kind === "rain" ? 0.85 : kind === "fire" ? 0.5 : 0.12;
+        if (Math.random() > chance) return;
+        try {
+          if (kind === "rain") burst(ctx, 0.06 + Math.random() * 0.05, "bandpass", 2200 + Math.random() * 1800, 0.05 * volume());
+          else if (kind === "fire") burst(ctx, 0.03 + Math.random() * 0.04, "bandpass", 500 + Math.random() * 900, 0.12 * volume());
+          else burst(ctx, 0.18, "bandpass", 1800 + Math.random() * 600, 0.05 * volume());
+        } catch (err) {}
+      }, kind === "rain" ? 140 : kind === "fire" ? 420 : 3200);
+    }
   }
 
   function stopAmbient() {
-    if (ambientTimer) {
-      clearInterval(ambientTimer);
-      ambientTimer = null;
+    ambient.kind = "";
+    if (ambient.timer) {
+      clearInterval(ambient.timer);
+      ambient.timer = null;
     }
+    if (ambient.src) {
+      try { ambient.src.stop(); } catch (err) {}
+      try { ambient.src.disconnect(); } catch (err) {}
+      ambient.src = null;
+    }
+    ambient.gain = null;
   }
 
   // 第一次点击后才有权限播放音频，所以挂在全局点击上
@@ -2712,7 +2776,8 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     $("bgmOn").checked = sound.bgm;
     $("vol").value = String(sound.vol);
     $("sfxState").textContent = sound.clickUrl ? "已自定义" : "未自定义（默认提示音）";
-    $("bgmState").textContent = sound.bgmUrl ? "已自定义" : "未自定义";
+    $("bgmState").textContent = sound.bgmUrl ? "已自定义" : "未自定义（用环境音）";
+    renderAmbientButtons();
   }
 
   $("openSound").addEventListener("click", function () {
@@ -2741,10 +2806,29 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     sound.vol = Number(this.value);
     persistSound();
     if (bgmEl) bgmEl.volume = Math.max(0, Math.min(1, (sound.vol / 100) * 0.5));
+    if (ambient.gain) ambient.gain.gain.value = 0.10 * volume();
   });
 
   $("pickSfx").addEventListener("click", function () { $("sfxFile").click(); });
   $("pickBgm").addEventListener("click", function () { $("bgmFile").click(); });
+
+  function renderAmbientButtons() {
+    Array.prototype.forEach.call($("ambRow").querySelectorAll("button[data-amb]"), function (button) {
+      button.setAttribute("aria-pressed", String((button.dataset.amb || "") === sound.amb));
+    });
+  }
+
+  $("ambRow").addEventListener("click", function (event) {
+    var button = event.target.closest("button[data-amb]");
+    if (!button) return;
+    sound.amb = button.dataset.amb || "";
+    persistSound();
+    renderAmbientButtons();
+    if (sound.bgm && !sound.bgmUrl) {
+      stopAmbient();
+      if (sound.amb) startAmbient(sound.amb);
+    }
+  });
 
   function uploadSound(kind, file) {
     return fetch("/api/audio?kind=" + kind + "&name=" + encodeURIComponent(file.name),
