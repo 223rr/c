@@ -1096,13 +1096,24 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   function tomorrow() { var d = new Date(); d.setDate(d.getDate() + 1); return fmt(d); }
   function addDays(n) { var d = new Date(); d.setDate(d.getDate() + n); return fmt(d); }
 
+  // 未登录（401）时直接跳去登录页，不用每个调用点自己判断
+  function redirectIfUnauthorized(res) {
+    if (res.status === 401) {
+      location.href = "/login";
+      throw new Error("login required");
+    }
+    return res;
+  }
+
   function api(path) {
-    return fetch(path).then(function (res) {
-      return res.json().then(function (data) {
-        if (!res.ok) throw new Error(data.error || "请求失败");
-        return data;
+    return fetch(path)
+      .then(redirectIfUnauthorized)
+      .then(function (res) {
+        return res.json().then(function (data) {
+          if (!res.ok) throw new Error(data.error || "请求失败");
+          return data;
+        });
       });
-    });
   }
 
   function setStatus(text, kind) {
@@ -1761,7 +1772,8 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     picked.forEach(function (file) {
       chain = chain.then(function () {
         return fetch("/api/attach?id=" + id + "&name=" + encodeURIComponent(file.name),
-                     { method: "POST", body: file });
+                     { method: "POST", body: file })
+          .then(redirectIfUnauthorized);
       });
     });
     chain.then(function () {
@@ -1776,6 +1788,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     setDrawerStatus("上传中…");
     return fetch("/api/attach?id=" + id + "&name=" + encodeURIComponent(name),
                  { method: "POST", body: blob })
+      .then(redirectIfUnauthorized)
       .then(function () {
         setDrawerStatus("已插入照片");
         return reloadDrawer();
@@ -2023,6 +2036,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       return;
     }
     fetch("/api/import", { method: "POST", body: new Blob([text], { type: "text/plain;charset=utf-8" }) })
+      .then(redirectIfUnauthorized)
       .then(function (res) { return res.json(); })
       .then(function (data) {
         closeImport();
@@ -2359,7 +2373,8 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     files.forEach(function (file) {
       chain = chain.then(function () {
         return fetch("/api/decor?name=" + encodeURIComponent(file.name),
-                     { method: "POST", body: file });
+                     { method: "POST", body: file })
+          .then(redirectIfUnauthorized);
       });
     });
     chain.then(function () {
@@ -3460,11 +3475,9 @@ int main(int argc, char* argv[]) {
 
         // ---- 登录状态与数据目录 ----
         std::string currentUser;
-        bool needUsers = false;
         {
             std::lock_guard<std::mutex> guard(sessionsMutex);
-            needUsers = !users.empty();
-            if (needUsers) {
+            if (multiUser) {
                 const std::string cookies = headerValue(request, "Cookie:");
                 const std::string token = cookieValue(cookies, "tj_session");
                 if (!token.empty()) {
@@ -3476,7 +3489,7 @@ int main(int argc, char* argv[]) {
             }
         }
         const bool publicPath = (path == "/login" || path == "/api/login" || path == "/api/register");
-        if (needUsers && currentUser.empty() && !publicPath) {
+        if (multiUser && currentUser.empty() && !publicPath) {
             if (path.rfind("/api/", 0) == 0) {
                 respond(client, 401, "Unauthorized", "application/json", errorJson("login required"));
             } else {
