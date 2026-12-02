@@ -23,6 +23,7 @@
 #include <cstring>
 #include <ctime>
 #include <deque>
+#include <fcntl.h>
 #include <fstream>
 #include <iostream>
 #include <map>
@@ -34,6 +35,9 @@
 #include <string>
 #include <thread>
 #include <vector>
+#ifndef _WIN32
+#include <sys/file.h>
+#endif
 
 namespace {
 
@@ -2628,6 +2632,65 @@ std::string dirOf(const std::string& path) {
     return slash == std::string::npos ? std::string(".") : path.substr(0, slash);
 }
 
+#ifdef _WIN32
+std::wstring toWide(const std::string& text) {
+    if (text.empty()) return std::wstring();
+    const int need = MultiByteToWideChar(CP_UTF8, 0, text.c_str(), -1, nullptr, 0);
+    std::wstring out(static_cast<std::size_t>(need), L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, text.c_str(), -1, &out[0], need);
+    if (!out.empty() && out.back() == L'\0') out.pop_back();
+    return out;
+}
+#endif
+
+// 逐级创建目录，相当于 mkdir -p；已存在的层级会被忽略
+void ensureDir(const std::string& path) {    if (path.empty()) return;
+    for (std::size_t i = 1; i < path.size(); ++i) {
+        if (path[i] != '/' && path[i] != '\\') continue;
+        const std::string part = path.substr(0, i);
+        if (part.empty() || part == ".") continue;
+        CreateDirectoryA(part.c_str(), nullptr);
+    }
+    CreateDirectoryA(path.c_str(), nullptr);
+}
+
+// 跨进程写锁：POSIX 用 flock，Windows 靠独占打开同目录的 .lock 文件
+class ScopedFileLock {
+public:
+    explicit ScopedFileLock(const std::string& path) {
+        const std::string lockPath = path + ".lock";
+#ifdef _WIN32
+        const std::wstring wide = toWide(lockPath);
+        handle_ = CreateFileW(wide.c_str(), GENERIC_WRITE, 0, nullptr,
+                              OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+#else
+        fd_ = ::open(lockPath.c_str(), O_CREAT | O_RDWR, 0644);
+        if (fd_ >= 0) ::flock(fd_, LOCK_EX);
+#endif
+    }
+
+    ~ScopedFileLock() {
+#ifdef _WIN32
+        if (handle_ != INVALID_HANDLE_VALUE) CloseHandle(handle_);
+#else
+        if (fd_ >= 0) {
+            ::flock(fd_, LOCK_UN);
+            ::close(fd_);
+        }
+#endif
+    }
+
+    ScopedFileLock(const ScopedFileLock&) = delete;
+    ScopedFileLock& operator=(const ScopedFileLock&) = delete;
+
+private:
+#ifdef _WIN32
+    HANDLE handle_ = INVALID_HANDLE_VALUE;
+#else
+    int fd_ = -1;
+#endif
+};
+
 std::string attachmentsDir(const std::string& dataPath) {
     return dirOf(dataPath) + TJ_SEP + "attachments";
 }
@@ -2886,6 +2949,12 @@ std::string shiftDate(const std::string& date, const std::string& repeat) {
     char buffer[11] = {};
     std::snprintf(buffer, sizeof(buffer), "%04d-%02d-%02d", y, m, d);
     return buffer;
+}
+
+// 写数据文件前先拿跨进程锁，避免两个实例同时写同一份 tasks.txt
+void saveTasksLocked(TaskManager& manager, const std::string& path) {
+    ScopedFileLock lock(path);
+    manager.save(path);
 }
 
 const char* mimeOf(const std::string& name) {    const std::size_t dot = name.find_last_of('.');
@@ -3397,8 +3466,7 @@ int main(int argc, char* argv[]) {
             trashPtr = &localTrash;
         } else {
             const std::string dir = userDataDir(baseDir, lockKey);
-            CreateDirectoryA((baseDir + TJ_SEP + "users").c_str(), nullptr);
-            CreateDirectoryA(dir.c_str(), nullptr);
+            ensureDir(dir);
             dataPath = dir + TJ_SEP + "tasks.txt";
             {
                 std::lock_guard<std::mutex> guard(mapsMutex);
@@ -3443,6 +3511,7 @@ int main(int argc, char* argv[]) {
                     users[key] = std::make_pair(salt, hash);
                     std::ofstream out(usersFilePath(baseDir), std::ios::app);
                     out << key << "\t" << salt << "\t" << hash << "\n";
+                    out.close();
 
                     const std::string token = randomToken();
                     sessions[token] = key;
@@ -3560,7 +3629,7 @@ int main(int argc, char* argv[]) {
                 ++added;
             }
 
-            manager.save(dataPath);
+            saveTasksLocked(manager, dataPath);
             respond(client, 200, "OK", "application/json",
                     "{\"ok\":true,\"added\":" + std::to_string(added) +
                     ",\"skipped\":" + std::to_string(skipped) +
@@ -3617,7 +3686,7 @@ int main(int argc, char* argv[]) {
                 }
                 if (!token.empty()) manager.addTag(newId, token);
 
-                manager.save(dataPath);
+                saveTasksLocked(manager, dataPath);
                 respond(client, 200, "OK", "application/json",
                         "{\"ok\":true,\"id\":" + std::to_string(newId) + "}");
             }
@@ -3714,12 +3783,12 @@ int main(int argc, char* argv[]) {
                 const Task task = trash[at];
                 trash.erase(trash.begin() + static_cast<std::ptrdiff_t>(at));
                 manager.restore(task);
-                manager.save(dataPath);
+                saveTasksLocked(manager, dataPath);
                 respond(client, 200, "OK", "application/json", "{\"ok\":true}");
             }
         } else if (path == "/api/clear-done") {
             const std::size_t removed = manager.removeDone();
-            manager.save(dataPath);
+            saveTasksLocked(manager, dataPath);
             respond(client, 200, "OK", "application/json",
                     "{\"ok\":true,\"removed\":" + std::to_string(removed) + "}");
         } else if (path == "/api/undo") {
@@ -3729,7 +3798,7 @@ int main(int argc, char* argv[]) {
                 const Task task = trash.back();
                 trash.pop_back();
                 manager.restore(task);
-                manager.save(dataPath);
+                saveTasksLocked(manager, dataPath);
                 respond(client, 200, "OK", "application/json",
                         "{\"ok\":true,\"id\":" + std::to_string(task.id) + "}");
             }
@@ -3762,7 +3831,7 @@ int main(int argc, char* argv[]) {
             } else if (!manager.removeFile(id, queryValue(query, "name"))) {
                 respond(client, 404, "Not Found", "application/json", errorJson("no such attachment"));
             } else {
-                manager.save(dataPath);
+                saveTasksLocked(manager, dataPath);
                 respond(client, 200, "OK", "application/json", "{\"ok\":true}");
             }
         } else if (path == "/api/tagadd" || path == "/api/tagremove") {
@@ -3777,7 +3846,7 @@ int main(int argc, char* argv[]) {
             } else {
                 const bool ok = path == "/api/tagadd" ? manager.addTag(id, tag)
                                                       : manager.removeTag(id, tag);
-                manager.save(dataPath);
+                saveTasksLocked(manager, dataPath);
                 respond(client, ok ? 200 : 400, ok ? "OK" : "Bad Request", "application/json",
                         ok ? "{\"ok\":true}" : errorJson("tag unchanged"));
             }
@@ -3791,7 +3860,7 @@ int main(int argc, char* argv[]) {
                 respond(client, 404, "Not Found", "application/json", errorJson("task not found"));
             } else {
                 manager.addSpent(id, seconds);
-                manager.save(dataPath);
+                saveTasksLocked(manager, dataPath);
                 respond(client, 200, "OK", "application/json", "{\"ok\":true}");
             }
         } else if (path == "/api/sticker") {
@@ -3802,7 +3871,7 @@ int main(int argc, char* argv[]) {
                 respond(client, 404, "Not Found", "application/json", errorJson("task not found"));
             } else {
                 manager.setSticker(id, queryValue(query, "sticker"));
-                manager.save(dataPath);
+                saveTasksLocked(manager, dataPath);
                 respond(client, 200, "OK", "application/json", "{\"ok\":true}");
             }
         } else if (path == "/api/notes") {            int id = 0;
@@ -3812,7 +3881,7 @@ int main(int argc, char* argv[]) {
                 respond(client, 404, "Not Found", "application/json", errorJson("task not found"));
             } else {
                 manager.setNotes(id, queryValue(query, "notes"));
-                manager.save(dataPath);
+                saveTasksLocked(manager, dataPath);
                 respond(client, 200, "OK", "application/json", "{\"ok\":true}");
             }
         } else if (path == "/api/decor") {
@@ -3822,7 +3891,7 @@ int main(int argc, char* argv[]) {
                     respond(client, 400, "Bad Request", "application/json", errorJson("empty image"));
                 } else {
                     const std::string dir = decorDir(dataPath);
-                    CreateDirectoryA(dir.c_str(), nullptr);
+                    ensureDir(dir);
                     const std::string base = "decor-" + std::to_string(static_cast<long long>(std::time(nullptr))) +
                                              "-" + sanitizeName(queryValue(query, "name", "image.png"));
                     std::string stored = base;
@@ -3908,7 +3977,7 @@ int main(int argc, char* argv[]) {
                     respond(client, 400, "Bad Request", "application/json", errorJson("empty file"));
                 } else {
                     const std::string dir = attachmentsDir(dataPath);
-                    CreateDirectoryA(dir.c_str(), nullptr);
+                    ensureDir(dir);
                     const std::string stored = std::to_string(id) + "_" +
                                                sanitizeName(queryValue(query, "name", "file"));
                     if (!writeFileBytes(dir + TJ_SEP + stored, body)) {
@@ -3916,7 +3985,7 @@ int main(int argc, char* argv[]) {
                                 errorJson("cannot write attachment"));
                     } else {
                         manager.addFile(id, stored);
-                        manager.save(dataPath);
+                        saveTasksLocked(manager, dataPath);
                         respond(client, 200, "OK", "application/json",
                                 "{\"ok\":true,\"name\":\"" + jsonEscape(stored) + "\"}");
                     }
@@ -3948,7 +4017,7 @@ int main(int argc, char* argv[]) {
                 } else {
                     ok = manager.removeSub(id, static_cast<std::size_t>(index));
                 }
-                if (ok) manager.save(dataPath);
+                if (ok) saveTasksLocked(manager, dataPath);
                 respond(client, ok ? 200 : 400, ok ? "OK" : "Bad Request", "application/json",
                         ok ? "{\"ok\":true}" : errorJson("invalid subtask"));
             }
@@ -4028,7 +4097,7 @@ int main(int argc, char* argv[]) {
                     if (ok && !due.empty()) manager.setDue(id, effectiveDue);
                     if (ok && !target.empty()) manager.setTarget(id, effectiveTarget);
                 }
-                manager.save(dataPath);
+                saveTasksLocked(manager, dataPath);
                 respond(client, ok ? 200 : 400, ok ? "OK" : "Bad Request", "application/json",
                         ok ? "{\"ok\":true}" : errorJson(errorText));
             }
