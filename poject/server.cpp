@@ -624,6 +624,13 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .set-row input[type=range] {
     width: 100%; accent-color: var(--red); height: 4px; cursor: pointer;
   }
+  .modal .text-input {
+    width: 100%; font: inherit; font-size: 14.5px; color: var(--ink);
+    background: transparent; border: 0; border-bottom: 1px solid rgba(205,193,165,.7);
+    padding: 4px 2px; outline: none;
+  }
+  .modal .text-input:focus { border-bottom: 1.5px solid var(--red); }
+  .modal .msg { min-height: 18px; font-size: 12.5px; color: var(--red); margin-top: 4px; }
   .toggle { position: relative; width: 40px; height: 22px; margin-left: auto; flex: none; }
   .toggle input { opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
   .toggle span {
@@ -997,6 +1004,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         <button type="button" id="openStats">打卡</button>
         <a href="/api/export.md">导出 Markdown</a>
         <button type="button" id="openSound">声音</button>
+        <button type="button" id="openRecovery" hidden>密保</button>
         <button type="button" id="logoutBtn" hidden>退出登录</button>
         <input type="file" id="decorInput" accept="image/*" multiple hidden>
       </div>
@@ -1118,6 +1126,28 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <div class="actions-row">
       <button type="button" class="cancel" id="soundClose">关闭</button>
     </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="recoveryModal" role="dialog" aria-modal="true" aria-labelledby="recoveryTitle">
+  <div class="modal sound-modal">
+    <h2 id="recoveryTitle">设置密保</h2>
+    <p class="hint">忘记密码时用这组问答找回，答案不区分大小写</p>
+    <form id="recoveryForm">
+      <div class="set-row column">
+        <span class="set-label">密保问题</span>
+        <input class="text-input" id="recQuestion" maxlength="40" placeholder="例如：我小学的名字" required>
+      </div>
+      <div class="set-row column">
+        <span class="set-label">答案</span>
+        <input class="text-input" id="recAnswer" maxlength="64" autocomplete="off" required>
+      </div>
+      <div class="msg" id="recMsg"></div>
+      <div class="actions-row">
+        <button type="button" class="cancel" id="recoveryCancel">取消</button>
+        <button type="submit">保存</button>
+      </div>
+    </form>
   </div>
 </div>
 
@@ -2843,6 +2873,35 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       api("/api/logout").then(function () { location.href = "/login"; })
         .catch(function () { location.href = "/login"; });
     });
+
+    /* ---------- 设置密保 ---------- */
+    var openRecovery = $("openRecovery");
+    openRecovery.hidden = false;
+    openRecovery.addEventListener("click", function () {
+      $("recMsg").textContent = "";
+      $("recoveryModal").classList.add("show");
+    });
+    $("recoveryCancel").addEventListener("click", function () {
+      $("recoveryModal").classList.remove("show");
+    });
+    $("recoveryModal").addEventListener("click", function (event) {
+      if (event.target === this) this.classList.remove("show");
+    });
+    $("recoveryForm").addEventListener("submit", function (event) {
+      event.preventDefault();
+      var body = "question=" + encodeURIComponent($("recQuestion").value.trim()) +
+                 "&answer=" + encodeURIComponent($("recAnswer").value.trim());
+      fetch("/api/recovery", { method: "POST", body: body })
+        .then(redirectIfUnauthorized)
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          if (data.error) { $("recMsg").textContent = data.error; return; }
+          $("recMsg").style.color = "#3f6140";
+          $("recMsg").textContent = "密保已保存";
+          setTimeout(function () { $("recoveryModal").classList.remove("show"); }, 900);
+        })
+        .catch(function () { $("recMsg").textContent = "保存失败，请稍后再试"; });
+    });
   }
 
   var now = new Date();
@@ -3545,6 +3604,55 @@ const std::int64_t kSessionTtl = 30 * 24 * 60 * 60; // 30 天
 
 std::string usersFilePath(const std::string& base) { return base + TJ_SEP + "users.txt"; }
 std::string sessionsFilePath(const std::string& base) { return base + TJ_SEP + "sessions.txt"; }
+std::string recoveryFilePath(const std::string& base) { return base + TJ_SEP + "recovery.txt"; }
+
+// 密保：recovery.txt 每行 账号\t盐\t答案哈希\t问题
+struct Recovery {
+    std::string salt;
+    std::string hash;
+    std::string question;
+};
+
+std::map<std::string, Recovery> loadRecovery(const std::string& baseDir) {
+    std::map<std::string, Recovery> items;
+    std::ifstream in(recoveryFilePath(baseDir));
+    std::string line;
+    while (std::getline(in, line)) {
+        const std::size_t a = line.find('\t');
+        if (a == std::string::npos) continue;
+        const std::size_t b = line.find('\t', a + 1);
+        if (b == std::string::npos) continue;
+        const std::size_t c = line.find('\t', b + 1);
+        if (c == std::string::npos) continue;
+        Recovery item;
+        item.salt = line.substr(a + 1, b - a - 1);
+        item.hash = line.substr(b + 1, c - b - 1);
+        item.question = line.substr(c + 1);
+        items[line.substr(0, a)] = item;
+    }
+    return items;
+}
+
+bool saveRecovery(const std::string& baseDir, const std::map<std::string, Recovery>& items) {
+    const std::string temp = recoveryFilePath(baseDir) + ".tmp";
+    {
+        std::ofstream out(temp);
+        if (!out) return false;
+        for (const auto& item : items) {
+            out << item.first << "\t" << item.second.salt << "\t" << item.second.hash << "\t"
+                << item.second.question << "\n";
+        }
+    }
+    std::remove(recoveryFilePath(baseDir).c_str());
+    return std::rename(temp.c_str(), recoveryFilePath(baseDir).c_str()) == 0;
+}
+
+std::string normalizeAnswer(std::string answer) {
+    // 答案忽略大小写和首尾空格
+    answer = trim(answer);
+    for (char& c : answer) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return answer;
+}
 
 std::string userDataDir(const std::string& base, const std::string& user) {
     return base + TJ_SEP + "users" + TJ_SEP + user;
@@ -3736,7 +3844,7 @@ const char kLoginHtml[] = R"HTML(<!DOCTYPE html>
     </div>
   </form>
   <div class="msg" id="msg"></div>
-  <div class="switch">还没有账号？<a href="/register">去注册</a></div>
+  <div class="switch">还没有账号？<a href="/register">去注册</a> · <a href="/recover">忘记密码</a></div>
   <footer>— 本地部署 · 数据仅存于本站 —</footer>
 </div>
 <script>
@@ -3815,6 +3923,10 @@ const char kRegisterHtml[] = R"HTML(<!DOCTYPE html>
     <input id="pass" type="password" autocomplete="new-password" maxlength="64" required>
     <label>确认密码</label>
     <input id="pass2" type="password" autocomplete="new-password" maxlength="64" required>
+    <label>密保问题（可选，用于找回密码）</label>
+    <input id="question" maxlength="40" placeholder="例如：我小学的名字">
+    <label>密保答案</label>
+    <input id="answer" maxlength="64" autocomplete="off" placeholder="答案不区分大小写">
     <div><button type="submit">注册</button></div>
   </form>
   <div class="msg" id="msg"></div>
@@ -3829,17 +3941,150 @@ const char kRegisterHtml[] = R"HTML(<!DOCTYPE html>
     var user = document.getElementById("user").value;
     var pass = document.getElementById("pass").value;
     var pass2 = document.getElementById("pass2").value;
+    var question = document.getElementById("question").value.trim();
+    var answer = document.getElementById("answer").value.trim();
     if (pass !== pass2) { msg.textContent = "两次输入的密码不一致"; return; }
-    fetch("/api/register", {
-      method: "POST",
-      body: "user=" + encodeURIComponent(user) + "&pass=" + encodeURIComponent(pass)
-    })
+    if (question && !answer) { msg.textContent = "填了密保问题就要填答案"; return; }
+    var body = "user=" + encodeURIComponent(user) + "&pass=" + encodeURIComponent(pass);
+    if (question && answer) {
+      body += "&question=" + encodeURIComponent(question) + "&answer=" + encodeURIComponent(answer);
+    }
+    fetch("/api/register", { method: "POST", body: body })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
       .then(function (res) {
         if (!res.ok) { msg.textContent = res.data.error || "注册失败"; return; }
         location.href = "/login?registered=1";
       })
       .catch(function () { msg.textContent = "连接失败，请稍后再试"; });
+  });
+})();
+</script>
+</body>
+</html>
+)HTML";
+
+const char kRecoverHtml[] = R"HTML(<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>任务手账 · 找回密码</title>
+<style>
+  :root { --paper:#fffdf4; --ink:#2b2a26; --soft:#6d6656; --red:#9e4232; --desk:#e8dcc4; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: var(--desk); color: var(--ink);
+    font: 16px/1.8 "KaiTi","STKaiti","楷体",Georgia,serif;
+    background-image: repeating-linear-gradient(92deg, rgba(160,140,100,.05) 0 1px, transparent 1px 7px);
+  }
+  .card {
+    width: min(390px, 92vw); background: var(--paper); border: 1px solid #e3d8bd;
+    box-shadow: 0 18px 34px -22px rgba(90,74,40,.6); padding: 30px 30px 24px;
+    border-radius: 10px;
+  }
+  h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: .06em; transform: rotate(-.7deg); }
+  .sub { color: var(--soft); font-size: 13px; margin-bottom: 18px; }
+  label { display: block; font-size: 12px; letter-spacing: .16em; color: var(--soft);
+          font-family: "Segoe UI", system-ui, sans-serif; margin-bottom: 2px; }
+  input {
+    width: 100%; font: inherit; color: var(--ink); background: transparent;
+    border: 0; border-bottom: 1px solid rgba(205,193,165,.6); padding: 5px 2px; outline: none;
+    margin-bottom: 14px;
+  }
+  input:focus { border-bottom: 1.5px solid var(--red); }
+  button {
+    font: inherit; font-size: 15px; letter-spacing: .12em; cursor: pointer;
+    border-radius: 5px; padding: 9px 20px; border: 1px solid var(--red);
+    background: var(--red); color: #fff6e6; transition: filter .16s;
+  }
+  button:hover { filter: brightness(1.06); }
+  button.ghost { background: transparent; color: var(--red); }
+  .msg { min-height: 20px; color: var(--red); font-size: 13px; margin-top: 10px; }
+  .msg.ok { color: #3f6140; }
+  .switch { font-size: 13.5px; color: var(--soft); margin-top: 10px; }
+  .switch a { color: var(--red); }
+  .qbox {
+    background: rgba(255, 246, 214, .65); border: 1px dashed rgba(158,66,50,.35);
+    border-radius: 6px; padding: 8px 12px; font-size: 14px; margin-bottom: 14px;
+  }
+  footer { text-align: center; color: #9d9179; font-size: 12px; margin-top: 16px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>找回密码</h1>
+  <div class="sub">用注册时设置的密保问题重设密码</div>
+
+  <div id="step1">
+    <form id="form1">
+      <label>账号</label>
+      <input id="user" autocomplete="username" maxlength="32" required>
+      <div><button type="submit">下一步</button></div>
+    </form>
+    <div class="msg" id="msg1"></div>
+  </div>
+
+  <div id="step2" class="hidden">
+    <div class="qbox" id="question"></div>
+    <form id="form2">
+      <label>密保答案</label>
+      <input id="answer" autocomplete="off" maxlength="64" required>
+      <label>新密码</label>
+      <input id="pass" type="password" autocomplete="new-password" maxlength="64" required>
+      <label>确认新密码</label>
+      <input id="pass2" type="password" autocomplete="new-password" maxlength="64" required>
+      <div><button type="submit">重设密码</button></div>
+    </form>
+    <div class="msg" id="msg2"></div>
+  </div>
+
+  <div class="switch">想起来了？<a href="/login">回登录页</a></div>
+  <footer>— 本地部署 · 数据仅存于本站 —</footer>
+</div>
+<script>
+(function () {
+  var account = "";
+  var msg1 = document.getElementById("msg1");
+  var msg2 = document.getElementById("msg2");
+
+  document.getElementById("form1").addEventListener("submit", function (e) {
+    e.preventDefault();
+    account = document.getElementById("user").value.trim();
+    msg1.textContent = "";
+    fetch("/api/recover/question?user=" + encodeURIComponent(account))
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (!data.question) {
+          msg1.textContent = "该账号未设置密保，请联系管理员重置";
+          return;
+        }
+        document.getElementById("question").textContent = "密保问题：" + data.question;
+        document.getElementById("step1").classList.add("hidden");
+        document.getElementById("step2").classList.remove("hidden");
+      })
+      .catch(function () { msg1.textContent = "连接失败，请稍后再试"; });
+  });
+
+  document.getElementById("form2").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var answer = document.getElementById("answer").value;
+    var pass = document.getElementById("pass").value;
+    var pass2 = document.getElementById("pass2").value;
+    if (pass !== pass2) { msg2.textContent = "两次输入的密码不一致"; return; }
+    var body = "user=" + encodeURIComponent(account) +
+               "&answer=" + encodeURIComponent(answer) +
+               "&pass=" + encodeURIComponent(pass);
+    fetch("/api/recover", { method: "POST", body: body })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+      .then(function (res) {
+        if (!res.ok) { msg2.textContent = res.data.error || "重设失败"; return; }
+        msg2.className = "msg ok";
+        msg2.textContent = "密码已重设，正在跳转登录…";
+        setTimeout(function () { location.href = "/login"; }, 1200);
+      })
+      .catch(function () { msg2.textContent = "连接失败，请稍后再试"; });
   });
 })();
 </script>
@@ -4014,8 +4259,9 @@ int main(int argc, char* argv[]) {
                 }
             }
         }
-        const bool publicPath = (path == "/login" || path == "/register" ||
-                                 path == "/api/login" || path == "/api/register");
+        const bool publicPath = (path == "/login" || path == "/register" || path == "/recover" ||
+                                 path == "/api/login" || path == "/api/register" ||
+                                 path == "/api/recover" || path == "/api/recover/question");
         if (multiUser && currentUser.empty() && !publicPath) {
             if (path.rfind("/api/", 0) == 0) {
                 respond(client, 401, "Unauthorized", "application/json", errorJson("login required"));
@@ -4060,7 +4306,8 @@ int main(int argc, char* argv[]) {
 
         const bool isUpload = method == "POST" && (path == "/api/attach" || path == "/api/decor" ||
                                                    path == "/api/audio" || path == "/api/import" ||
-                                                   path == "/api/login" || path == "/api/register");
+                                                   path == "/api/login" || path == "/api/register" ||
+                                                   path == "/api/recover" || path == "/api/recovery");
         const bool secureCookie = headerValue(request, "X-Forwarded-Proto:") == "https" ||
                                   std::getenv("TJ_SECURE") != nullptr;
 
@@ -4092,6 +4339,19 @@ int main(int argc, char* argv[]) {
                     out << key << "\t" << salt << "\t" << hash << "\n";
                     out.close();
 
+                    // 可选：同时保存密保问题，用于找回密码
+                    const std::string question = trim(queryValue(form, "question"));
+                    const std::string answer = normalizeAnswer(queryValue(form, "answer"));
+                    if (!question.empty() && !answer.empty()) {
+                        std::map<std::string, Recovery> items = loadRecovery(baseDir);
+                        Recovery item;
+                        item.salt = randomToken().substr(0, 16);
+                        item.hash = sha256Hex(item.salt + answer);
+                        item.question = question;
+                        items[key] = item;
+                        saveRecovery(baseDir, items);
+                    }
+
                     // 注册不自动登录，引导用户回登录页
                     respond(client, 200, "OK", "application/json", "{\"ok\":true}");
                 }
@@ -4120,6 +4380,92 @@ int main(int argc, char* argv[]) {
             }
             respond(client, 200, "OK", "application/json", "{\"ok\":true}",
                     sessionCookie("", secureCookie, 0));
+        } else if (path == "/recover") {
+            respond(client, 200, "OK", "text/html", kRecoverHtml);
+        } else if (path == "/api/recover/question") {
+            std::lock_guard<std::mutex> authGuard(sessionsMutex);
+            const std::string key = trim(queryValue(query, "user"));
+            const std::map<std::string, Recovery> items = loadRecovery(baseDir);
+            const std::map<std::string, Recovery>::const_iterator it = items.find(key);
+            if (it == items.end()) {
+                respond(client, 200, "OK", "application/json", "{\"question\":\"\"}");
+            } else {
+                respond(client, 200, "OK", "application/json",
+                        "{\"question\":\"" + jsonEscape(it->second.question) + "\"}");
+            }
+        } else if (path == "/api/recover") {
+            std::lock_guard<std::mutex> authGuard(sessionsMutex);
+            const std::string body = readBody(client, request, contentLengthOf(request));
+            const Query form = parseQuery(body);
+            const std::string key = trim(queryValue(form, "user"));
+            const std::string answer = normalizeAnswer(queryValue(form, "answer"));
+            const std::string pass = queryValue(form, "pass");
+
+            std::map<std::string, Recovery> items = loadRecovery(baseDir);
+            const std::map<std::string, Recovery>::const_iterator it = items.find(key);
+            if (!validAccountName(key)) {
+                respond(client, 400, "Bad Request", "application/json", errorJson("账号格式不对"));
+            } else if (users.find(key) == users.end()) {
+                respond(client, 400, "Bad Request", "application/json", errorJson("账号不存在"));
+            } else if (it == items.end()) {
+                respond(client, 400, "Bad Request", "application/json",
+                        errorJson("该账号没有设置密保问题，请找管理员重置"));
+            } else if (it->second.hash != sha256Hex(it->second.salt + answer)) {
+                respond(client, 400, "Bad Request", "application/json", errorJson("密保答案不对"));
+            } else if (pass.size() < 4) {
+                respond(client, 400, "Bad Request", "application/json", errorJson("新密码至少 4 位"));
+            } else {
+                const std::string salt = randomToken().substr(0, 16);
+                const std::string hash = sha256Hex(salt + pass);
+                users[key] = std::make_pair(salt, hash);
+
+                std::vector<std::string> lines;
+                {
+                    std::ifstream in(usersFilePath(baseDir));
+                    std::string line;
+                    while (std::getline(in, line)) {
+                        const std::size_t tab = line.find('\t');
+                        if (tab != std::string::npos && line.substr(0, tab) == key) continue;
+                        if (!line.empty()) lines.push_back(line);
+                    }
+                }
+                lines.push_back(key + "\t" + salt + "\t" + hash);
+                std::ofstream out(usersFilePath(baseDir));
+                for (const std::string& line : lines) out << line << "\n";
+
+                // 该账号所有旧会话失效
+                for (std::map<std::string, Session>::iterator s = sessions.begin(); s != sessions.end();) {
+                    if (s->second.user == key) s = sessions.erase(s);
+                    else ++s;
+                }
+                std::ofstream sout(sessionsFilePath(baseDir));
+                for (const auto& item : sessions) {
+                    sout << item.first << "\t" << item.second.user << "\t" << item.second.expires << "\n";
+                }
+
+                respond(client, 200, "OK", "application/json", "{\"ok\":true}");
+            }
+        } else if (path == "/api/recovery") {
+            std::lock_guard<std::mutex> authGuard(sessionsMutex);
+            const std::string body = readBody(client, request, contentLengthOf(request));
+            const Query form = parseQuery(body);
+            const std::string question = trim(queryValue(form, "question"));
+            const std::string answer = normalizeAnswer(queryValue(form, "answer"));
+            if (currentUser.empty()) {
+                respond(client, 401, "Unauthorized", "application/json", errorJson("login required"));
+            } else if (question.size() < 2 || answer.size() < 1) {
+                respond(client, 400, "Bad Request", "application/json",
+                        errorJson("请填写密保问题和答案"));
+            } else {
+                std::map<std::string, Recovery> items = loadRecovery(baseDir);
+                Recovery item;
+                item.salt = randomToken().substr(0, 16);
+                item.hash = sha256Hex(item.salt + answer);
+                item.question = question;
+                items[currentUser] = item;
+                saveRecovery(baseDir, items);
+                respond(client, 200, "OK", "application/json", "{\"ok\":true}");
+            }
         } else if (method != "GET" && !isUpload) {
             respond(client, 405, "Method Not Allowed", "application/json",
                     errorJson("only GET is supported"));
