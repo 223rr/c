@@ -812,6 +812,9 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     width: 14px; height: 14px; border-radius: 50%;
     background: #f4ead4; display: block; cursor: default;
     transition: transform .12s, box-shadow .12s;
+    -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+    -webkit-mask-position: center; mask-position: center;
+    -webkit-mask-size: contain; mask-size: contain;
   }
   .heat i[data-l="1"] { background: #f2d3c2; }
   .heat i[data-l="2"] { background: #e8a88e; }
@@ -856,6 +859,64 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     transition: opacity .12s, transform .12s;
   }
   .heat-tip.show { opacity: 1; transform: none; }
+
+  /* ---------- 打卡印记形状 ---------- */
+  body.marks-heart .heat i, body.marks-heart .heat-legend i {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21C12 21 3 15.5 3 9.8 3 6.6 5.6 5 7.9 5c1.7 0 3.2 1 4.1 2.4C12.9 6 14.4 5 16.1 5 18.4 5 21 6.6 21 9.8 21 15.5 12 21 12 21z'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21C12 21 3 15.5 3 9.8 3 6.6 5.6 5 7.9 5c1.7 0 3.2 1 4.1 2.4C12.9 6 14.4 5 16.1 5 18.4 5 21 6.6 21 9.8 21 15.5 12 21 12 21z'/%3E%3C/svg%3E");
+  }
+  body.marks-clover .heat i, body.marks-clover .heat-legend i {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='8' cy='8' r='5.2'/%3E%3Ccircle cx='16' cy='8' r='5.2'/%3E%3Ccircle cx='8' cy='16' r='5.2'/%3E%3Ccircle cx='16' cy='16' r='5.2'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='8' cy='8' r='5.2'/%3E%3Ccircle cx='16' cy='8' r='5.2'/%3E%3Ccircle cx='8' cy='16' r='5.2'/%3E%3Ccircle cx='16' cy='16' r='5.2'/%3E%3C/svg%3E");
+  }
+  body.marks-paw .heat i, body.marks-paw .heat-legend i {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cellipse cx='12' cy='15.6' rx='5.3' ry='4.7'/%3E%3Ccircle cx='6' cy='9.4' r='2.4'/%3E%3Ccircle cx='10.2' cy='6.4' r='2.4'/%3E%3Ccircle cx='14.6' cy='6.4' r='2.4'/%3E%3Ccircle cx='18.8' cy='9.4' r='2.4'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cellipse cx='12' cy='15.6' rx='5.3' ry='4.7'/%3E%3Ccircle cx='6' cy='9.4' r='2.4'/%3E%3Ccircle cx='10.2' cy='6.4' r='2.4'/%3E%3Ccircle cx='14.6' cy='6.4' r='2.4'/%3E%3Ccircle cx='18.8' cy='9.4' r='2.4'/%3E%3C/svg%3E");
+  }
+  body.marks-star .heat i, body.marks-star .heat-legend i {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.4l3 6.2 6.8.9-4.9 4.7 1.2 6.7L12 17.6 5.9 20.9l1.2-6.7L2.2 9.5l6.8-.9z'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.4l3 6.2 6.8.9-4.9 4.7 1.2 6.7L12 17.6 5.9 20.9l1.2-6.7L2.2 9.5l6.8-.9z'/%3E%3C/svg%3E");
+  }
+
+  .marks-row {
+    display: flex; align-items: center; gap: 6px; justify-content: flex-end;
+    margin-top: 10px;
+  }
+  .marks-row .set-label { margin-right: 2px; }
+  .mark-btn {
+    width: 26px; height: 26px; border: 0; background: transparent;
+    font-size: 14px; line-height: 1; color: var(--ink-soft); cursor: pointer;
+    border-radius: 50%; opacity: .65; transition: opacity .15s, background .15s, color .15s;
+  }
+  .mark-btn:hover { opacity: 1; color: var(--red); }
+  .mark-btn[aria-pressed="true"] { opacity: 1; color: var(--red); background: rgba(255, 246, 214, .85); }
+
+  /* 里程碑金印 */
+  .milestone {
+    display: none; margin: 16px auto 0; width: 112px; height: 112px; border-radius: 50%;
+    align-items: center; justify-content: center; text-align: center;
+    color: #7d5310; font-size: 12px; line-height: 1.5; letter-spacing: .06em;
+    background: radial-gradient(circle at 34% 28%, #ffeba9, #f3ca6c 58%, #d7a13c 100%);
+    border: 2px solid rgba(150, 105, 30, .55);
+    box-shadow: 0 12px 20px -13px rgba(120, 80, 20, .95), inset 0 0 16px rgba(140, 95, 20, .3);
+    transform: rotate(-7deg) scale(.6); opacity: 0;
+    transition: transform .5s cubic-bezier(.2, .9, .3, 1.5), opacity .3s;
+  }
+  .milestone.show { display: flex; opacity: 1; transform: rotate(-7deg) scale(1); }
+  .milestone b { display: block; font-size: 20px; letter-spacing: .05em; margin-bottom: 2px; }
+
+  /* 纸屑庆祝 */
+  .confetti {
+    position: fixed; top: -14px; z-index: 70; width: 7px; height: 11px;
+    pointer-events: none; opacity: .95;
+    animation: confettiFall linear forwards;
+  }
+  @keyframes confettiFall {
+    to {
+      transform: translate3d(var(--dx, 0px), 108vh, 0) rotate(var(--rot, 540deg));
+      opacity: .85;
+    }
+  }
 
   /* 贴纸 / 专注计时 */
   .stickers { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
@@ -1541,6 +1602,17 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       <div class="heat" id="heat"></div>
       <div class="heat-legend"><span>少</span><i></i><i data-l="1"></i><i data-l="2"></i><i data-l="3"></i><i data-l="4"></i><span>多</span></div>
     </div>
+
+    <div class="marks-row" id="marksRow">
+      <span class="set-label">印记</span>
+      <button type="button" class="mark-btn" data-mark="dot" title="圆点" aria-pressed="true">●</button>
+      <button type="button" class="mark-btn" data-mark="heart" title="小爱心" aria-pressed="false">♥</button>
+      <button type="button" class="mark-btn" data-mark="clover" title="四叶草" aria-pressed="false">✿</button>
+      <button type="button" class="mark-btn" data-mark="paw" title="猫爪" aria-pressed="false">🐾</button>
+      <button type="button" class="mark-btn" data-mark="star" title="小星星" aria-pressed="false">★</button>
+    </div>
+
+    <div class="milestone" id="milestone"><div><b>连续 7 天</b>好习惯纪念印</div></div>
 
     <div class="actions-row center" style="margin-top:18px">
       <button type="button" class="seal-btn" id="statsClose" title="知道了">阅</button>
@@ -2807,6 +2879,25 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       } else if (streak >= 3) {
         hint += " · 已连续 " + streak + " 天";
       }
+      if (stats.focus > 0) hint += " · 专注约 " + stats.focus + " 分钟";
+
+      // 连续 7 / 30 天，盖一枚金色纪念印并撒纸屑
+      var badge = $("milestone");
+      if (badge) {
+        var milestoneDays = streak >= 30 ? 30 : streak >= 7 ? 7 : 0;
+        if (milestoneDays) {
+          badge.innerHTML = "<div><b>连续 " + streak + " 天</b>好习惯纪念印</div>";
+          badge.classList.add("show");
+          var celebrateKey = "tj_celebrated_" + milestoneDays;
+          var stampDay = new Date().toDateString();
+          if (localStorage.getItem(celebrateKey) !== stampDay) {
+            localStorage.setItem(celebrateKey, stampDay);
+            spawnConfetti();
+          }
+        } else {
+          badge.classList.remove("show");
+        }
+      }
       $("statsHint").textContent = hint + "（累计 " + stats.done + " / " + stats.total + " 项）";
       // 每次打开给印章一个随手盖下的角度
       var seal = $("statsClose");
@@ -3048,13 +3139,55 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   var PAPER_NAME = { plain: "默认", lined: "横线本", grid: "方格本", kraft: "牛皮纸", white: "纯白手绘" };
   function applyPaper(kind) {
     var key = PAPER_NAME[kind] ? kind : "plain";
-    document.body.className = key === "plain" ? "" : "theme-" + key;
+    document.body.classList.remove("theme-lined", "theme-grid", "theme-kraft", "theme-white");
+    if (key !== "plain") document.body.classList.add("theme-" + key);
     localStorage.setItem("tj_paper", key);
     Array.prototype.forEach.call(document.querySelectorAll("#paperMenu button[data-paper]"), function (btn) {
       btn.setAttribute("aria-pressed", String((btn.dataset.paper || "plain") === key));
     });
   }
   applyPaper(localStorage.getItem("tj_paper") || "plain");
+
+  /* ---------- 打卡印记形状 ---------- */
+  var MARK_NAME = { dot: "圆点", heart: "小爱心", clover: "四叶草", paw: "猫爪", star: "小星星" };
+  function applyMarks(kind) {
+    var key = MARK_NAME[kind] ? kind : "dot";
+    document.body.classList.remove("marks-heart", "marks-clover", "marks-paw", "marks-star");
+    if (key !== "dot") document.body.classList.add("marks-" + key);
+    localStorage.setItem("tj_marks", key);
+    var row = $("marksRow");
+    if (row) {
+      Array.prototype.forEach.call(row.querySelectorAll("button[data-mark]"), function (btn) {
+        btn.setAttribute("aria-pressed", String(btn.dataset.mark === key));
+      });
+    }
+  }
+  applyMarks(localStorage.getItem("tj_marks") || "dot");
+  if ($("marksRow")) {
+    $("marksRow").addEventListener("click", function (event) {
+      var btn = event.target.closest("button[data-mark]");
+      if (btn) applyMarks(btn.dataset.mark);
+    });
+  }
+
+  // 里程碑撒纸屑
+  function spawnConfetti() {
+    var colors = ["#d1735a", "#e8a88e", "#f2d3c2", "#d9a441", "#b5534a", "#f6e6a8"];
+    for (var i = 0; i < 36; i++) {
+      var piece = document.createElement("span");
+      piece.className = "confetti";
+      piece.style.left = (Math.random() * 100).toFixed(1) + "vw";
+      piece.style.background = colors[i % colors.length];
+      piece.style.setProperty("--dx", (Math.random() * 160 - 80).toFixed(0) + "px");
+      piece.style.setProperty("--rot", (Math.random() * 720 + 180).toFixed(0) + "deg");
+      piece.style.animationDuration = (1.6 + Math.random() * 1.2).toFixed(2) + "s";
+      piece.style.animationDelay = (Math.random() * 0.35).toFixed(2) + "s";
+      document.body.appendChild(piece);
+      (function (node) {
+        setTimeout(function () { node.remove(); }, 3400);
+      })(piece);
+    }
+  }
 
   $("decorFab").addEventListener("click", function (event) {
     this.classList.remove("pulse");
@@ -5216,8 +5349,10 @@ int main(int argc, char* argv[]) {
 
             std::size_t totalDone = 0;
             std::size_t total = 0;
+            long long focusSeconds = 0;
             for (const Task& task : manager.sorted(SortMode::Id)) {
                 ++total;
+                focusSeconds += task.spent;
                 if (task.doneAt.empty()) continue;
                 ++totalDone;
                 for (auto& day : days) {
@@ -5227,7 +5362,7 @@ int main(int argc, char* argv[]) {
 
             std::ostringstream out;
             out << "{\"today\":\"" << localDateString() << "\",\"done\":" << totalDone
-                << ",\"total\":" << total << ",\"days\":[";
+                << ",\"total\":" << total << ",\"focus\":" << (focusSeconds / 60) << ",\"days\":[";
             for (std::size_t i = 0; i < days.size(); ++i) {
                 if (i) out << ',';
                 out << "{\"date\":\"" << days[i].first << "\",\"count\":" << days[i].second << "}";
