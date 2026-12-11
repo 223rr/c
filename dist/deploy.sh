@@ -10,7 +10,7 @@ SRC_DIR="$(cd "$(dirname "$0")/../poject" && pwd)"
 
 echo "==> 上传源码到 ${HOST}:${REMOTE_DIR}/src"
 scp -i "$KEY" -o StrictHostKeyChecking=no -o UserKnownHostsFile=NUL \
-    "$SRC_DIR/server.cpp" "$SRC_DIR/task.cpp" "$SRC_DIR/task.h" "$SRC_DIR/compat_posix.h" \
+    "$SRC_DIR/server.cpp" "$SRC_DIR/page_html.h" "$SRC_DIR/task.cpp" "$SRC_DIR/task.h" "$SRC_DIR/compat_posix.h" \
     "root@${HOST}:${REMOTE_DIR}/src/"
 
 echo "==> 上传音效（若有变化）"

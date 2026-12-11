@@ -6,3 +6,7 @@ build/
 poject/build/
 *.o
 *.obj
+
+# ÁÙÊ±²âÊÔÄ¿Â¼
+_*/
+
