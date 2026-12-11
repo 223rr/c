@@ -318,6 +318,37 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
   .listfoot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 8px; }
   .count { font-size: 12.5px; color: #a2977c; letter-spacing: .06em; }
+
+  /* 右上角收纳按钮 */
+  .corner-tools {
+    position: fixed; top: 14px; right: 18px; z-index: 20;
+    display: flex; gap: 6px;
+  }
+  .icon-btn {
+    width: 30px; height: 30px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font: inherit; font-size: 14px; line-height: 1;
+    color: var(--ink-soft); background: rgba(255, 253, 244, .9);
+    border: 1px solid #ded2b8; cursor: pointer;
+    box-shadow: 0 2px 6px -3px rgba(90, 74, 40, .45);
+    transition: color .15s, border-color .15s, transform .12s;
+  }
+  .icon-btn:hover { color: var(--red); border-color: var(--red); }
+  .icon-btn:active { transform: translateY(1px); }
+  .more-menu {
+    position: absolute; top: 38px; right: 0; min-width: 156px;
+    display: flex; flex-direction: column; gap: 2px;
+    background: var(--paper); border: 1px solid #e3d8bd; border-radius: 8px;
+    box-shadow: 0 18px 34px -20px rgba(60, 48, 30, .75);
+    padding: 6px;
+  }
+  .more-menu[hidden] { display: none; }
+  .more-menu button, .more-menu a {
+    font: inherit; font-size: 13.5px; text-align: left; text-decoration: none;
+    color: var(--ink-soft); background: transparent; border: 0; border-radius: 5px;
+    padding: 7px 12px; cursor: pointer;
+  }
+  .more-menu button:hover, .more-menu a:hover { background: rgba(255, 246, 214, .8); color: var(--red); }
   .foot-actions { display: flex; gap: 14px; }
   .foot-actions button, .foot-actions a {
     font: inherit; font-size: 13px; color: var(--ink-soft);
@@ -911,6 +942,19 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 </svg>
 
 <div class="wrap">
+  <div class="corner-tools">
+    <button type="button" id="openTags" class="icon-btn" title="标签" aria-label="标签">#</button>
+    <button type="button" id="openStats" class="icon-btn" title="打卡" aria-label="打卡">✓</button>
+    <button type="button" id="moreBtn" class="icon-btn" title="更多" aria-label="更多">···</button>
+    <div class="more-menu" id="moreMenu" hidden>
+      <button type="button" id="openTrash">回收站</button>
+      <button type="button" id="openImport">导入任务</button>
+      <a href="/api/export.md">导出 Markdown</a>
+      <button type="button" id="openSound">声音</button>
+      <button type="button" id="openRecovery" hidden>密保</button>
+      <button type="button" id="logoutBtn" hidden>退出登录</button>
+    </div>
+  </div>
   <section class="sheet">
     <div class="decor-layer" id="decorLayer" aria-hidden="true"></div>
     <span class="tape" aria-hidden="true"></span>
@@ -996,21 +1040,14 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     </div>
     <div class="listfoot">
       <div class="foot-actions">
-        <button type="button" id="clearDone">清空已完成</button>
-        <button type="button" id="openTrash">回收站</button>
-        <button type="button" id="openTags">标签</button>
-        <button type="button" id="openImport">导入</button>
         <button type="button" id="openReview">今日回顾</button>
-        <button type="button" id="openStats">打卡</button>
-        <a href="/api/export.md">导出 Markdown</a>
-        <button type="button" id="openSound">声音</button>
-        <button type="button" id="openRecovery" hidden>密保</button>
-        <button type="button" id="logoutBtn" hidden>退出登录</button>
-        <input type="file" id="decorInput" accept="image/*" multiple hidden>
+        <button type="button" id="clearDone">清空已完成</button>
+        <button type="button" id="toggleDone">隐藏已完成</button>
       </div>
       <span class="count" id="count"></span>
     </div>
     <div class="status" id="status"></div>
+    <input type="file" id="decorInput" accept="image/*" multiple hidden>
 
     <footer>— 本地手账 · 仅 127.0.0.1 —</footer>
   </section>
@@ -1208,7 +1245,10 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   "use strict";
   var PRIORITY_TEXT = { 1: "低", 2: "中", 3: "高" };
   var SORT_TEXT = { id: "编号", priority: "轻重", date: "日期" };
-  var state = { priority: 2, sort: "id", dir: "asc", tag: "" };
+  var state = {
+    priority: 2, sort: "id", dir: "asc", tag: "",
+    hideDone: localStorage.getItem("tj_hidedone") === "1"
+  };
   var $ = function (id) { return document.getElementById(id); };
   var tasksEl = $("tasks"), statusEl = $("status"), countEl = $("count");
 
@@ -1555,9 +1595,18 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 
   function render(tasks, freshId) {
     tasksEl.innerHTML = "";
-    countEl.textContent = tasks.length ? "共 " + tasks.length + " 条" : "";
+    var visible = tasks;
+    var hidden = 0;
+    if (state.hideDone) {
+      visible = tasks.filter(function (task) { return !task.done; });
+      hidden = tasks.length - visible.length;
+    }
+    countEl.textContent = tasks.length
+      ? "共 " + tasks.length + " 条" + (hidden ? " · 已完成 " + hidden + " 条已隐藏" : "")
+      : "";
+    syncDoneToggle();
 
-    if (!tasks.length) {
+    if (!visible.length) {
       var empty = el("div", "empty");
       empty.appendChild(emptyArt());
       var query = $("search").value.trim();
@@ -1570,6 +1619,12 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
           refresh().catch(function (err) { setStatus(err.message, "err"); });
         });
         empty.appendChild(clear);
+      } else if (hidden) {
+        empty.appendChild(el("div", "art", "已完成的 " + hidden + " 条都收起来了"));
+        var show = el("button", "", "显示已完成");
+        show.type = "button";
+        show.addEventListener("click", function () { toggleDone(); });
+        empty.appendChild(show);
       } else {
         empty.appendChild(el("div", "art", "这一页还空着"));
       }
@@ -1577,11 +1632,24 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       return;
     }
 
-    tasks.forEach(function (task) {
+    visible.forEach(function (task) {
       var node = row(task);
       if (freshId && task.id === freshId) node.classList.add("fresh");
       tasksEl.appendChild(node);
     });
+  }
+
+  function syncDoneToggle() {
+    var btn = $("toggleDone");
+    if (!btn) return;
+    btn.textContent = state.hideDone ? "显示已完成" : "隐藏已完成";
+    btn.setAttribute("aria-pressed", String(state.hideDone));
+  }
+
+  function toggleDone() {
+    state.hideDone = !state.hideDone;
+    localStorage.setItem("tj_hidedone", state.hideDone ? "1" : "0");
+    refresh().catch(function (err) { setStatus(err.message, "err"); });
   }
 
   function sortButtons() {
@@ -2130,6 +2198,24 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   $("openTags").addEventListener("click", openTags);
   $("tagClose").addEventListener("click", closeTags);
   $("tagBack").addEventListener("click", closeTags);
+
+  /* ---------- 底部工具栏与更多菜单 ---------- */
+  $("toggleDone").addEventListener("click", toggleDone);
+  syncDoneToggle();
+
+  var moreBtn = $("moreBtn"), moreMenu = $("moreMenu");
+  function closeMoreMenu() { moreMenu.hidden = true; }
+  moreBtn.addEventListener("click", function (event) {
+    event.stopPropagation();
+    moreMenu.hidden = !moreMenu.hidden;
+  });
+  moreMenu.addEventListener("click", function () { closeMoreMenu(); });
+  document.addEventListener("click", function (event) {
+    if (!moreMenu.hidden && !event.target.closest(".corner-tools")) closeMoreMenu();
+  });
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") closeMoreMenu();
+  });
 
   /* ---------- 导入 ---------- */
   function closeImport() { $("importModal").classList.remove("show"); }
