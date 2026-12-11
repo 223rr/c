@@ -142,6 +142,18 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .sub { color: var(--ink-soft); font-size: 13px; }
   .sub .cloud { margin-right: 4px; opacity: .7; }
 
+  /* 同步状态：只留一枚小云朵，绿色=已同步，悬停才出文字 */
+  .sync-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 20px; height: 20px; border-radius: 50%;
+    color: #6f8f5c; background: rgba(111, 143, 92, .10);
+    font-size: 13px; line-height: 1; cursor: default;
+    transition: color .2s, background .2s;
+  }
+  .sync-badge .cloud { margin: 0; opacity: 1; font-size: 13px; }
+  .sync-badge.bad { color: #b04a3a; background: rgba(176, 74, 58, .12); }
+  .sync-badge.busy { color: #a2977c; background: rgba(162, 151, 124, .12); }
+
   .note {
     position: absolute; top: 0; right: 0;
     background: #f7ea9e;
@@ -335,7 +347,9 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
   #search { border-bottom-color: rgba(205, 193, 165, .38); }
   #search:focus { border-bottom-color: var(--red); }
-  .sortseg { display: inline-flex; gap: 2px; align-items: center; }
+  .sortseg { display: inline-flex; gap: 2px; align-items: center; transition: opacity .2s; }
+  .sortseg.dim { opacity: .38; }
+  .sortseg.dim:hover { opacity: 1; }
   .sortseg button {
     font: inherit; font-size: 15px;
     color: var(--ink-soft);
@@ -1029,8 +1043,8 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <header>
       <span class="eyebrow">to-do diary</span>
       <h1>任务手账</h1>
-      <div class="sub" title="数据保存在服务端 tasks.txt，由本机 127.0.0.1 的 C++ 服务读写">
-        <span class="cloud">☁</span>已同步到本机手账
+      <div class="sub sync-badge" id="syncBadge" title="已同步到本机手账">
+        <span class="cloud">☁</span>
       </div>
       <div class="note"><span>今日</span><strong id="noteDate">--/--</strong></div>
     </header>
@@ -1355,14 +1369,32 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
 
   function api(path) {
+    syncState("busy");
     return fetch(path)
       .then(redirectIfUnauthorized)
       .then(function (res) {
         return res.json().then(function (data) {
-          if (!res.ok) throw new Error(data.error || "请求失败");
+          if (!res.ok) {
+            syncState("bad", data.error || "同步失败");
+            throw new Error(data.error || "请求失败");
+          }
+          syncState("ok");
           return data;
         });
+      })
+      .catch(function (err) {
+        syncState("bad", "同步失败");
+        throw err;
       });
+  }
+
+  // 右上角云朵：绿色已同步、灰色同步中、红色失败（悬停看文字）
+  function syncState(mode, text) {
+    var badge = $("syncBadge");
+    if (!badge) return;
+    badge.classList.toggle("bad", mode === "bad");
+    badge.classList.toggle("busy", mode === "busy");
+    badge.title = text || (mode === "bad" ? "同步失败" : mode === "busy" ? "同步中…" : "已同步到本机手账");
   }
 
   function setStatus(text, kind) {
@@ -1520,12 +1552,21 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 
   function showParsed(parsed) {
     var bits = [];
-    if (parsed.due) bits.push("截止 <b>" + parsed.due + "</b>");
+    if (parsed.due) bits.push("时间 <b>" + relativeDay(parsed.due) + "</b>");
     if (parsed.priority) bits.push("优先级 <b>" + PRIORITY_TEXT[parsed.priority] + "</b>");
     var box = $("parsed");
     if (!bits.length) { box.className = "parsed"; box.innerHTML = ""; return; }
     box.innerHTML = "已识别：" + bits.join(" · ");
     box.className = "parsed show";
+  }
+
+  // 把日期说成人话：今天 / 明天 / 后天 / 具体日期
+  function relativeDay(dateStr) {
+    if (dateStr === today()) return "今天";
+    if (dateStr === tomorrow()) return "明天";
+    if (dateStr === addDays(2)) return "后天";
+    if (dateStr === addDays(-1)) return "昨天";
+    return dateStr.slice(5);
   }
 
   function applyParsed(parsed) {
@@ -1896,6 +1937,8 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   });
 
   $("search").addEventListener("input", function () {
+    // 搜索时把排序弱化，视觉焦点留给“找不找得到”
+    $("sort").classList.toggle("dim", this.value.trim().length > 0);
     refresh().catch(function (err) { setStatus(err.message, "err"); });
   });
 
