@@ -768,8 +768,8 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       inset 0 0 12px rgba(70, 25, 18, .35);
     transition: transform .16s, filter .16s, box-shadow .2s;
   }
-  /* 印泥斑驳：几处细小白点，模拟盖不匀 */
-  .seal-btn::after {
+  /* 印泥斑驳：白点提亮 + 噪点正片叠底，模拟盖不匀、纸张吃墨 */
+  .seal-btn::before {
     content: "";
     position: absolute; inset: 0; border-radius: 50%;
     background-image:
@@ -778,7 +778,16 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       radial-gradient(circle at 56% 24%, rgba(255, 250, 240, .35) 0 1px, transparent 1.7px),
       radial-gradient(circle at 24% 70%, rgba(255, 250, 240, .4) 0 1.1px, transparent 1.8px),
       radial-gradient(circle at 78% 32%, rgba(255, 250, 240, .3) 0 .9px, transparent 1.5px);
-    opacity: .9; pointer-events: none;
+    mix-blend-mode: screen;
+    opacity: .85; pointer-events: none;
+  }
+  .seal-btn::after {
+    content: "";
+    position: absolute; inset: 0; border-radius: 50%;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 64px 64px;
+    mix-blend-mode: multiply;
+    opacity: .18; pointer-events: none;
   }
   .seal-btn:hover {
     filter: brightness(1.08);
@@ -827,7 +836,12 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     font-size: 11.5px; color: var(--ink-soft); display: flex; gap: 5px; align-items: center;
     justify-content: flex-end; padding-top: 4px;
   }
-  .heat-legend i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; background: #f4ead4; }
+  .heat-legend i {
+    width: 11px; height: 11px; border-radius: 50%; display: inline-block; background: #f4ead4;
+    -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+    -webkit-mask-position: center; mask-position: center;
+    -webkit-mask-size: contain; mask-size: contain;
+  }
   .heat-legend i[data-l="1"] { background: #f2d3c2; }
   .heat-legend i[data-l="2"] { background: #e8a88e; }
   .heat-legend i[data-l="3"] { background: #d1735a; }
@@ -879,17 +893,24 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
 
   .marks-row {
-    display: flex; align-items: center; gap: 6px; justify-content: flex-end;
-    margin-top: 10px;
+    display: flex; align-items: center; gap: 6px; justify-content: flex-start;
+    margin-top: 12px; margin-bottom: 4px;
   }
-  .marks-row .set-label { margin-right: 2px; }
+  .marks-row .set-label { margin-right: 4px; }
   .mark-btn {
-    width: 26px; height: 26px; border: 0; background: transparent;
+    width: 28px; height: 28px; border: 0; background: transparent;
     font-size: 14px; line-height: 1; color: var(--ink-soft); cursor: pointer;
-    border-radius: 50%; opacity: .65; transition: opacity .15s, background .15s, color .15s;
+    opacity: .6; transition: opacity .15s, color .15s, transform .15s;
   }
   .mark-btn:hover { opacity: 1; color: var(--red); }
-  .mark-btn[aria-pressed="true"] { opacity: 1; color: var(--red); background: rgba(255, 246, 214, .85); }
+  /* 选中态像撕下来的纸胶带一角 */
+  .mark-btn[aria-pressed="true"] {
+    opacity: 1; color: var(--red);
+    background: linear-gradient(90deg, rgba(244, 229, 175, .9), rgba(250, 240, 200, .72));
+    clip-path: polygon(0 12%, 8% 0, 22% 8%, 40% 0, 58% 7%, 76% 0, 92% 9%, 100% 0,
+                       100% 88%, 92% 100%, 76% 92%, 58% 100%, 40% 93%, 22% 100%, 8% 91%, 0 100%);
+    transform: rotate(-3deg);
+  }
 
   /* 里程碑金印 */
   .milestone {
