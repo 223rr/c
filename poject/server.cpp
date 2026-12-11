@@ -1195,7 +1195,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 <div class="wrap">
   <div class="corner-tools">
     <button type="button" id="openTags" class="icon-btn" title="标签" aria-label="标签">#</button>
-    <button type="button" id="openStats" class="icon-btn" title="打卡" aria-label="打卡">签</button>
+    <button type="button" id="openStats" class="icon-btn" title="进度足迹" aria-label="进度足迹">迹</button>
     <button type="button" id="moreBtn" class="icon-btn" title="更多" aria-label="更多">…</button>
     <div class="more-menu" id="moreMenu" hidden>
       <button type="button" id="openTrash">回收站</button>
@@ -1493,7 +1493,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 
 <div class="modal-backdrop" id="statsModal" role="dialog" aria-modal="true" aria-labelledby="statsTitle">
   <div class="modal wide">
-    <h2 id="statsTitle">打卡</h2>
+    <h2 id="statsTitle">进度足迹</h2>
     <p class="hint" id="statsHint"></p>
 
     <div class="stat-cards">
@@ -1503,7 +1503,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     </div>
 
     <div class="heat-box">
-      <div class="heat-title"><span>最近 12 周</span><span id="heatRange"></span></div>
+      <div class="heat-title"><span>最近 12 周的足迹</span></div>
       <div class="heat" id="heat"></div>
       <div class="heat-legend"><span>少</span><i></i><i data-l="2"></i><i data-l="4"></i><span>多</span></div>
     </div>
@@ -2739,10 +2739,22 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       $("statToday").textContent = String(todayCount);
       $("statStreak").textContent = String(streak);
       $("statRatio").textContent = ratio + "%";
-      $("heatRange").textContent = days.length
-        ? days[0].date.slice(5) + " ~ " + days[days.length - 1].date.slice(5)
-        : "";
-      $("statsHint").textContent = "累计完成 " + stats.done + " / " + stats.total + " 项";
+
+      // 带点人情味的提示语
+      var hint;
+      if (!stats.total) {
+        hint = "还没有任务，写下第一笔吧";
+      } else if (todayCount === 0) {
+        hint = "今天还是一张白纸，去写下第一笔吧！";
+      } else {
+        hint = "今天已完成 " + todayCount + " 项";
+      }
+      if (streak > 0 && streak % 7 === 0) {
+        hint += " · 连续 " + streak + " 天，好习惯已经长出来了";
+      } else if (streak >= 3) {
+        hint += " · 已连续 " + streak + " 天";
+      }
+      $("statsHint").textContent = hint + "（累计 " + stats.done + " / " + stats.total + " 项）";
       $("statsModal").classList.add("show");
     }).catch(function (err) { setStatus(err.message, "err"); });
   }
