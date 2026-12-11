@@ -411,6 +411,55 @@ const char kRecoverHtml[] = R"HTML(<!DOCTYPE html>
 // ---------------- 手账搭子 ----------------
 std::string buddyListFile(const std::string& dataPath) { return dirOf(dataPath) + TJ_SEP + "buddies.txt"; }
 std::string stampFile(const std::string& dataPath) { return dirOf(dataPath) + TJ_SEP + "stamps.txt"; }
+std::string prefsFile(const std::string& dataPath) { return dirOf(dataPath) + TJ_SEP + "prefs.txt"; }
+std::string lettersFile(const std::string& dataPath) { return dirOf(dataPath) + TJ_SEP + "letters.txt"; }
+
+// prefs.txt: key=value；目前只有 privacy=private|buddies|public
+std::map<std::string, std::string> loadPrefs(const std::string& dataPath) {
+    std::map<std::string, std::string> prefs;
+    std::ifstream in(prefsFile(dataPath));
+    std::string line;
+    while (std::getline(in, line)) {
+        const std::size_t eq = line.find('=');
+        if (eq == std::string::npos) continue;
+        prefs[line.substr(0, eq)] = trim(line.substr(eq + 1));
+    }
+    return prefs;
+}
+
+void savePrefs(const std::string& dataPath, const std::map<std::string, std::string>& prefs) {
+    ScopedFileLock lock(prefsFile(dataPath));
+    std::ofstream out(prefsFile(dataPath));
+    for (const auto& item : prefs) out << item.first << "=" << item.second << "\n";
+}
+
+std::string privacyOf(const std::string& baseDir, const std::string& name) {
+    const std::map<std::string, std::string> prefs =
+        loadPrefs(userDataDir(baseDir, sanitizeUser(name)) + TJ_SEP + "tasks.txt");
+    const std::map<std::string, std::string>::const_iterator it = prefs.find("privacy");
+    if (it == prefs.end() || it->second.empty()) return "buddies";
+    return it->second;
+}
+
+// letters.txt 每行：from\tyyyy-mm-dd\tstyle\ttext（text 里的换行用 \n 转义）
+std::vector<std::string> loadLetters(const std::string& dataPath) {
+    std::vector<std::string> lines;
+    std::ifstream in(lettersFile(dataPath));
+    std::string line;
+    while (std::getline(in, line)) {
+        if (!line.empty()) lines.push_back(line);
+    }
+    return lines;
+}
+
+bool appendLetter(const std::string& dataPath, const std::string& record) {
+    ScopedFileLock lock(lettersFile(dataPath));
+    std::ofstream out(lettersFile(dataPath), std::ios::app);
+    if (!out) return false;
+    out << record << "\n";
+    return static_cast<bool>(out);
+}
+
 
 std::vector<std::string> loadBuddyNames(const std::string& dataPath) {
     std::vector<std::string> names;
@@ -712,7 +761,7 @@ int main(int argc, char* argv[]) {
                 "/api/subtoggle", "/api/subremove", "/api/notes", "/api/detach", "/api/spent",
                 "/api/sticker",   "/api/tagadd", "/api/tagremove", "/api/review", "/api/restore",
                 "/api/undo",      "/api/clear-done", "/api/decor/update", "/api/decor/remove",
-                "/api/logout",    "/api/account/delete", "/api/buddy/add", "/api/buddy/remove", "/api/buddy/stamp"};
+                "/api/logout",    "/api/account/delete", "/api/buddy/add", "/api/buddy/remove", "/api/buddy/stamp", "/api/prefs", "/api/letter/send"};
             for (const char* writePath : kWritePaths) {
                 if (path == writePath) {
                     respond(client, 405, "Method Not Allowed", "application/json",
@@ -1272,8 +1321,10 @@ int main(int argc, char* argv[]) {
             bool firstItem = true;
             for (const std::string& name : names) {
                 if (users.find(name) == users.end()) continue; // 对方账号已注销
-                const BuddyState state = buddyStateOf(baseDir, name);
-                if (state.today > 0) ++presence;
+                const std::string privacy = privacyOf(baseDir, name);
+                const bool hidden = (privacy == "private");
+                const BuddyState state = hidden ? BuddyState{ name, -1, -1 } : buddyStateOf(baseDir, name);
+                if (!hidden && state.today > 0) ++presence;
                 if (!firstItem) items << ",";
                 firstItem = false;
                 items << "{\"name\":\"" << jsonEscape(name) << "\""
@@ -1290,7 +1341,7 @@ int main(int argc, char* argv[]) {
                     if (!std::getline(parts, from, '\t')) continue;
                     if (!std::getline(parts, day, '\t')) continue;
                     if (!std::getline(parts, kind)) continue;
-                    if (day == todayStr) ++todayStamps;
+                    if (!hidden && day == todayStr) ++todayStamps;
                     if (from == currentUser && day == todayStr) myStamp = kind;
                 }
                 items << ",\"stamps\":" << todayStamps
@@ -1350,7 +1401,81 @@ int main(int argc, char* argv[]) {
                 writeStampLines(targetDir + TJ_SEP + "tasks.txt", kept);
                 respond(client, 200, "OK", "application/json", "{\"ok\":true}");
             }
-        } else if (path == "/api/account/delete") {
+        } else if (path == "/api/prefs") {
+            std::map<std::string, std::string> prefs = loadPrefs(dataPath);
+            const std::string wanted = trim(queryValue(query, "privacy"));
+            if (!wanted.empty()) {
+                if (wanted != "private" && wanted != "buddies" && wanted != "public") {
+                    respond(client, 400, "Bad Request", "application/json", errorJson("privacy 取值不对"));
+                    shutdown(client, SD_SEND);
+                    closesocket(client);
+                    return;
+                }
+                prefs["privacy"] = wanted;
+                savePrefs(dataPath, prefs);
+            }
+            std::string privacy = "buddies";
+            if (prefs.count("privacy") && !prefs["privacy"].empty()) privacy = prefs["privacy"];
+            respond(client, 200, "OK", "application/json", "{\"privacy\":\"" + jsonEscape(privacy) + "\"}");
+        } else if (path == "/api/letters") {
+            std::ostringstream out;
+            out << "{\"items\":[";
+            const std::vector<std::string> lines = loadLetters(dataPath);
+            bool firstLetter = true;
+            for (const std::string& line : lines) {
+                std::istringstream parts(line);
+                std::string from, day, style, text;
+                if (!std::getline(parts, from, '\t')) continue;
+                if (!std::getline(parts, day, '\t')) continue;
+                if (!std::getline(parts, style, '\t')) continue;
+                if (!std::getline(parts, text)) continue;
+                if (!firstLetter) out << ",";
+                firstLetter = false;
+                out << "{\"from\":\"" << jsonEscape(from) << "\""
+                    << ",\"date\":\"" << jsonEscape(day) << "\""
+                    << ",\"style\":\"" << jsonEscape(style) << "\""
+                    << ",\"text\":\"" << jsonEscape(unescapeLine(text)) << "\"}";
+            }
+            out << "]}";
+            respond(client, 200, "OK", "application/json", out.str());
+        } else if (path == "/api/letter/send") {
+            const std::string to = trim(queryValue(query, "to"));
+            std::string text = queryValue(query, "text");
+            std::string style = trim(queryValue(query, "style"));
+            if (!multiUser || currentUser.empty()) {
+                respond(client, 401, "Unauthorized", "application/json", errorJson("login required"));
+            } else if (users.find(to) == users.end() || to == currentUser) {
+                respond(client, 400, "Bad Request", "application/json", errorJson("收件人不存在"));
+            } else if (text.empty()) {
+                respond(client, 400, "Bad Request", "application/json", errorJson("写点内容再寄"));
+            } else if (privacyOf(baseDir, to) == "private") {
+                respond(client, 403, "Forbidden", "application/json", errorJson("对方开启了完全私密"));
+            } else {
+                if (style != "postcard" && style != "kraft" && style != "letter") style = "postcard";
+                if (text.size() > 400) text.resize(400);
+                // 同一对好友每天最多寄一封，避免刷屏
+                const std::string targetDir = userDataDir(baseDir, sanitizeUser(to));
+                ensureDir(targetDir);
+                const std::string todayStr = localDateString();
+                bool duplicated = false;
+                for (const std::string& line : loadLetters(targetDir + TJ_SEP + "tasks.txt")) {
+                    const std::size_t firstTab = line.find('\t');
+                    if (firstTab == std::string::npos || line.substr(0, firstTab) != currentUser) continue;
+                    const std::size_t secondTab = line.find('\t', firstTab + 1);
+                    if (secondTab == std::string::npos) continue;
+                    if (line.substr(firstTab + 1, secondTab - firstTab - 1) == todayStr) {
+                        duplicated = true;
+                        break;
+                    }
+                }
+                if (duplicated) {
+                    respond(client, 429, "Too Many Requests", "application/json", errorJson("今天已经寄过一封了"));
+                } else {
+                    appendLetter(targetDir + TJ_SEP + "tasks.txt",
+                                 currentUser + "\t" + todayStr + "\t" + style + "\t" + escapeLine(text));
+                    respond(client, 200, "OK", "application/json", "{\"ok\":true}");
+                }
+            }        } else if (path == "/api/account/delete") {
             std::lock_guard<std::mutex> authGuard(sessionsMutex);
             const std::string body = readBody(client, request, contentLengthOf(request));
             const Query form = parseQuery(body);

@@ -520,6 +520,42 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
   .buddy-remove:hover { color: var(--red); }
   .buddy-hint { font-size: 12px; color: #a89c80; margin-top: 14px; line-height: 1.6; }
+  .buddy-privacy {
+    display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #8d8369;
+    margin-bottom: 12px;
+  }
+  .buddy-privacy select {
+    font: inherit; font-size: 13px; color: var(--ink); background: transparent;
+    border: 1px solid rgba(206, 192, 162, .85); border-radius: 5px; padding: 3px 8px;
+  }
+  .letter-form { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+  .letter-form input, .letter-form select, .letter-form textarea {
+    font: inherit; font-size: 14px; color: var(--ink); background: transparent;
+    border: 1px solid rgba(206, 192, 162, .8); border-radius: 6px; padding: 7px 9px; outline: none;
+  }
+  .letter-form textarea { min-height: 84px; resize: vertical; line-height: 1.7; }
+  .letter-form input:focus, .letter-form textarea:focus { border-color: var(--red); }
+  .letter-form button {
+    font: inherit; font-size: 13.5px; letter-spacing: .1em; color: #fff6e6;
+    background: var(--red); border: 0; border-radius: 5px; padding: 8px 16px; cursor: pointer;
+  }
+  .letter-sub { font-size: 12px; color: #a2977c; letter-spacing: .1em; margin-bottom: 8px; }
+  .letter-list { list-style: none; margin: 0; padding: 0; }
+  .letter-card {
+    position: relative; padding: 12px 14px 14px; margin-bottom: 12px; border-radius: 3px;
+    box-shadow: 0 8px 14px -11px rgba(90, 74, 40, .9); transform: rotate(-.5deg);
+  }
+  .letter-card:nth-child(even) { transform: rotate(.6deg); }
+  .letter-card[data-style="postcard"] { background: linear-gradient(180deg, #fff8e6, #fbeed0); border: 1px solid #e9d9b4; }
+  .letter-card[data-style="kraft"] { background: linear-gradient(180deg, #ecd9b4, #e2cda2); border: 1px solid #d3bd91; }
+  .letter-card[data-style="letter"] { background: linear-gradient(180deg, #fffdf6, #f8f4e6); border: 1px solid #e6dfcc; }
+  .letter-card::after {
+    content: "❤"; position: absolute; right: 10px; bottom: 8px;
+    color: rgba(158, 66, 50, .55); font-size: 12px;
+  }
+  .letter-from { font-size: 12.5px; color: #96896d; }
+  .letter-text { font-size: 14.5px; line-height: 1.75; margin-top: 4px; white-space: pre-wrap; }
+
 
   .drawer-head { display: flex; align-items: flex-start; gap: 10px; padding-bottom: 10px; border-bottom: 1px dashed #ded0b0; }
   .drawer-head h2 { margin: 0; font-size: 19px; line-height: 1.4; flex: 1; word-break: break-word; }
@@ -1413,6 +1449,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <button type="button" id="openTags" class="icon-btn" title="标签" aria-label="标签">#</button>
     <button type="button" id="openStats" class="icon-btn" title="进度足迹" aria-label="进度足迹">迹</button>
     <button type="button" id="openBuddies" class="icon-btn" title="手账搭子" aria-label="手账搭子">搭</button>
+    <button type="button" id="openLetters" class="icon-btn" title="信箱" aria-label="信箱">信</button>
     <button type="button" id="moreBtn" class="icon-btn" title="更多" aria-label="更多">…</button>
     <div class="more-menu" id="moreMenu" hidden>
       <button type="button" id="openTrash">回收站</button>
@@ -1616,12 +1653,40 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   </div>
   <div class="drawer-body">
     <div class="buddy-presence" id="buddyPresence">还没有搭子，加一个一起写手账</div>
+    <label class="buddy-privacy">谁可以看到我的打卡
+      <select id="privacySel">
+        <option value="buddies">仅搭子可见</option>
+        <option value="private">完全私密</option>
+        <option value="public">公开</option>
+      </select>
+    </label>
     <form class="buddy-add" id="buddyForm">
       <input type="text" id="buddyName" placeholder="输入对方的账号" maxlength="20" autocomplete="off">
       <button type="submit">加搭子</button>
     </form>
     <ul class="buddy-list" id="buddyList"></ul>
     <p class="buddy-hint">只看得到对方今天完成几项、连续几天，看不到具体任务内容。</p>
+  </div>
+</aside>
+<div class="drawer-backdrop" id="letterBack"></div>
+<aside class="drawer" id="letterDrawer" aria-hidden="true" aria-label="信箱">
+  <div class="drawer-head">
+    <h2>信箱</h2>
+    <button class="close" id="letterClose" type="button" aria-label="关闭">×</button>
+  </div>
+  <div class="drawer-body">
+    <form class="letter-form" id="letterForm">
+      <input type="text" id="letterTo" placeholder="寄给谁（输入对方账号）" maxlength="20" required>
+      <select id="letterStyle">
+        <option value="postcard">复古明信片</option>
+        <option value="kraft">牛皮纸信纸</option>
+        <option value="letter">素白信纸</option>
+      </select>
+      <textarea id="letterText" placeholder="写一句话…（每天最多寄一封）" maxlength="400" required></textarea>
+      <button type="submit">盖上火漆寄出</button>
+    </form>
+    <div class="letter-sub">收到的信</div>
+    <ul class="letter-list" id="letterList"></ul>
   </div>
 </aside>
 <div class="pomo" id="pomo" aria-hidden="true">
@@ -2810,6 +2875,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
           state.tag = tag;
           closeTags();
     closeBuddies();
+    closeLetters();
           refresh().catch(function (err) { setStatus(err.message, "err"); });
         });
         li.appendChild(btn);
@@ -2886,12 +2952,85 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
             .catch(function (err) { setStatus(err.message, "err"); });
         });
         li.appendChild(stamps);
+        var letter = el("button", "buddy-remove", "寄信");
+        letter.type = "button";
+        letter.addEventListener("click", function () {
+          openLetters();
+          $("letterTo").value = item.name;
+        });
+        li.appendChild(letter);
         li.appendChild(remove);
         list.appendChild(li);
       });
     }).catch(function (err) { setStatus(err.message, "err"); });
   }
 
+  /* ---------- 信箱 ---------- */
+  function openLetters() {
+    $("letterBack").classList.add("show");
+    $("letterDrawer").classList.add("show");
+    $("letterDrawer").setAttribute("aria-hidden", "false");
+    loadLetters();
+    loadPrefs();
+  }
+  function closeLetters() {
+    $("letterBack").classList.remove("show");
+    $("letterDrawer").classList.remove("show");
+    $("letterDrawer").setAttribute("aria-hidden", "true");
+  }
+  $("openLetters").addEventListener("click", openLetters);
+  $("letterClose").addEventListener("click", closeLetters);
+  $("letterBack").addEventListener("click", closeLetters);
+
+  function loadPrefs() {
+    return api("/api/prefs").then(function (data) {
+      if ($("privacySel")) $("privacySel").value = data.privacy || "buddies";
+    }).catch(function () {});
+  }
+  if ($("privacySel")) {
+    $("privacySel").addEventListener("change", function () {
+      api("/api/prefs?privacy=" + encodeURIComponent(this.value))
+        .then(function () { setStatus("隐私设置已保存", "ok"); })
+        .catch(function (err) { setStatus(err.message, "err"); });
+    });
+  }
+
+  function loadLetters() {
+    return api("/api/letters").then(function (data) {
+      var list = $("letterList");
+      list.innerHTML = "";
+      if (!data.items.length) {
+        var empty = document.createElement("li");
+        empty.className = "buddy-meta";
+        empty.textContent = "信箱是空的，先给搭子寄一张吧";
+        list.appendChild(empty);
+        return;
+      }
+      data.items.slice().reverse().forEach(function (item) {
+        var li = document.createElement("li");
+        li.className = "letter-card";
+        li.setAttribute("data-style", item.style || "postcard");
+        li.appendChild(el("div", "letter-from", item.from + " · " + item.date));
+        li.appendChild(el("div", "letter-text", item.text));
+        list.appendChild(li);
+      });
+    }).catch(function (err) { setStatus(err.message, "err"); });
+  }
+
+  $("letterForm").addEventListener("submit", function (event) {
+    event.preventDefault();
+    var to = $("letterTo").value.trim();
+    var text = $("letterText").value.trim();
+    if (!to || !text) return;
+    var path = "/api/letter/send?to=" + encodeURIComponent(to) +
+               "&style=" + encodeURIComponent($("letterStyle").value) +
+               "&text=" + encodeURIComponent(text);
+    api(path).then(function () {
+      $("letterText").value = "";
+      setStatus("信已寄出 ✉", "ok");
+      return loadLetters();
+    }).catch(function (err) { setStatus(err.message, "err"); });
+  });
   $("buddyForm").addEventListener("submit", function (event) {
     event.preventDefault();
     var name = $("buddyName").value.trim();
@@ -3273,6 +3412,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     closeTrash();
     closeTags();
     closeBuddies();
+    closeLetters();
     closePomo();
     closeLightbox();
     closeImport();
