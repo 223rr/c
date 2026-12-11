@@ -715,26 +715,30 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     position: relative;
     padding: 16px 10px 13px;
     text-align: center;
-    background: linear-gradient(180deg, #fffaea, #fdf1c6);
-    box-shadow: 0 9px 15px -11px rgba(90, 74, 40, .85);
+    background: linear-gradient(180deg, #fff4c9, #fae5a2);
+    box-shadow:
+      0 15px 22px -13px rgba(90, 74, 40, .95),
+      0 3px 6px -3px rgba(90, 74, 40, .25);
     transform: rotate(-2.2deg);
   }
   .stat-card:nth-child(2) {
     transform: rotate(1.3deg);
-    background: linear-gradient(180deg, #fffdf1, #f9f2d3);
+    background: linear-gradient(180deg, #fff8d6, #f8e9ae);
   }
   .stat-card:nth-child(3) {
     transform: rotate(-1.3deg);
-    background: linear-gradient(180deg, #fefbe9, #f7efce);
+    background: linear-gradient(180deg, #fff6cd, #f7e4a4);
   }
-  /* 便签上的一小条胶带 */
+  /* 便签上的一小条撕下来的纸胶带 */
   .stat-card::before {
     content: "";
-    position: absolute; top: -7px; left: 50%;
-    width: 46px; height: 14px;
-    transform: translateX(-50%) rotate(-2.5deg);
-    background: repeating-linear-gradient(45deg, rgba(238, 219, 148, .85) 0 5px, rgba(246, 232, 176, .85) 5px 10px);
-    box-shadow: 0 1px 2px rgba(90, 74, 40, .18);
+    position: absolute; top: -8px; left: 50%;
+    width: 54px; height: 16px;
+    transform: translateX(-50%) rotate(-3deg);
+    background: linear-gradient(90deg, rgba(244, 229, 175, .78), rgba(250, 240, 200, .62));
+    clip-path: polygon(0 22%, 6% 3%, 18% 14%, 31% 0, 45% 11%, 60% 2%, 74% 13%, 88% 4%,
+                       100% 18%, 96% 82%, 84% 97%, 70% 86%, 55% 100%, 40% 88%, 26% 99%,
+                       12% 88%, 2% 96%);
   }
   .stat-num {
     display: block; font-size: 30px; line-height: 1.15; color: var(--red);
@@ -748,30 +752,43 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 
   .actions-row.center { justify-content: center; }
 
-  /* 盖章按钮 */
+  /* 盖章按钮（随机角度 + 斑驳做旧） */
   .seal-btn {
+    position: relative;
     width: 60px; height: 60px; border-radius: 50%;
     border: 2px dashed rgba(255, 240, 220, .55);
     background: radial-gradient(circle at 32% 28%, #b75440 0%, #a04534 55%, #8b3a2b 100%);
     color: #fff2dd; font: inherit; font-size: 23px; letter-spacing: 0;
     display: inline-flex; align-items: center; justify-content: center;
     cursor: pointer;
-    transform: rotate(-9deg);
+    transform: rotate(var(--seal-rot, -9deg));
     box-shadow:
       0 8px 14px -9px rgba(110, 42, 30, .95),
       inset 0 0 0 3px rgba(255, 245, 230, .12),
       inset 0 0 12px rgba(70, 25, 18, .35);
     transition: transform .16s, filter .16s, box-shadow .2s;
   }
+  /* 印泥斑驳：几处细小白点，模拟盖不匀 */
+  .seal-btn::after {
+    content: "";
+    position: absolute; inset: 0; border-radius: 50%;
+    background-image:
+      radial-gradient(circle at 30% 34%, rgba(255, 250, 240, .55) 0 1px, transparent 1.6px),
+      radial-gradient(circle at 68% 62%, rgba(255, 250, 240, .45) 0 1.2px, transparent 1.9px),
+      radial-gradient(circle at 56% 24%, rgba(255, 250, 240, .35) 0 1px, transparent 1.7px),
+      radial-gradient(circle at 24% 70%, rgba(255, 250, 240, .4) 0 1.1px, transparent 1.8px),
+      radial-gradient(circle at 78% 32%, rgba(255, 250, 240, .3) 0 .9px, transparent 1.5px);
+    opacity: .9; pointer-events: none;
+  }
   .seal-btn:hover {
     filter: brightness(1.08);
-    transform: rotate(-6deg) scale(1.04);
+    transform: rotate(calc(var(--seal-rot, -9deg) + 3deg)) scale(1.04);
     box-shadow:
       0 10px 16px -9px rgba(110, 42, 30, .95),
       inset 0 0 0 3px rgba(255, 245, 230, .18),
       inset 0 0 12px rgba(70, 25, 18, .35);
   }
-  .seal-btn:active { transform: rotate(-9deg) scale(.93); }
+  .seal-btn:active { transform: rotate(var(--seal-rot, -9deg)) scale(.93); }
   .heat-box {
     border: 1px solid rgba(206, 192, 162, .45);
     border-radius: 8px; padding: 10px 12px 8px; background: rgba(255, 253, 244, .55);
@@ -785,7 +802,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     grid-template-rows: repeat(7, 14px);
     grid-auto-flow: column;
     grid-auto-columns: 14px;
-    gap: 4px;
+    gap: 6px;
     justify-content: start;
     overflow-x: auto;
     padding: 2px 0 8px;
@@ -1522,7 +1539,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <div class="heat-box">
       <div class="heat-title"><span>最近 12 周的足迹</span></div>
       <div class="heat" id="heat"></div>
-      <div class="heat-legend"><span>少</span><i></i><i data-l="2"></i><i data-l="4"></i><span>多</span></div>
+      <div class="heat-legend"><span>少</span><i></i><i data-l="1"></i><i data-l="2"></i><i data-l="3"></i><i data-l="4"></i><span>多</span></div>
     </div>
 
     <div class="actions-row center" style="margin-top:18px">
@@ -2791,6 +2808,9 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         hint += " · 已连续 " + streak + " 天";
       }
       $("statsHint").textContent = hint + "（累计 " + stats.done + " / " + stats.total + " 项）";
+      // 每次打开给印章一个随手盖下的角度
+      var seal = $("statsClose");
+      if (seal) seal.style.setProperty("--seal-rot", (-14 + Math.random() * 9).toFixed(1) + "deg");
       $("statsModal").classList.add("show");
     }).catch(function (err) { setStatus(err.message, "err"); });
   }
