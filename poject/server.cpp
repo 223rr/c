@@ -408,6 +408,76 @@ const char kRecoverHtml[] = R"HTML(<!DOCTYPE html>
 </html>
 )HTML";
 
+// ---------------- 手账搭子 ----------------
+std::string buddyListFile(const std::string& dataPath) { return dirOf(dataPath) + TJ_SEP + "buddies.txt"; }
+std::string stampFile(const std::string& dataPath) { return dirOf(dataPath) + TJ_SEP + "stamps.txt"; }
+
+std::vector<std::string> loadBuddyNames(const std::string& dataPath) {
+    std::vector<std::string> names;
+    std::ifstream in(buddyListFile(dataPath));
+    std::string line;
+    while (std::getline(in, line)) {
+        line = trim(line);
+        if (!line.empty()) names.push_back(line);
+    }
+    return names;
+}
+
+bool saveBuddyNames(const std::string& dataPath, const std::vector<std::string>& names) {
+    ScopedFileLock lock(buddyListFile(dataPath));
+    std::ofstream out(buddyListFile(dataPath));
+    if (!out) return false;
+    for (const std::string& name : names) out << name << "\n";
+    return static_cast<bool>(out);
+}
+
+// 只泄露“今天完成几项、连续几天”，不暴露任何任务内容
+struct BuddyState {
+    std::string name;
+    int today = 0;
+    int streak = 0;
+};
+
+BuddyState buddyStateOf(const std::string& baseDir, const std::string& name) {
+    BuddyState state;
+    state.name = name;
+    TaskManager tm;
+    const std::string path = userDataDir(baseDir, sanitizeUser(name)) + TJ_SEP + "tasks.txt";
+    if (!tm.load(path)) return state;
+
+    const std::string todayStr = localDateString();
+    std::set<std::string> days;
+    for (const Task& task : tm.sorted(SortMode::Id)) {
+        if (task.doneAt.empty()) continue;
+        if (task.doneAt == todayStr) ++state.today;
+        days.insert(task.doneAt);
+    }
+    for (int offset = 0; offset < 400; ++offset) {
+        if (days.find(localDateString(-offset)) == days.end()) break;
+        ++state.streak;
+    }
+    return state;
+}
+
+// stamps.txt 每行：from\tyyyy-mm-dd\tkind
+std::vector<std::string> loadStampLines(const std::string& targetDataPath) {
+    std::vector<std::string> lines;
+    std::ifstream in(stampFile(targetDataPath));
+    std::string line;
+    while (std::getline(in, line)) {
+        if (!line.empty()) lines.push_back(line);
+    }
+    return lines;
+}
+
+bool writeStampLines(const std::string& targetDataPath, const std::vector<std::string>& lines) {
+    ScopedFileLock lock(stampFile(targetDataPath));
+    std::ofstream out(stampFile(targetDataPath));
+    if (!out) return false;
+    for (const std::string& line : lines) out << line << "\n";
+    return static_cast<bool>(out);
+}
+
 } // namespace
 
 
@@ -642,7 +712,7 @@ int main(int argc, char* argv[]) {
                 "/api/subtoggle", "/api/subremove", "/api/notes", "/api/detach", "/api/spent",
                 "/api/sticker",   "/api/tagadd", "/api/tagremove", "/api/review", "/api/restore",
                 "/api/undo",      "/api/clear-done", "/api/decor/update", "/api/decor/remove",
-                "/api/logout",    "/api/account/delete"};
+                "/api/logout",    "/api/account/delete", "/api/buddy/add", "/api/buddy/remove", "/api/buddy/stamp"};
             for (const char* writePath : kWritePaths) {
                 if (path == writePath) {
                     respond(client, 405, "Method Not Allowed", "application/json",
@@ -1188,6 +1258,97 @@ int main(int argc, char* argv[]) {
             } else {
                 respond(client, 200, "OK", "text/plain; charset=utf-8", history,
                         "Content-Disposition: attachment; filename=\"backups.txt\"\r\n");
+            }
+        } else if (path == "/api/buddies") {
+            std::ostringstream out;
+            out << "{\"presence\":";
+            std::vector<std::string> names;
+            if (!currentUser.empty()) names = loadBuddyNames(dataPath);
+
+            const std::string todayStr = localDateString();
+            std::vector<std::string> mine = loadStampLines(dataPath);
+            int presence = 0;
+            std::ostringstream items;
+            bool firstItem = true;
+            for (const std::string& name : names) {
+                if (users.find(name) == users.end()) continue; // 对方账号已注销
+                const BuddyState state = buddyStateOf(baseDir, name);
+                if (state.today > 0) ++presence;
+                if (!firstItem) items << ",";
+                firstItem = false;
+                items << "{\"name\":\"" << jsonEscape(name) << "\""
+                      << ",\"today\":" << state.today
+                      << ",\"streak\":" << state.streak;
+                // 我有没有给 TA 盖过章、TA 今天收到几枚
+                std::string myStamp;
+                const std::vector<std::string> targetStamps =
+                    loadStampLines(userDataDir(baseDir, sanitizeUser(name)) + TJ_SEP + "tasks.txt");
+                int todayStamps = 0;
+                for (const std::string& line : targetStamps) {
+                    std::istringstream parts(line);
+                    std::string from, day, kind;
+                    if (!std::getline(parts, from, '\t')) continue;
+                    if (!std::getline(parts, day, '\t')) continue;
+                    if (!std::getline(parts, kind)) continue;
+                    if (day == todayStr) ++todayStamps;
+                    if (from == currentUser && day == todayStr) myStamp = kind;
+                }
+                items << ",\"stamps\":" << todayStamps
+                      << ",\"mine\":\"" << jsonEscape(myStamp) << "\"}";
+            }
+            (void)mine;
+            out << presence << ",\"items\":[" << items.str() << "]}";
+            respond(client, 200, "OK", "application/json", out.str());
+        } else if (path == "/api/buddy/add") {
+            const std::string name = trim(queryValue(query, "name"));
+            if (!multiUser || currentUser.empty()) {
+                respond(client, 401, "Unauthorized", "application/json", errorJson("login required"));
+            } else if (name == currentUser) {
+                respond(client, 400, "Bad Request", "application/json", errorJson("不能加自己"));
+            } else if (users.find(name) == users.end()) {
+                respond(client, 400, "Bad Request", "application/json", errorJson("没有这个账号"));
+            } else {
+                std::vector<std::string> names = loadBuddyNames(dataPath);
+                if (std::find(names.begin(), names.end(), name) == names.end()) {
+                    names.push_back(name);
+                    saveBuddyNames(dataPath, names);
+                }
+                respond(client, 200, "OK", "application/json", "{\"ok\":true}");
+            }
+        } else if (path == "/api/buddy/remove") {
+            const std::string name = trim(queryValue(query, "name"));
+            std::vector<std::string> names = loadBuddyNames(dataPath);
+            names.erase(std::remove(names.begin(), names.end(), name), names.end());
+            saveBuddyNames(dataPath, names);
+            respond(client, 200, "OK", "application/json", "{\"ok\":true}");
+        } else if (path == "/api/buddy/stamp") {
+            const std::string name = trim(queryValue(query, "name"));
+            const std::string kind = trim(queryValue(query, "kind"));
+            const bool kindOk = (kind == "great" || kind == "fire" || kind == "hug");
+            if (!multiUser || currentUser.empty()) {
+                respond(client, 401, "Unauthorized", "application/json", errorJson("login required"));
+            } else if (!kindOk) {
+                respond(client, 400, "Bad Request", "application/json", errorJson("无效的印章"));
+            } else if (users.find(name) == users.end() || name == currentUser) {
+                respond(client, 400, "Bad Request", "application/json", errorJson("搭子不存在"));
+            } else {
+                const std::string targetDir = userDataDir(baseDir, sanitizeUser(name));
+                ensureDir(targetDir);
+                const std::string todayStr = localDateString();
+                std::vector<std::string> lines = loadStampLines(targetDir + TJ_SEP + "tasks.txt");
+                std::vector<std::string> kept;
+                for (const std::string& line : lines) {
+                    std::istringstream parts(line);
+                    std::string from, day, stampKind;
+                    if (!std::getline(parts, from, '\t')) continue;
+                    if (!std::getline(parts, day, '\t')) continue;
+                    if (!std::getline(parts, stampKind)) continue;
+                    if (from == currentUser && day == todayStr) continue; // 今天盖过就替换
+                    kept.push_back(line);
+                }
+                kept.push_back(currentUser + "\t" + todayStr + "\t" + kind);
+                writeStampLines(targetDir + TJ_SEP + "tasks.txt", kept);
+                respond(client, 200, "OK", "application/json", "{\"ok\":true}");
             }
         } else if (path == "/api/account/delete") {
             std::lock_guard<std::mutex> authGuard(sessionsMutex);

@@ -481,6 +481,46 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     padding: 20px 22px 16px;
   }
   .drawer.show { transform: none; }
+  /* 手账搭子 */
+  .buddy-presence {
+    font-size: 13px; color: #8d8369; padding: 8px 10px; margin-bottom: 12px;
+    background: rgba(255, 246, 214, .55); border-radius: 6px;
+  }
+  .buddy-add { display: flex; gap: 8px; margin-bottom: 14px; }
+  .buddy-add input {
+    flex: 1 1 auto; min-width: 0; font: inherit; font-size: 14px; color: var(--ink);
+    background: transparent; border: 0; border-bottom: 1px solid rgba(205, 193, 165, .7);
+    padding: 4px 2px; outline: none;
+  }
+  .buddy-add input:focus { border-bottom: 1.5px solid var(--red); }
+  .buddy-add button {
+    font: inherit; font-size: 13px; letter-spacing: .08em;
+    color: #fff6e6; background: var(--red); border: 0; border-radius: 5px;
+    padding: 6px 14px; cursor: pointer;
+  }
+  .buddy-list { list-style: none; margin: 0; padding: 0; }
+  .buddy-item {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 12px 2px; border-bottom: 1px dashed var(--rule);
+  }
+  .buddy-name { font-size: 15.5px; font-weight: 600; }
+  .buddy-meta { font-size: 12.5px; color: #8d8369; }
+  .buddy-stamps { margin-left: auto; display: flex; gap: 4px; }
+  .stamp-chip {
+    font: inherit; font-size: 13px; line-height: 1; padding: 4px 8px 5px;
+    border: 1px solid rgba(206, 192, 162, .85); border-radius: 999px;
+    background: transparent; color: var(--ink-soft); cursor: pointer; opacity: .75;
+    transition: opacity .15s, border-color .15s, background .15s;
+  }
+  .stamp-chip:hover { opacity: 1; border-color: var(--red); }
+  .stamp-chip.on { opacity: 1; background: rgba(255, 246, 214, .9); border-color: var(--red); }
+  .buddy-remove {
+    font: inherit; font-size: 12px; color: #b3a88e; background: transparent;
+    border: 0; cursor: pointer; padding: 0 2px;
+  }
+  .buddy-remove:hover { color: var(--red); }
+  .buddy-hint { font-size: 12px; color: #a89c80; margin-top: 14px; line-height: 1.6; }
+
   .drawer-head { display: flex; align-items: flex-start; gap: 10px; padding-bottom: 10px; border-bottom: 1px dashed #ded0b0; }
   .drawer-head h2 { margin: 0; font-size: 19px; line-height: 1.4; flex: 1; word-break: break-word; }
   .drawer-head .close {
@@ -1372,6 +1412,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   <div class="corner-tools">
     <button type="button" id="openTags" class="icon-btn" title="标签" aria-label="标签">#</button>
     <button type="button" id="openStats" class="icon-btn" title="进度足迹" aria-label="进度足迹">迹</button>
+    <button type="button" id="openBuddies" class="icon-btn" title="手账搭子" aria-label="手账搭子">搭</button>
     <button type="button" id="moreBtn" class="icon-btn" title="更多" aria-label="更多">…</button>
     <div class="more-menu" id="moreMenu" hidden>
       <button type="button" id="openTrash">回收站</button>
@@ -1567,6 +1608,22 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   </div>
 </aside>
 
+<div class="drawer-backdrop" id="buddyBack"></div>
+<aside class="drawer" id="buddyDrawer" aria-hidden="true" aria-label="手账搭子">
+  <div class="drawer-head">
+    <h2>手账搭子</h2>
+    <button class="close" id="buddyClose" type="button" aria-label="关闭">×</button>
+  </div>
+  <div class="drawer-body">
+    <div class="buddy-presence" id="buddyPresence">还没有搭子，加一个一起写手账</div>
+    <form class="buddy-add" id="buddyForm">
+      <input type="text" id="buddyName" placeholder="输入对方的账号" maxlength="20" autocomplete="off">
+      <button type="submit">加搭子</button>
+    </form>
+    <ul class="buddy-list" id="buddyList"></ul>
+    <p class="buddy-hint">只看得到对方今天完成几项、连续几天，看不到具体任务内容。</p>
+  </div>
+</aside>
 <div class="pomo" id="pomo" aria-hidden="true">
   <div class="pomo-card">
     <div class="pomo-label">FOCUS</div>
@@ -2752,6 +2809,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         btn.addEventListener("click", function () {
           state.tag = tag;
           closeTags();
+    closeBuddies();
           refresh().catch(function (err) { setStatus(err.message, "err"); });
         });
         li.appendChild(btn);
@@ -2768,6 +2826,82 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   $("openTags").addEventListener("click", openTags);
   $("tagClose").addEventListener("click", closeTags);
   $("tagBack").addEventListener("click", closeTags);
+  /* ---------- 手账搭子 ---------- */
+  var STAMP_TEXT = { great: "👍 太棒了", fire: "🔥 卷王", hug: "🫶 加油" };
+
+  function openBuddies() {
+    $("buddyBack").classList.add("show");
+    $("buddyDrawer").classList.add("show");
+    $("buddyDrawer").setAttribute("aria-hidden", "false");
+    loadBuddies();
+  }
+  function closeBuddies() {
+    $("buddyBack").classList.remove("show");
+    $("buddyDrawer").classList.remove("show");
+    $("buddyDrawer").setAttribute("aria-hidden", "true");
+  }
+  $("openBuddies").addEventListener("click", openBuddies);
+  $("buddyClose").addEventListener("click", closeBuddies);
+  $("buddyBack").addEventListener("click", closeBuddies);
+
+  function loadBuddies() {
+    return api("/api/buddies").then(function (data) {
+      var presence = $("buddyPresence");
+      presence.textContent = data.presence > 0
+        ? "今天有 " + data.presence + " 位搭子在写手账"
+        : "今天还没有搭子动笔，你先来一笔？";
+      var list = $("buddyList");
+      list.innerHTML = "";
+      if (!data.items.length) {
+        var empty = document.createElement("li");
+        empty.className = "buddy-meta";
+        empty.textContent = "还没有搭子，把账号发给朋友互相加一下";
+        list.appendChild(empty);
+        return;
+      }
+      data.items.forEach(function (item) {
+        var li = document.createElement("li");
+        li.className = "buddy-item";
+        li.appendChild(el("div", "buddy-name", item.name));
+        li.appendChild(el("div", "buddy-meta",
+          "今天完成 " + item.today + " 项 · 连续 " + item.streak + " 天" +
+          (item.stamps ? " · 收到 " + item.stamps + " 枚印章" : "")));
+        var stamps = el("div", "buddy-stamps");
+        ["great", "fire", "hug"].forEach(function (kind) {
+          var button = el("button", "stamp-chip" + (item.mine === kind ? " on" : ""), STAMP_TEXT[kind]);
+          button.type = "button";
+          button.title = "给 TA 盖个章";
+          button.addEventListener("click", function () {
+            api("/api/buddy/stamp?name=" + encodeURIComponent(item.name) + "&kind=" + kind)
+              .then(loadBuddies)
+              .catch(function (err) { setStatus(err.message, "err"); });
+          });
+          stamps.appendChild(button);
+        });
+        var remove = el("button", "buddy-remove", "移除");
+        remove.type = "button";
+        remove.addEventListener("click", function () {
+          api("/api/buddy/remove?name=" + encodeURIComponent(item.name))
+            .then(loadBuddies)
+            .catch(function (err) { setStatus(err.message, "err"); });
+        });
+        li.appendChild(stamps);
+        li.appendChild(remove);
+        list.appendChild(li);
+      });
+    }).catch(function (err) { setStatus(err.message, "err"); });
+  }
+
+  $("buddyForm").addEventListener("submit", function (event) {
+    event.preventDefault();
+    var name = $("buddyName").value.trim();
+    if (!name) return;
+    api("/api/buddy/add?name=" + encodeURIComponent(name)).then(function () {
+      $("buddyName").value = "";
+      return loadBuddies();
+    }).catch(function (err) { setStatus(err.message, "err"); });
+  });
+
 
   /* ---------- 底部工具栏与更多菜单 ---------- */
   $("toggleDone").addEventListener("click", toggleDone);
@@ -3138,6 +3272,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     closeDrawer();
     closeTrash();
     closeTags();
+    closeBuddies();
     closePomo();
     closeLightbox();
     closeImport();
