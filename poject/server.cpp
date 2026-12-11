@@ -93,10 +93,50 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     border-radius: 3px;
     box-shadow:
       0 1px 0 #fff inset,
+      inset 0 0 26px -18px rgba(120, 100, 60, .45),
+      inset 26px 0 30px -30px rgba(120, 100, 60, .55),
+      inset -22px 0 28px -28px rgba(120, 100, 60, .4),
       0 18px 34px -22px rgba(90, 74, 40, .5),
       0 2px 6px rgba(90, 74, 40, .1);
     padding: 26px 30px 24px 46px;
   }
+  /* 左侧装订/撕页痕迹，很淡的一条 */
+  .sheet::after {
+    content: "";
+    position: absolute; left: 31px; top: 0; bottom: 0; width: 4px;
+    background: linear-gradient(90deg, rgba(140, 120, 80, .09), rgba(140, 120, 80, 0));
+    box-shadow: -1px 0 0 rgba(255, 255, 255, .55) inset;
+    pointer-events: none;
+  }
+
+  /* ---------- 纸面风格 ---------- */
+  body.theme-lined .sheet {
+    background-image: repeating-linear-gradient(to bottom,
+      transparent 0 30px, rgba(140, 120, 80, .16) 30px 31px);
+  }
+  body.theme-grid .sheet {
+    background-image:
+      repeating-linear-gradient(to bottom, transparent 0 23px, rgba(140, 120, 80, .13) 23px 24px),
+      repeating-linear-gradient(to right, transparent 0 23px, rgba(140, 120, 80, .13) 23px 24px);
+  }
+  body.theme-kraft {
+    --desk: #d7c6a4;
+    --paper: #e9d9b9;
+    --ink: #3f3220;
+    --ink-soft: #6b5738;
+    --rule: #d9c6a2;
+    --tape: rgba(226, 205, 150, .6);
+  }
+  body.theme-kraft .sheet { border-color: #cbb894; }
+  body.theme-kraft .sheet::after { background: linear-gradient(90deg, rgba(110, 88, 52, .12), transparent); }
+  body.theme-white {
+    --desk: #eceadf;
+    --paper: #ffffff;
+    --ink: #232323;
+    --ink-soft: #6a6a6a;
+    --rule: #ededed;
+  }
+  body.theme-white .sheet { border-color: #e6e6e6; }
   .sheet::before {
     content: "";
     position: absolute; left: 16px; top: 26px; bottom: 26px;
@@ -614,6 +654,26 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   @keyframes fabPulse {
     0%, 100% { transform: rotate(-3deg) scale(1); }
     50% { transform: rotate(-3deg) scale(1.06); }
+  }
+
+  .paper-menu {
+    position: fixed; right: 26px; bottom: 66px; z-index: 21;
+    display: flex; flex-direction: column; gap: 2px; min-width: 132px;
+    background: var(--paper); border: 1px solid #e3d8bd; border-radius: 8px;
+    box-shadow: 0 16px 30px -18px rgba(60, 48, 30, .75);
+    padding: 6px; transform: rotate(-1deg);
+  }
+  .paper-menu[hidden] { display: none; }
+  .paper-menu button {
+    font: inherit; font-size: 13px; text-align: left; color: var(--ink-soft);
+    background: transparent; border: 0; border-radius: 5px; padding: 6px 10px; cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  .paper-menu button:hover { background: rgba(255, 246, 214, .8); color: var(--red); }
+  .paper-menu button[aria-pressed="true"] { color: var(--red); background: rgba(255, 246, 214, .9); }
+  .paper-menu button.sep {
+    border-top: 1px dashed rgba(190, 175, 140, .5);
+    margin-top: 4px; padding-top: 8px; border-radius: 0 0 5px 5px;
   }
   .drawer-foot {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -1188,7 +1248,15 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   </section>
 </div>
 
-<button class="decor-fab" id="decorFab" type="button" title="贴一张图片装饰纸面">🖼 贴张纸</button>
+<button class="decor-fab" id="decorFab" type="button" title="换纸面或贴一张图片">🖼 贴张纸</button>
+<div class="paper-menu" id="paperMenu" hidden>
+  <button type="button" data-paper="plain">默认</button>
+  <button type="button" data-paper="lined">横线本</button>
+  <button type="button" data-paper="grid">方格本</button>
+  <button type="button" data-paper="kraft">牛皮纸</button>
+  <button type="button" data-paper="white">纯白手绘</button>
+  <button type="button" id="decorPick" class="sep">贴一张图片…</button>
+</div>
 
 <div class="lightbox" id="lightbox" aria-hidden="true"><img id="lightboxImg" alt="照片"></div>
 
@@ -2814,9 +2882,35 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     }).catch(function (err) { setStatus(err.message, "err"); });
   }
 
-  $("decorFab").addEventListener("click", function () {
-    $("decorFab").classList.remove("pulse");
+  /* ---------- 纸面风格 ---------- */
+  var PAPER_NAME = { plain: "默认", lined: "横线本", grid: "方格本", kraft: "牛皮纸", white: "纯白手绘" };
+  function applyPaper(kind) {
+    var key = PAPER_NAME[kind] ? kind : "plain";
+    document.body.className = key === "plain" ? "" : "theme-" + key;
+    localStorage.setItem("tj_paper", key);
+    Array.prototype.forEach.call(document.querySelectorAll("#paperMenu button[data-paper]"), function (btn) {
+      btn.setAttribute("aria-pressed", String((btn.dataset.paper || "plain") === key));
+    });
+  }
+  applyPaper(localStorage.getItem("tj_paper") || "plain");
+
+  $("decorFab").addEventListener("click", function (event) {
+    this.classList.remove("pulse");
+    event.stopPropagation();
+    $("paperMenu").hidden = !$("paperMenu").hidden;
+  });
+  $("paperMenu").addEventListener("click", function (event) {
+    var btn = event.target.closest("button[data-paper]");
+    if (btn) applyPaper(btn.dataset.paper);
+  });
+  $("decorPick").addEventListener("click", function () {
+    $("paperMenu").hidden = true;
     $("decorInput").click();
+  });
+  document.addEventListener("click", function (event) {
+    if (!event.target.closest(".paper-menu") && !event.target.closest("#decorFab")) {
+      $("paperMenu").hidden = true;
+    }
   });
 
   $("decorInput").addEventListener("change", function () {
