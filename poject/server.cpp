@@ -287,6 +287,20 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     box-shadow: 0 0 0 1px rgba(158, 66, 50, .22) inset;
   }
   .chip-ico { font-size: 12px; line-height: 1; opacity: .8; }
+  /* 悬停时提示可添加；已设置的显示可编辑的铅笔 */
+  .chip::after {
+    content: "+"; margin-left: 1px; font-size: 11px; line-height: 1;
+    color: var(--red); opacity: 0; transition: opacity .15s;
+  }
+  .chip:hover::after { opacity: .75; }
+  .chip.on::after { content: "✎"; }
+  /* 自然语言识别到时，胶囊亮一下 */
+  .chip.flash { animation: chipFlash .55s ease; }
+  @keyframes chipFlash {
+    0% { transform: scale(1); }
+    35% { transform: scale(1.12) rotate(-2deg); background: rgba(255, 228, 176, .95); color: var(--red); }
+    100% { transform: scale(1); }
+  }
   .pop {
     position: absolute; left: 0; top: 100%; z-index: 15;
     margin-top: 8px; min-width: 220px;
@@ -377,7 +391,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     color: var(--red); border-bottom-color: var(--red); font-weight: 700;
   }
   .listfoot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 8px; }
-  .count { font-size: 12.5px; color: #a2977c; letter-spacing: .06em; }
+  .count { font-size: 11.5px; color: #b3a88e; letter-spacing: .08em; opacity: .9; }
 
   /* 右上角收纳按钮：手绘风，无圆圈底 */
   .corner-tools {
@@ -814,6 +828,11 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     z-index: -1; border-radius: 3px;
   }
   li.fresh { animation: drop .45s cubic-bezier(.2,.9,.3,1.2); }
+  /* 勾选完成后：划线扫过，再缓缓沉下去（隐藏已完成时） */
+  li.completing { animation: sink .62s cubic-bezier(.3,.7,.4,1) .42s both; }
+  @keyframes sink {
+    to { opacity: 0; transform: translateY(14px); }
+  }
   @keyframes drop {
     0% { opacity: 0; transform: translateY(-12px) rotate(-.6deg); }
     70% { opacity: 1; transform: translateY(2px); }
@@ -1152,7 +1171,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 
     <ul id="tasks"></ul>
     <div class="filterline" id="filterLine" hidden>
-      正在看 <button type="button" class="tagchip" id="tagFilter"></button>
+      当前任务：<button type="button" class="tagchip" id="tagFilter"></button>
     </div>
     <div class="listfoot">
       <div class="foot-actions">
@@ -1598,6 +1617,16 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   function applyParsed(parsed) {
     if (parsed.due) { $("due").value = parsed.due; syncDateStyle($("due")); }
     if (parsed.priority) setPriority(parsed.priority);
+    if (parsed.due) flashChip("chipDue");
+    if (parsed.priority) flashChip("chipPriority");
+  }
+
+  function flashChip(id) {
+    var chip = $(id);
+    if (!chip) return;
+    chip.classList.remove("flash");
+    void chip.offsetWidth;
+    chip.classList.add("flash");
   }
 
   /* ---------- 参数胶囊 ---------- */
@@ -1712,8 +1741,9 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         mutate("/api/done?id=" + task.id);
         return;
       }
-      li.classList.add("done"); // 先划掉，再写入
-      setTimeout(function () { mutate("/api/done?id=" + task.id); }, 420);
+      li.classList.add("done"); // 先划线扫过，再写入
+      if (state.hideDone) li.classList.add("completing");
+      setTimeout(function () { mutate("/api/done?id=" + task.id); }, 460);
     });
     li.appendChild(check);
 
