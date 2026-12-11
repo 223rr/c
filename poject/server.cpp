@@ -177,8 +177,8 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 
   /* ---------- 录入 ---------- */
   .composer { margin-bottom: 8px; }
-  .quickrow { display: flex; gap: 12px; align-items: flex-end; }
-  .quickrow .field { flex: 1 1 auto; min-width: 0; }
+  .quickrow { display: flex; gap: 10px; align-items: flex-end; justify-content: flex-start; }
+  .quickrow .field { flex: 0 1 460px; min-width: 0; max-width: 100%; }
   .field-label {
     display: block;
     font-size: 11.5px; letter-spacing: .18em; text-transform: uppercase;
@@ -217,19 +217,27 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .stamp-btn {
     font: inherit; font-size: 15px; letter-spacing: .14em;
     color: #fff6e6;
-    background: linear-gradient(180deg, #ac4a39, #8f3d2d);
+    background: radial-gradient(120% 130% at 28% 22%, #b4533f 0%, #9d4332 55%, #8a3a2b 100%);
     border: 0;
-    border-radius: 6px;
+    border-radius: 7px;
     padding: 10px 24px 11px;
     cursor: pointer;
     box-shadow:
-      0 10px 18px -13px rgba(110, 42, 30, .95),
-      0 1px 0 rgba(255, 255, 255, .18) inset;
+      0 2px 3px -1px rgba(110, 42, 30, .35),
+      0 12px 20px -14px rgba(110, 42, 30, .95),
+      0 1px 0 rgba(255, 255, 255, .22) inset,
+      0 -1px 0 rgba(70, 25, 18, .25) inset;
     transform: rotate(-1.2deg);
     transition: transform .15s, filter .15s, box-shadow .2s;
     flex: 0 0 auto;
   }
-  .stamp-btn:hover { filter: brightness(1.07); }
+  .stamp-btn:hover {
+    filter: brightness(1.07);
+    box-shadow:
+      0 3px 5px -1px rgba(110, 42, 30, .4),
+      0 14px 22px -14px rgba(110, 42, 30, .95),
+      0 1px 0 rgba(255, 255, 255, .26) inset;
+  }
   .stamp-btn:active { transform: rotate(-1.2deg) translateY(1px) scale(.985); }
   .stamp-btn.busy { animation: stamp .34s ease; }
   @keyframes stamp {
@@ -261,21 +269,24 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 
   /* 参数胶囊：点开才显示对应面板 */
   .composer { position: relative; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
   .chip {
     display: inline-flex; align-items: center; gap: 5px;
     font: inherit; font-size: 12.5px; color: var(--ink-soft);
-    background: rgba(255, 253, 244, .7);
-    border: 1px solid rgba(207, 193, 161, .85);
-    border-radius: 999px; padding: 3px 12px 4px; cursor: pointer;
-    transition: color .15s, border-color .15s, background .15s;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 999px; padding: 4px 11px 5px; cursor: pointer;
+    transition: color .15s, background .15s;
   }
-  .chip:hover { color: var(--red); border-color: var(--red); }
+  .chip:hover { color: var(--red); background: rgba(255, 246, 214, .55); }
   .chip[aria-expanded="true"], .chip.on {
-    color: var(--red); border-color: var(--red);
+    color: var(--red);
     background: rgba(255, 246, 214, .9);
   }
-  .chip-ico { font-size: 12px; line-height: 1; opacity: .85; }
+  .chip[aria-expanded="true"] {
+    box-shadow: 0 0 0 1px rgba(158, 66, 50, .22) inset;
+  }
+  .chip-ico { font-size: 12px; line-height: 1; opacity: .8; }
   .pop {
     position: absolute; left: 0; top: 100%; z-index: 15;
     margin-top: 8px; min-width: 220px;
@@ -665,7 +676,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .stickers button[aria-pressed="true"] { border-color: var(--red); background: rgba(255, 246, 214, .9); filter: none; }
   .drawer-tools { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
   .drawer-tools .muted { font-size: 12.5px; color: var(--ink-soft); }
-  .sticker-mark { margin-right: 6px; }
+  .sticker-mark { margin-right: 3px; }
 
   .pomo {
     position: fixed; inset: 0; z-index: 50;
@@ -776,7 +787,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   /* ---------- 列表 ---------- */
   ul { list-style: none; margin: 0; padding: 0; }
   li {
-    display: flex; align-items: stretch; gap: 10px;
+    display: flex; align-items: stretch; gap: 7px;
     padding: 12px 2px 12px 0;
     border-bottom: 1px solid var(--rule);
     position: relative;
@@ -821,7 +832,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   li.done:hover, li.done:focus-within { opacity: 1; }
 
   .body { flex: 1 1 auto; min-width: 0; }
-  .row-top { display: flex; gap: 14px; align-items: baseline; }
+  .row-top { display: flex; gap: 10px; align-items: baseline; }
   .title {
     position: relative;
     font-size: 18px; font-weight: 600; letter-spacing: .01em;
@@ -843,19 +854,19 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 
   .due {
     margin-left: auto; flex: 0 0 auto;
-    font-size: 12.5px; color: #a89d84; white-space: nowrap;
+    font-size: 13.5px; color: #7f745c; white-space: nowrap;
   }
   .due.late { color: var(--red); }
 
   .meta {
-    display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap;
-    margin-top: 3px; font-size: 12.5px; color: #9a9078;
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+    margin-top: 7px; font-size: 12.5px; color: #8d8369;
   }
   /* 子任务 */
   .subbtn {
     font: inherit; font-size: 12px; color: var(--ink-soft);
     background: transparent; border: 1px solid rgba(200, 190, 165, .85);
-    border-radius: 999px; padding: 0 9px; cursor: pointer;
+    border-radius: 999px; padding: 3px 10px 4px; cursor: pointer;
     transition: color .15s, border-color .15s;
   }
   .subbtn:hover { color: var(--red); border-color: var(--red); }
