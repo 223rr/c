@@ -2678,18 +2678,66 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     return sfxClick();
   }
 
+  // 项目自带的音效素材（Windows 版嵌在 exe 里，Linux 版放 sounds/ 目录）
+  var CLICK_SOUNDS = {
+    pencil: { url: "/sounds/pencil.mp3", limit: 0.9 },
+    pen: { url: "/sounds/pen-click.mp3", limit: 0.6 },
+    punch: { url: "/sounds/hole-punch.mp3", limit: 0.7 },
+    wood: { url: "/sounds/wooden-click.mp3", limit: 0.4 },
+    underline: { url: "/sounds/underline.mp3", limit: 1.0 },
+    page: { url: "/sounds/page-flip.mp3", limit: 1.2 }
+  };
+  var clipCache = {};
+
+  function playClip(name) {
+    var spec = CLICK_SOUNDS[name];
+    if (!spec) return false;
+    try {
+      var clip = clipCache[name];
+      if (!clip) {
+        clip = new Audio(spec.url);
+        clip.preload = "auto";
+        clipCache[name] = clip;
+      }
+      clip.volume = Math.max(0, Math.min(1, volume() * 0.9));
+      clip.currentTime = 0;
+      var result = clip.play();
+      if (result && result.catch) result.catch(function () {});
+      setTimeout(function () {
+        try { clip.pause(); clip.currentTime = 0; } catch (err) {}
+      }, spec.limit * 1000);
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }
+
   // 不同区域用不同音色
   function playFor(element) {
     if (!sound.sfx || !element) return;
+    if (sound.clickUrl) {
+      try {
+        var custom = new Audio(sound.clickUrl);
+        custom.volume = volume();
+        custom.play().catch(function () {});
+      } catch (err) {}
+      return;
+    }
     try {
-      if (element.classList.contains("check")) return sfxPencil();
-      if (element.id === "addBtn") return sfxStamp();
-      if (element.classList.contains("danger") || (element.title || "").indexOf("移除") >= 0) return sfxErase();
-      if (element.closest(".sortseg") || element.closest(".seg") || element.closest(".foot-actions") ||
-          element.closest(".drawer-tools") || element.id === "openSound") {
-        return sfxTick();
+      if (element.classList.contains("check")) return void playClip("pencil");
+      if (element.id === "addBtn") return void playClip("pen");
+      if (element.classList.contains("danger") || (element.title || "").indexOf("移除") >= 0) {
+        return void playClip("punch");
       }
-      return playClick();
+      if (element.id === "saveNotes" || element.id === "saveReview" ||
+          element.closest(".note-actions") || element.id === "saveImport") {
+        return void playClip("underline");
+      }
+      if (element.id === "openImport" || element.id === "openReview" || element.id === "openStats" ||
+          element.id === "openTrash" || element.id === "openTags" || element.id === "openSound") {
+        return void playClip("page");
+      }
+      return void playClip("wood");
     } catch (err) {}
   }
 
@@ -4554,6 +4602,40 @@ int main(int argc, char* argv[]) {
                 }
                 out << "}";
                 respond(client, 200, "OK", "application/json", out.str());
+            }
+        } else if (path.rfind("/sounds/", 0) == 0) {
+            const std::string safe = sanitizeName(path.substr(8));
+            std::string data;
+#ifdef _WIN32
+            // Windows 版本把音效嵌进 exe，单文件即可带走
+            const std::map<std::string, std::wstring> embedded = {
+                {"pencil.mp3", L"SND_PENCIL"},
+                {"pen-click.mp3", L"SND_PEN"},
+                {"hole-punch.mp3", L"SND_PUNCH"},
+                {"wooden-click.mp3", L"SND_WOOD"},
+                {"underline.mp3", L"SND_UNDERLINE"},
+                {"page-flip.mp3", L"SND_PAGE"}};
+            const std::map<std::string, std::wstring>::const_iterator foundName = embedded.find(safe);
+            if (foundName != embedded.end()) {
+                HRSRC info = FindResourceW(nullptr, foundName->second.c_str(), MAKEINTRESOURCEW(10));
+                if (info != nullptr) {
+                    HGLOBAL handle = LoadResource(nullptr, info);
+                    const DWORD size = SizeofResource(nullptr, info);
+                    if (handle != nullptr && size > 0) {
+                        const char* bytes = static_cast<const char*>(LockResource(handle));
+                        data.assign(bytes, static_cast<std::size_t>(size));
+                    }
+                }
+            }
+#endif
+            if (data.empty()) {
+                readFileBytes(baseDir + TJ_SEP + "sounds" + TJ_SEP + safe, data);
+            }
+            if (data.empty()) {
+                respond(client, 404, "Not Found", "application/json", errorJson("no such sound"));
+            } else {
+                respond(client, 200, "OK", mimeOf(safe), data,
+                        "Cache-Control: max-age=86400\r\nAccept-Ranges: none\r\n");
             }
         } else if (path == "/audio") {
             const std::string kind = queryValue(query, "kind");
