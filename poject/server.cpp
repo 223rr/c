@@ -914,61 +914,89 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     transform: rotate(-3deg);
   }
 
-  /* ---------- 明天到期弹窗 ---------- */
-  .remind-modal h2 { display: flex; align-items: center; gap: 8px; }
+  /* ---------- 到期提醒弹窗 ---------- */
+  .remind-modal h2 { display: flex; align-items: center; gap: 8px; border-bottom-color: rgba(158, 66, 50, .18); }
+  .remind-modal h2.urgent { color: #b03a28; }
   .remind-icon { font-size: 18px; transform: rotate(-8deg); display: inline-block; }
   .remind-modal ul {
-    max-height: 46vh; overflow-y: auto; margin: 10px 0 4px; padding-right: 4px;
+    max-height: 246px; overflow-y: auto; margin: 10px 0 4px; padding-right: 4px;
   }
   .remind-modal ul::-webkit-scrollbar { width: 6px; }
   .remind-modal ul::-webkit-scrollbar-thumb { background: #ded2b8; border-radius: 3px; }
   .remind-item {
-    display: flex; align-items: flex-start; gap: 10px;
+    display: flex; align-items: center; gap: 12px;
     background: linear-gradient(180deg, #fff9e3, #fdf2cd);
-    padding: 11px 13px 12px; margin-bottom: 9px;
+    padding: 13px 15px 14px 16px; margin-bottom: 9px;
     box-shadow: 0 9px 15px -12px rgba(90, 74, 40, .95);
     transform: rotate(-.6deg);
     border-bottom: 0;
+    cursor: pointer;
+    transition: transform .18s, box-shadow .18s;
   }
   .remind-item:nth-child(even) {
     transform: rotate(.7deg);
     background: linear-gradient(180deg, #fffdf0, #f9f2d8);
   }
-  .remind-item.leaving { animation: remindLeave .38s ease forwards; }
+  .remind-item:hover {
+    transform: translateY(-2px) rotate(-.2deg);
+    box-shadow: 0 15px 22px -14px rgba(90, 74, 40, .95);
+  }
+  .remind-item.leaving { animation: remindLeave .42s ease forwards; }
   @keyframes remindLeave {
-    to { opacity: 0; transform: translateX(16px) rotate(1.5deg); }
+    60% { opacity: .45; transform: translateX(14px) scale(.99); }
+    100% { opacity: 0; transform: translateX(22px) scale(.98); }
   }
-  .remind-check {
-    flex: 0 0 auto; width: 21px; height: 21px; margin-top: 3px; padding: 0;
-    border: 1.5px solid #b9ab8c; border-radius: 50%; background: transparent;
-    cursor: pointer; color: transparent; font-size: 12px; line-height: 1;
-    display: grid; place-items: center; transition: all .18s;
+  /* 手绘空心圆：有 .modal button 的样式，这里必须提高优先级 */
+  .modal .remind-check {
+    flex: 0 0 auto; width: 22px; height: 22px; margin: 0; padding: 0;
+    border: 1.6px solid #b9ab8c; border-radius: 50%; background: transparent;
+    color: transparent; font-size: 12px; line-height: 1; letter-spacing: 0;
+    display: grid; place-items: center; cursor: pointer;
+    transform: rotate(-4deg);
+    transition: color .18s, border-color .18s, transform .18s;
+    box-shadow: none;
   }
-  .remind-check:hover { border-color: var(--red); }
-  .remind-check.done { color: var(--red); border-color: var(--red); transform: rotate(-8deg); }
+  .modal .remind-check:hover { border-color: var(--red); color: rgba(158, 66, 50, .25); }
+  .modal .remind-check.done {
+    color: var(--red); border-color: var(--red);
+    transform: rotate(-8deg) scale(1.06);
+  }
   .remind-body { min-width: 0; flex: 1 1 auto; }
   .remind-title {
-    font-size: 16.5px; font-weight: 600; line-height: 1.5;
-    word-break: break-word; cursor: pointer; transition: color .15s;
+    position: relative; display: inline-block;
+    font-size: 16.5px; font-weight: 600; line-height: 1.45;
+    word-break: break-word; transition: color .2s;
   }
-  .remind-title:hover { color: var(--red); }
-  .remind-when { font-size: 12.5px; color: #96896d; margin-top: 2px; }
-  .remind-when .ico { margin-right: 4px; opacity: .75; }
+  .remind-title::after {
+    content: ""; position: absolute; left: 0; top: 55%; width: 100%; height: 1.6px;
+    background: rgba(158, 66, 50, .72);
+    transform: scaleX(0); transform-origin: left;
+    transition: transform .34s cubic-bezier(.4, 0, .2, 1);
+    pointer-events: none;
+  }
+  .remind-item.completed .remind-title { color: #b3a894; }
+  .remind-item.completed .remind-title::after { transform: scaleX(1); }
+  .remind-when {
+    display: flex; align-items: center; gap: 4px;
+    font-size: 12.5px; color: #96896d; margin-top: 3px; line-height: 1.4;
+  }
+  .remind-when .ico { font-size: 12px; opacity: .8; display: inline-flex; }
+  .remind-when.overdue { color: var(--red); }
   .remind-more { font-size: 12px; color: #a2977c; text-align: center; margin-top: 2px; }
 
-  /* 纸胶带按钮 */
-  .tape-btn {
-    font: inherit; font-size: 14px; letter-spacing: .1em; color: var(--ink);
-    background: linear-gradient(180deg, #fdf3d0, #f5e4ac);
+  /* 纸胶带按钮：同样要压过 .modal button 的默认样式 */
+  .modal .tape-btn {
+    font: inherit; font-size: 14px; letter-spacing: .1em; color: #4a4136;
+    background: linear-gradient(180deg, #f9f1da, #efe0b6);
     border: 1px solid rgba(206, 192, 162, .85); border-radius: 2px;
     padding: 9px 22px 10px; cursor: pointer;
     transform: rotate(-2deg);
-    clip-path: polygon(2% 8%, 98% 0, 100% 92%, 4% 100%);
-    box-shadow: 0 7px 13px -10px rgba(90, 74, 40, .85);
-    transition: transform .15s, color .15s;
+    clip-path: polygon(2% 8%, 30% 3%, 62% 6%, 98% 0, 100% 92%, 72% 97%, 40% 94%, 4% 100%);
+    box-shadow: 0 7px 13px -10px rgba(90, 74, 40, .8);
+    transition: transform .15s, color .15s, filter .15s;
   }
-  .tape-btn:hover { color: var(--red); transform: rotate(-1deg) translateY(-1px); }
-  .tape-btn:active { transform: rotate(-2deg) scale(.97); }
+  .modal .tape-btn:hover { color: var(--red); filter: brightness(1.02); transform: rotate(-1deg) translateY(-1px); }
+  .modal .tape-btn:active { transform: rotate(-2deg) scale(.97); }
 
   /* 弹窗像纸条飘落 */
   .modal.drop-in { animation: paperDrop .52s cubic-bezier(.2, .85, .3, 1.18) both; }
@@ -1715,8 +1743,8 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 
 <div class="modal-backdrop" id="reminder" role="dialog" aria-modal="true" aria-labelledby="remindTitle">
   <div class="modal remind-modal drop-in">
-    <h2 id="remindTitle"><span class="remind-icon">⏰</span>明天到期</h2>
-    <p class="hint">下面这些任务明天就到截止日了，记得收尾。</p>
+    <h2 id="remindTitle"><span class="remind-icon" id="remindIcon">⏰</span><span id="remindTitleText">明天到期</span></h2>
+    <p class="hint" id="remindHint">下面这些任务明天就到截止日了，记得收尾。</p>
     <ul id="remindList"></ul>
     <div class="remind-more" id="remindMore" hidden></div>
     <div class="actions-row center" style="margin-top:16px">
@@ -3018,14 +3046,31 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   var reminded = false;
   function maybeRemind(tasks) {
     if (reminded) return;
+    var todayStr = today();
     var soon = tasks.filter(function (task) {
-      return !task.done && task.due && task.due === tomorrow();
+      return !task.done && task.due && task.due <= tomorrow();
     });
     if (!soon.length) return;
     reminded = true;
 
+    var hasOverdue = soon.some(function (t) { return t.due < todayStr; });
+    var hasToday = soon.some(function (t) { return t.due === todayStr; });
+
+    var icon = "⏰", text = "明天到期";
+    if (hasOverdue) { icon = "⚠️"; text = "已逾期"; }
+    else if (hasToday) { icon = "🔔"; text = "今天到期"; }
+    $("remindIcon").textContent = icon;
+    $("remindTitleText").textContent = text;
+    $("remindTitle").classList.toggle("urgent", hasOverdue || hasToday);
+
+    var hint = soon.length === 1
+      ? "下面这项任务快到截止日了，记得收尾。"
+      : "下面这些任务快到截止日了，记得收尾。";
+    $("remindHint").textContent = hint;
+
     var list = $("remindList");
     list.innerHTML = "";
+    soon.sort(function (a, b) { return a.due < b.due ? -1 : a.due > b.due ? 1 : 0; });
     soon.forEach(function (task) {
       var li = document.createElement("li");
       li.className = "remind-item";
@@ -3033,8 +3078,11 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       var check = el("button", "remind-check", "✓");
       check.type = "button";
       check.title = "标为完成";
-      check.addEventListener("click", function () {
+      check.addEventListener("click", function (event) {
+        event.stopPropagation();
+        if (check.classList.contains("done")) return;
         check.classList.add("done");
+        li.classList.add("completed");
         api("/api/done?id=" + task.id).then(function () {
           return refresh();
         }).then(function () {
@@ -3042,24 +3090,33 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
           setTimeout(function () {
             li.remove();
             updateRemindMore();
-          }, 380);
-        }).catch(function (err) { setStatus(err.message, "err"); });
+            if (!$("remindList").children.length) closeReminder();
+          }, 420);
+        }).catch(function (err) {
+          check.classList.remove("done");
+          li.classList.remove("completed");
+          setStatus(err.message, "err");
+        });
       });
 
       var body = el("div", "remind-body");
       var title = el("div", "remind-title", task.title);
-      title.title = "在列表里找到它";
-      title.addEventListener("click", function () {
-        closeReminder();
-        jumpToTask(task.id);
-      });
       var when = el("div", "remind-when");
-      when.innerHTML = "<span class='ico'>⏰</span>明天（" + task.due.slice(5) + "）";
+      var label = task.due < todayStr ? "已逾期" : task.due === todayStr ? "今天" : "明天";
+      if (task.due < todayStr) when.classList.add("overdue");
+      when.innerHTML = "<span class='ico'>" +
+        (task.due < todayStr ? "⚠️" : task.due === todayStr ? "🔔" : "⏰") +
+        "</span>" + label + "（" + task.due.slice(5) + "）";
 
       body.appendChild(title);
       body.appendChild(when);
       li.appendChild(check);
       li.appendChild(body);
+      li.addEventListener("click", function (event) {
+        if (event.target.closest(".remind-check")) return;
+        closeReminder();
+        jumpToTask(task.id);
+      });
       list.appendChild(li);
     });
 
