@@ -706,22 +706,72 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     border: 0; outline: none; padding: 0 2px; margin: 6px 0 14px;
   }
 
-  /* 打卡面板 */
+  /* 打卡面板：三张小便签 + 圆形印章按钮 */
   .stat-cards {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0 16px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+    margin: 20px 6px 18px;
   }
   .stat-card {
-    background: rgba(255, 246, 214, .45);
-    border: 1px solid rgba(206, 192, 162, .55);
-    border-radius: 8px; padding: 12px 8px 10px; text-align: center;
+    position: relative;
+    padding: 16px 10px 13px;
+    text-align: center;
+    background: linear-gradient(180deg, #fffaea, #fdf1c6);
+    box-shadow: 0 9px 15px -11px rgba(90, 74, 40, .85);
+    transform: rotate(-2.2deg);
+  }
+  .stat-card:nth-child(2) {
+    transform: rotate(1.3deg);
+    background: linear-gradient(180deg, #fffdf1, #f9f2d3);
+  }
+  .stat-card:nth-child(3) {
+    transform: rotate(-1.3deg);
+    background: linear-gradient(180deg, #fefbe9, #f7efce);
+  }
+  /* 便签上的一小条胶带 */
+  .stat-card::before {
+    content: "";
+    position: absolute; top: -7px; left: 50%;
+    width: 46px; height: 14px;
+    transform: translateX(-50%) rotate(-2.5deg);
+    background: repeating-linear-gradient(45deg, rgba(238, 219, 148, .85) 0 5px, rgba(246, 232, 176, .85) 5px 10px);
+    box-shadow: 0 1px 2px rgba(90, 74, 40, .18);
   }
   .stat-num {
-    display: block; font-size: 24px; line-height: 1.2; color: var(--red); letter-spacing: .02em;
+    display: block; font-size: 30px; line-height: 1.15; color: var(--red);
+    letter-spacing: .02em;
+    text-shadow: 0 0 1.5px rgba(158, 66, 50, .35), .6px .8px 0 rgba(158, 66, 50, .18);
   }
   .stat-label {
-    display: block; margin-top: 4px; font-size: 11.5px; letter-spacing: .12em;
-    color: #a2977c; font-family: "Segoe UI", system-ui, sans-serif;
+    display: block; margin-top: 5px; font-size: 11.5px; letter-spacing: .14em;
+    color: #a2906f; font-family: "Segoe UI", system-ui, sans-serif;
   }
+
+  .actions-row.center { justify-content: center; }
+
+  /* 盖章按钮 */
+  .seal-btn {
+    width: 60px; height: 60px; border-radius: 50%;
+    border: 2px dashed rgba(255, 240, 220, .55);
+    background: radial-gradient(circle at 32% 28%, #b75440 0%, #a04534 55%, #8b3a2b 100%);
+    color: #fff2dd; font: inherit; font-size: 23px; letter-spacing: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transform: rotate(-9deg);
+    box-shadow:
+      0 8px 14px -9px rgba(110, 42, 30, .95),
+      inset 0 0 0 3px rgba(255, 245, 230, .12),
+      inset 0 0 12px rgba(70, 25, 18, .35);
+    transition: transform .16s, filter .16s, box-shadow .2s;
+  }
+  .seal-btn:hover {
+    filter: brightness(1.08);
+    transform: rotate(-6deg) scale(1.04);
+    box-shadow:
+      0 10px 16px -9px rgba(110, 42, 30, .95),
+      inset 0 0 0 3px rgba(255, 245, 230, .18),
+      inset 0 0 12px rgba(70, 25, 18, .35);
+  }
+  .seal-btn:active { transform: rotate(-9deg) scale(.93); }
   .heat-box {
     border: 1px solid rgba(206, 192, 162, .45);
     border-radius: 8px; padding: 10px 12px 8px; background: rgba(255, 253, 244, .55);
@@ -1439,8 +1489,8 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       <div class="heat-legend"><span>少</span><i></i><i data-l="2"></i><i data-l="4"></i><span>多</span></div>
     </div>
 
-    <div class="actions-row" style="margin-top:14px">
-      <button type="button" id="statsClose">知道了</button>
+    <div class="actions-row center" style="margin-top:18px">
+      <button type="button" class="seal-btn" id="statsClose" title="知道了">阅</button>
     </div>
   </div>
 </div>
