@@ -1417,9 +1417,12 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       <button type="button" id="openTrash">回收站</button>
       <button type="button" id="openImport">导入任务</button>
       <a href="/api/export.md">导出 Markdown</a>
+      <a href="/api/export.json">导出备份 JSON</a>
+      <a href="/api/backup.txt">下载每日快照</a>
       <button type="button" id="openSound">声音</button>
       <button type="button" id="openRecovery" hidden>密保</button>
       <button type="button" id="logoutBtn" hidden>退出登录</button>
+      <button type="button" id="deleteAccount" hidden>删除账号</button>
     </div>
   </div>
   <section class="sheet">
@@ -1679,9 +1682,9 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 <div class="modal-backdrop" id="importModal" role="dialog" aria-modal="true" aria-labelledby="importTitle">
   <div class="modal">
     <h2 id="importTitle">导入任务</h2>
-    <p class="hint">每行一条，字段用制表符分隔：标题　优先级　截止日　目标完成日　标签（后四项可省略）</p>
+    <p class="hint">每行一条，字段用制表符分隔：标题　优先级　截止日　目标完成日　标签（后四项可省略）；也可以直接粘贴导出的 JSON 备份</p>
     <textarea id="importText" placeholder="写周报&#9;高&#9;2026-12-05&#9;2026-12-03&#9;工作 汇报&#10;买菜&#9;低&#9;2026-12-02&#10;- [ ] 只有标题也可以"></textarea>
-    <label class="upload">选择 .txt / .md 文件<input type="file" id="importFile" accept=".txt,.md,text/plain" hidden></label>
+    <label class="upload">选择 .txt / .md 文件<input type="file" id="importFile" accept=".txt,.md,.json,application/json,text/plain" hidden></label>
     <div class="actions-row">
       <button type="button" class="cancel" id="importCancel">取消</button>
       <button type="button" id="importDo">导入</button>
@@ -1777,12 +1780,23 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       location.href = "/login";
       throw new Error("login required");
     }
+    if (res.status === 403) {
+      // CSRF 失效（例如升级前的老会话），回登录页重新拿令牌
+      location.href = "/login";
+      throw new Error("csrf expired");
+    }
     return res;
+  }
+
+  function csrfToken() {
+    var match = document.cookie.match(/(?:^|;\s*)tj_csrf=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : "";
   }
 
   function api(path) {
     syncState("busy");
-    return fetch(path)
+    // 所有写操作走 POST，并带上 CSRF 令牌（双提交 Cookie）
+    return fetch(path, { method: "POST", headers: { "X-CSRF": csrfToken() } })
       .then(redirectIfUnauthorized)
       .then(function (res) {
         return res.json().then(function (data) {
@@ -2558,7 +2572,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     picked.forEach(function (file) {
       chain = chain.then(function () {
         return fetch("/api/attach?id=" + id + "&name=" + encodeURIComponent(file.name),
-                     { method: "POST", body: file })
+                     { method: "POST", body: file, headers: { "X-CSRF": csrfToken() } })
           .then(redirectIfUnauthorized);
       });
     });
@@ -2573,7 +2587,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   function uploadBlob(id, blob, name) {
     setDrawerStatus("上传中…");
     return fetch("/api/attach?id=" + id + "&name=" + encodeURIComponent(name),
-                 { method: "POST", body: blob })
+                 { method: "POST", body: blob, headers: { "X-CSRF": csrfToken() } })
       .then(redirectIfUnauthorized)
       .then(function () {
         setDrawerStatus("已插入照片");
@@ -2842,7 +2856,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       setStatus("没有可导入的内容", "err");
       return;
     }
-    fetch("/api/import", { method: "POST", body: new Blob([text], { type: "text/plain;charset=utf-8" }) })
+    fetch("/api/import", { method: "POST", headers: { "X-CSRF": csrfToken() }, body: new Blob([text], { type: "text/plain;charset=utf-8" }) })
       .then(redirectIfUnauthorized)
       .then(function (res) { return res.json(); })
       .then(function (data) {
@@ -3430,7 +3444,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     files.forEach(function (file) {
       chain = chain.then(function () {
         return fetch("/api/decor?name=" + encodeURIComponent(file.name),
-                     { method: "POST", body: file })
+                     { method: "POST", body: file, headers: { "X-CSRF": csrfToken() } })
           .then(redirectIfUnauthorized);
       });
     });
@@ -3763,7 +3777,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 
   function uploadSound(kind, file) {
     return fetch("/api/audio?kind=" + kind + "&name=" + encodeURIComponent(file.name),
-                 { method: "POST", body: file })
+                 { method: "POST", body: file, headers: { "X-CSRF": csrfToken() } })
       .then(redirectIfUnauthorized)
       .then(function () { return loadSound(); });
   }
@@ -3809,6 +3823,27 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         .catch(function () { location.href = "/login"; });
     });
 
+    /* ---------- 删除账号 ---------- */
+    var deleteBtn = $("deleteAccount");
+    if (deleteBtn) {
+      deleteBtn.hidden = false;
+      deleteBtn.addEventListener("click", function () {
+        var pass = window.prompt("删除账号会清空所有任务、附件和装饰，且无法恢复。\n请输入密码确认：");
+        if (!pass) return;
+        fetch("/api/account/delete", {
+          method: "POST",
+          headers: { "X-CSRF": csrfToken() },
+          body: "pass=" + encodeURIComponent(pass)
+        })
+          .then(function (res) { return res.json(); })
+          .then(function (data) {
+            if (data.error) { setStatus(data.error, "err"); return; }
+            location.href = "/login";
+          })
+          .catch(function () { setStatus("删除失败，请稍后再试", "err"); });
+      });
+    }
+
     /* ---------- 设置密保 ---------- */
     var openRecovery = $("openRecovery");
     openRecovery.hidden = false;
@@ -3826,7 +3861,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       event.preventDefault();
       var body = "question=" + encodeURIComponent($("recQuestion").value.trim()) +
                  "&answer=" + encodeURIComponent($("recAnswer").value.trim());
-      fetch("/api/recovery", { method: "POST", body: body })
+      fetch("/api/recovery", { method: "POST", headers: { "X-CSRF": csrfToken() }, body: body })
         .then(redirectIfUnauthorized)
         .then(function (res) { return res.json(); })
         .then(function (data) {
@@ -3890,6 +3925,134 @@ std::string jsonEscape(const std::string& text) {
         }
     }
     return out.str();
+}
+
+// ---------------- 极简 JSON 读取（只用于读自己导出的备份） ----------------
+std::string jsonUnescapeAt(const std::string& text, std::size_t& pos) {
+    std::string out;
+    while (pos < text.size()) {
+        const char c = text[pos++];
+        if (c == '"') break;
+        if (c != '\\') { out.push_back(c); continue; }
+        if (pos >= text.size()) break;
+        const char esc = text[pos++];
+        switch (esc) {
+        case 'n': out.push_back('\n'); break;
+        case 'r': out.push_back('\r'); break;
+        case 't': out.push_back('\t'); break;
+        case 'b': out.push_back('\b'); break;
+        case 'f': out.push_back('\f'); break;
+        case 'u': {
+            if (pos + 4 <= text.size()) {
+                int code = 0;
+                for (int i = 0; i < 4; ++i) {
+                    const char h = text[pos + i];
+                    code = code * 16 + (h >= '0' && h <= '9' ? h - '0'
+                                        : h >= 'a' && h <= 'f' ? h - 'a' + 10
+                                        : h >= 'A' && h <= 'F' ? h - 'A' + 10 : 0);
+                }
+                pos += 4;
+                if (code < 0x80) {
+                    out.push_back(static_cast<char>(code));
+                } else if (code < 0x800) {
+                    out.push_back(static_cast<char>(0xC0 | (code >> 6)));
+                    out.push_back(static_cast<char>(0x80 | (code & 0x3F)));
+                } else {
+                    out.push_back(static_cast<char>(0xE0 | (code >> 12)));
+                    out.push_back(static_cast<char>(0x80 | ((code >> 6) & 0x3F)));
+                    out.push_back(static_cast<char>(0x80 | (code & 0x3F)));
+                }
+            }
+            break;
+        }
+        default: out.push_back(esc);
+        }
+    }
+    return out;
+}
+
+std::string jsonGetString(const std::string& object, const std::string& key, const std::string& fallback = "") {
+    const std::string needle = "\"" + key + "\"";
+    const std::size_t at = object.find(needle);
+    if (at == std::string::npos) return fallback;
+    std::size_t pos = object.find(':', at + needle.size());
+    if (pos == std::string::npos) return fallback;
+    ++pos;
+    while (pos < object.size() && std::isspace(static_cast<unsigned char>(object[pos]))) ++pos;
+    if (pos >= object.size() || object[pos] != '"') return fallback;
+    ++pos;
+    return jsonUnescapeAt(object, pos);
+}
+
+long jsonGetInt(const std::string& object, const std::string& key, long fallback) {
+    const std::string needle = "\"" + key + "\"";
+    const std::size_t at = object.find(needle);
+    if (at == std::string::npos) return fallback;
+    const std::size_t colon = object.find(':', at + needle.size());
+    if (colon == std::string::npos) return fallback;
+    std::size_t pos = colon + 1;
+    while (pos < object.size() && std::isspace(static_cast<unsigned char>(object[pos]))) ++pos;
+    long value = 0;
+    bool any = false;
+    while (pos < object.size() && std::isdigit(static_cast<unsigned char>(object[pos]))) {
+        value = value * 10 + (object[pos] - '0');
+        ++pos;
+        any = true;
+    }
+    return any ? value : fallback;
+}
+
+bool jsonGetBool(const std::string& object, const std::string& key, bool fallback) {
+    const std::string needle = "\"" + key + "\"";
+    const std::size_t at = object.find(needle);
+    if (at == std::string::npos) return fallback;
+    const std::size_t colon = object.find(':', at + needle.size());
+    if (colon == std::string::npos) return fallback;
+    std::size_t pos = colon + 1;
+    while (pos < object.size() && std::isspace(static_cast<unsigned char>(object[pos]))) ++pos;
+    if (object.compare(pos, 4, "true") == 0) return true;
+    if (object.compare(pos, 5, "false") == 0) return false;
+    return fallback;
+}
+
+std::vector<std::string> jsonGetArray(const std::string& array) {
+    std::vector<std::string> items;
+    std::size_t pos = 0;
+    while (pos < array.size()) {
+        const std::size_t quote = array.find('"', pos);
+        if (quote == std::string::npos) break;
+        pos = quote + 1;
+        items.push_back(jsonUnescapeAt(array, pos));
+    }
+    return items;
+}
+
+// 把对象数组里的每个 {...} 按花括号配对抠出来
+std::vector<std::string> jsonSplitObjects(const std::string& text) {
+    std::vector<std::string> objects;
+    int depth = 0;
+    std::size_t start = std::string::npos;
+    bool inString = false;
+    for (std::size_t i = 0; i < text.size(); ++i) {
+        const char c = text[i];
+        if (inString) {
+            if (c == '\\') { ++i; continue; }
+            if (c == '"') inString = false;
+            continue;
+        }
+        if (c == '"') { inString = true; continue; }
+        if (c == '{') {
+            if (depth == 0) start = i;
+            ++depth;
+        } else if (c == '}') {
+            --depth;
+            if (depth == 0 && start != std::string::npos) {
+                objects.push_back(text.substr(start, i - start + 1));
+                start = std::string::npos;
+            }
+        }
+    }
+    return objects;
 }
 
 std::string urlDecode(const std::string& text) {
@@ -4717,6 +4880,14 @@ std::string sessionCookie(const std::string& token, bool secure, int maxAge) {
     return cookie + "\r\n";
 }
 
+// CSRF 双提交 Cookie：前端读得到，用于写操作随请求头带上
+std::string csrfCookie(const std::string& value, bool secure, int maxAge) {
+    std::string cookie = "Set-Cookie: tj_csrf=" + value + "; Path=/; SameSite=Lax; Max-Age=" +
+                         std::to_string(maxAge);
+    if (secure) cookie += "; Secure";
+    return cookie + "\r\n";
+}
+
 // 服务器本地控制台用：重置某个账号的密码
 int resetPassword(const std::string& baseDir, const std::string& name) {
     if (!validAccountName(name)) {
@@ -5335,10 +5506,7 @@ int main(int argc, char* argv[]) {
         TaskManager& manager = *managerPtr;
         std::vector<Task>& trash = *trashPtr;
 
-        const bool isUpload = method == "POST" && (path == "/api/attach" || path == "/api/decor" ||
-                                                   path == "/api/audio" || path == "/api/import" ||
-                                                   path == "/api/login" || path == "/api/register" ||
-                                                   path == "/api/recover" || path == "/api/recovery");
+        const bool isUpload = method == "POST" && path.rfind("/api/", 0) == 0;
         const bool secureCookie = headerValue(request, "X-Forwarded-Proto:") == "https" ||
                                   std::getenv("TJ_SECURE") != nullptr;
 
@@ -5351,6 +5519,38 @@ int main(int argc, char* argv[]) {
             shutdown(client, SD_SEND);
             closesocket(client);
             return;
+        }
+
+        // 写操作只接受 POST；GET 一律 405，避免被预取/爬虫/跨站触发
+        if (method == "GET") {
+            static const char* kWritePaths[] = {
+                "/api/add",       "/api/done",   "/api/remove",  "/api/update",  "/api/subadd",
+                "/api/subtoggle", "/api/subremove", "/api/notes", "/api/detach", "/api/spent",
+                "/api/sticker",   "/api/tagadd", "/api/tagremove", "/api/review", "/api/restore",
+                "/api/undo",      "/api/clear-done", "/api/decor/update", "/api/decor/remove",
+                "/api/logout",    "/api/account/delete"};
+            for (const char* writePath : kWritePaths) {
+                if (path == writePath) {
+                    respond(client, 405, "Method Not Allowed", "application/json",
+                            errorJson("use POST"));
+                    shutdown(client, SD_SEND);
+                    closesocket(client);
+                    return;
+                }
+            }
+        }
+
+        // 写操作必须是 POST，并校验 CSRF（双提交 Cookie）
+        if (multiUser && method == "POST" && path.rfind("/api/", 0) == 0 &&
+            path != "/api/login" && path != "/api/register" && path != "/api/recover") {
+            const std::string cookieCsrf = cookieValue(headerValue(request, "Cookie:"), "tj_csrf");
+            const std::string headerCsrf = headerValue(request, "X-CSRF:");
+            if (cookieCsrf.empty() || cookieCsrf != headerCsrf) {
+                respond(client, 403, "Forbidden", "application/json", errorJson("csrf blocked"));
+                shutdown(client, SD_SEND);
+                closesocket(client);
+                return;
+            }
         }
 
         if (path == "/login") {
@@ -5414,7 +5614,8 @@ int main(int argc, char* argv[]) {
                     std::ofstream sout(sessionsFilePath(baseDir), std::ios::app);
                     sout << token << "\t" << key << "\t" << expires << "\n";
                     respond(client, 200, "OK", "application/json", "{\"ok\":true}",
-                            sessionCookie(token, secureCookie, 2592000));
+                            sessionCookie(token, secureCookie, 2592000) +
+                                csrfCookie(randomToken(), secureCookie, 2592000));
                 }
             }
         } else if (path == "/api/logout") {
@@ -5543,6 +5744,58 @@ int main(int argc, char* argv[]) {
         } else if (path == "/api/import") {
             // 批量导入：每行一条，字段用制表符或 | 分隔：标题、优先级、截止、目标、标签
             const std::string body = readBody(client, request, contentLengthOf(request));
+
+            // 先看是不是自己导出的 JSON 备份
+            if (!body.empty() && body[0] == '{' && body.find("\"tasks\"") != std::string::npos) {
+                int addedJson = 0;
+                int skippedJson = 0;
+                std::ostringstream jsonIds;
+                for (const std::string& obj : jsonSplitObjects(body)) {
+                    const std::string title = trim(jsonGetString(obj, "title"));
+                    if (title.empty()) { ++skippedJson; continue; }
+                    long priority = jsonGetInt(obj, "priority", 2);
+                    if (priority < 1 || priority > 3) priority = 2;
+                    std::string due = jsonGetString(obj, "due");
+                    std::string target = jsonGetString(obj, "target");
+                    if (!due.empty() && !isValidDate(due)) due.clear();
+                    if (!target.empty() && !isValidDate(target)) target.clear();
+                    if (!datesConsistent(due, target)) target.clear();
+                    const std::string repeat = jsonGetString(obj, "repeat");
+                    if (!manager.add(title, static_cast<Priority>(priority), due, target, repeat)) {
+                        ++skippedJson;
+                        continue;
+                    }
+                    const std::vector<Task> all = manager.sorted(SortMode::Id);
+                    const int newId = all.empty() ? 0 : all.back().id;
+                    if (jsonIds.tellp() > 0) jsonIds << ',';
+                    jsonIds << newId;
+
+                    const std::string notes = jsonGetString(obj, "notes");
+                    if (!notes.empty()) manager.setNotes(newId, notes);
+                    const std::size_t tagsAt = obj.find("\"tags\":");
+                    if (tagsAt != std::string::npos) {
+                        const std::size_t open = obj.find('[', tagsAt);
+                        const std::size_t close = open == std::string::npos
+                                                      ? std::string::npos
+                                                      : obj.find(']', open);
+                        if (open != std::string::npos && close != std::string::npos) {
+                            for (const std::string& tag : jsonGetArray(obj.substr(open, close - open + 1))) {
+                                if (!tag.empty()) manager.addTag(newId, tag);
+                            }
+                        }
+                    }
+                    ++addedJson;
+                }
+                saveTasksLocked(manager, dataPath);
+                respond(client, 200, "OK", "application/json",
+                        "{\"ok\":true,\"added\":" + std::to_string(addedJson) +
+                            ",\"skipped\":" + std::to_string(skippedJson) +
+                            ",\"ids\":[" + jsonIds.str() + "]}");
+                shutdown(client, SD_SEND);
+                closesocket(client);
+                return;
+            }
+
             std::istringstream lines(body);
             std::string line;
             int added = 0;
@@ -5781,6 +6034,96 @@ int main(int argc, char* argv[]) {
                 saveTasksLocked(manager, dataPath);
                 respond(client, 200, "OK", "application/json",
                         "{\"ok\":true,\"id\":" + std::to_string(task.id) + "}");
+            }
+        } else if (path == "/api/export.json") {
+            std::ostringstream out;
+            out << "{\"app\":\"taskjournal\",\"version\":1,\"tasks\":[";
+            bool first = true;
+            for (const Task& task : manager.sorted(SortMode::Id)) {
+                if (!first) out << ",";
+                first = false;
+                out << "{\"title\":\"" << jsonEscape(task.title) << "\""
+                    << ",\"priority\":" << static_cast<int>(task.priority)
+                    << ",\"due\":\"" << jsonEscape(task.due) << "\""
+                    << ",\"target\":\"" << jsonEscape(task.target) << "\""
+                    << ",\"repeat\":\"" << jsonEscape(task.repeat) << "\""
+                    << ",\"notes\":\"" << jsonEscape(task.notes) << "\""
+                    << ",\"done\":" << (task.done ? "true" : "false")
+                    << ",\"tags\":[";
+                for (std::size_t i = 0; i < task.tags.size(); ++i) {
+                    if (i) out << ",";
+                    out << "\"" << jsonEscape(task.tags[i]) << "\"";
+                }
+                out << "],\"subs\":[";
+                for (std::size_t i = 0; i < task.subs.size(); ++i) {
+                    if (i) out << ",";
+                    out << "{\"title\":\"" << jsonEscape(task.subs[i].title) << "\",\"done\":"
+                        << (task.subs[i].done ? "true" : "false") << "}";
+                }
+                out << "]}";
+            }
+            out << "]}";
+            respond(client, 200, "OK", "application/json", out.str(),
+                    "Content-Disposition: attachment; filename=\"taskjournal-backup.json\"\r\n");
+        } else if (path == "/api/backup.txt") {
+            std::string history;
+            if (!readFileBytes(dirOf(dataPath) + TJ_SEP + "backups.txt", history)) history = "";
+            if (history.empty()) {
+                respond(client, 200, "OK", "text/plain; charset=utf-8", "（还没有每日快照）",
+                        "Content-Disposition: attachment; filename=\"backups.txt\"\r\n");
+            } else {
+                respond(client, 200, "OK", "text/plain; charset=utf-8", history,
+                        "Content-Disposition: attachment; filename=\"backups.txt\"\r\n");
+            }
+        } else if (path == "/api/account/delete") {
+            std::lock_guard<std::mutex> authGuard(sessionsMutex);
+            const std::string body = readBody(client, request, contentLengthOf(request));
+            const Query form = parseQuery(body);
+            const std::string pass = queryValue(form, "pass");
+            const std::map<std::string, std::pair<std::string, std::string>>::const_iterator it =
+                users.find(currentUser);
+
+            if (currentUser.empty()) {
+                respond(client, 401, "Unauthorized", "application/json", errorJson("login required"));
+            } else if (it == users.end() || !verifyPassword(it->second.first, pass, it->second.second)) {
+                respond(client, 403, "Forbidden", "application/json", errorJson("密码不对"));
+            } else {
+                const std::string name = currentUser;
+                const std::string dir = userDataDir(baseDir, sanitizeUser(name));
+                // 目录里还有附件/装饰，直接交给系统命令递归删除
+                std::string cmd;
+#ifdef _WIN32
+                cmd = "rmdir /s /q \"" + dir + "\"";
+#else
+                cmd = "rm -rf '" + dir + "'";
+#endif
+                std::system(cmd.c_str());
+
+                // 内存与文件里都抹掉这个账号
+                {
+                    std::lock_guard<std::mutex> guard(mapsMutex);
+                    managers.erase(name);
+                    trashes.erase(name);
+                    loadedUsers.erase(name);
+                }
+                users.erase(name);
+                saveUsersFile(baseDir, users);
+
+                std::map<std::string, Recovery> items = loadRecovery(baseDir);
+                items.erase(name);
+                saveRecovery(baseDir, items);
+
+                for (std::map<std::string, Session>::iterator s = sessions.begin(); s != sessions.end();) {
+                    if (s->second.user == name) s = sessions.erase(s);
+                    else ++s;
+                }
+                std::ofstream sout(sessionsFilePath(baseDir));
+                for (const auto& item : sessions) {
+                    sout << item.first << "\t" << item.second.user << "\t" << item.second.expires << "\n";
+                }
+
+                respond(client, 200, "OK", "application/json", "{\"ok\":true}",
+                        sessionCookie("", secureCookie, 0) + csrfCookie("", secureCookie, 0));
             }
         } else if (path == "/api/export.md") {
             std::ostringstream md;
