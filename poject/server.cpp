@@ -379,22 +379,31 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .listfoot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 8px; }
   .count { font-size: 12.5px; color: #a2977c; letter-spacing: .06em; }
 
-  /* 右上角收纳按钮 */
+  /* 右上角收纳按钮：手绘风，无圆圈底 */
   .corner-tools {
     position: fixed; top: 14px; right: 18px; z-index: 20;
-    display: flex; gap: 6px;
+    display: flex; gap: 4px;
   }
   .icon-btn {
-    width: 30px; height: 30px; border-radius: 50%;
+    position: relative;
+    width: 26px; height: 26px;
     display: inline-flex; align-items: center; justify-content: center;
-    font: inherit; font-size: 14px; line-height: 1;
-    color: var(--ink-soft); background: rgba(255, 253, 244, .9);
-    border: 1px solid #ded2b8; cursor: pointer;
-    box-shadow: 0 2px 6px -3px rgba(90, 74, 40, .45);
-    transition: color .15s, border-color .15s, transform .12s;
+    font: inherit; font-size: 15px; line-height: 1;
+    color: var(--ink-soft); background: transparent;
+    border: 0; cursor: pointer;
+    opacity: .8;
+    transition: color .15s, opacity .15s, transform .15s;
   }
-  .icon-btn:hover { color: var(--red); border-color: var(--red); }
-  .icon-btn:active { transform: translateY(1px); }
+  .icon-btn:hover {
+    color: var(--red); opacity: 1; transform: rotate(-5deg);
+  }
+  .icon-btn:hover::after {
+    content: "";
+    position: absolute; left: 2px; right: 2px; bottom: -2px;
+    border-bottom: 1.4px dashed rgba(158, 66, 50, .55);
+    border-radius: 50%;
+  }
+  .icon-btn:active { transform: rotate(-5deg) translateY(1px); }
   .more-menu {
     position: absolute; top: 38px; right: 0; min-width: 156px;
     display: flex; flex-direction: column; gap: 2px;
@@ -568,23 +577,29 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
   .decor.selected .decor-rotate { display: block; }
 
-  /* 装饰入口：右下角常驻按钮 */
+  /* 装饰入口：右下角一张小胶带，贴在纸面空白处 */
   .decor-fab {
-    position: fixed; right: 22px; bottom: 22px; z-index: 20;
-    display: inline-flex; align-items: center; gap: 7px;
-    font: inherit; font-size: 14.5px; letter-spacing: .08em;
-    color: #fff6e6;
-    background: linear-gradient(180deg, #ac4a39, #8f3d2d);
-    border: 0; border-radius: 999px; padding: 11px 20px 12px;
-    box-shadow: 0 14px 26px -14px rgba(110, 42, 30, .95), 0 1px 0 rgba(255,255,255,.18) inset;
+    position: fixed; right: 26px; bottom: 26px; z-index: 20;
+    display: inline-flex; align-items: center; gap: 6px;
+    font: inherit; font-size: 12.5px; letter-spacing: .1em;
+    color: var(--ink-soft);
+    background:
+      repeating-linear-gradient(45deg, rgba(255, 246, 214, .9) 0 6px, rgba(255, 250, 232, .9) 6px 12px);
+    border: 1px solid rgba(206, 192, 162, .65);
+    border-radius: 2px; padding: 6px 13px 7px;
+    box-shadow: 0 7px 14px -9px rgba(90, 74, 40, .6);
+    transform: rotate(-3deg);
     cursor: pointer;
-    transition: transform .15s, filter .15s;
+    transition: transform .18s, color .18s, box-shadow .18s;
   }
-  .decor-fab:hover { filter: brightness(1.07); transform: translateY(-1px); }
+  .decor-fab:hover {
+    color: var(--red); transform: rotate(-1deg) translateY(-1px);
+    box-shadow: 0 9px 16px -9px rgba(90, 74, 40, .7);
+  }
   .decor-fab.pulse { animation: fabPulse 1.5s ease 3; }
   @keyframes fabPulse {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.07); box-shadow: 0 18px 32px -14px rgba(110, 42, 30, 1); }
+    0%, 100% { transform: rotate(-3deg) scale(1); }
+    50% { transform: rotate(-3deg) scale(1.06); }
   }
   .drawer-foot {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -1150,11 +1165,11 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <div class="status" id="status"></div>
     <input type="file" id="decorInput" accept="image/*" multiple hidden>
 
-    <footer>— 本地手账 · 仅 127.0.0.1 —</footer>
+    <footer>— 数据已保存至本地 —</footer>
   </section>
 </div>
 
-<button class="decor-fab" id="decorFab" type="button" title="贴一张图片装饰纸面">🖼 装饰纸面</button>
+<button class="decor-fab" id="decorFab" type="button" title="贴一张图片装饰纸面">🖼 贴张纸</button>
 
 <div class="lightbox" id="lightbox" aria-hidden="true"><img id="lightboxImg" alt="照片"></div>
 
