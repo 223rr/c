@@ -540,6 +540,36 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     background: var(--red); border: 0; border-radius: 5px; padding: 8px 16px; cursor: pointer;
   }
   .letter-sub { font-size: 12px; color: #a2977c; letter-spacing: .1em; margin-bottom: 8px; }
+  .shared-list { list-style: none; margin: 0; padding: 0; }
+  .shared-item {
+    display: flex; align-items: center; gap: 8px; padding: 11px 2px;
+    border-bottom: 1px dashed var(--rule); cursor: pointer;
+  }
+  .shared-item:hover { color: var(--red); }
+  .shared-item .name { font-size: 15px; font-weight: 600; }
+  .shared-item .meta { margin-left: auto; font-size: 12px; color: #8d8369; }
+  .shared-detail[hidden] { display: none; }
+  .shared-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+  .shared-head strong { font-size: 16px; }
+  .shared-head .buddy-remove { margin-left: auto; }
+  .shared-tasks { list-style: none; margin: 0 0 12px; padding: 0; }
+  .shared-task {
+    display: flex; align-items: center; gap: 8px; padding: 8px 2px;
+    border-bottom: 1px dashed var(--rule); font-size: 15px;
+  }
+  .shared-task.done .t { color: #b3a894; text-decoration: line-through; }
+  .shared-task .t { flex: 1 1 auto; }
+  .shared-task button {
+    font: inherit; font-size: 12px; color: var(--ink-soft); background: transparent;
+    border: 1px solid rgba(206, 192, 162, .85); border-radius: 999px; padding: 2px 8px; cursor: pointer;
+  }
+  .shared-task button:hover { color: var(--red); border-color: var(--red); }
+  .shared-notes { list-style: none; margin: 0; padding: 0; }
+  .shared-note {
+    font-size: 13px; color: #6b6152; background: rgba(255, 246, 214, .8);
+    border-left: 3px solid rgba(158, 66, 50, .35); padding: 6px 9px; margin-bottom: 6px;
+  }
+
   .letter-list { list-style: none; margin: 0; padding: 0; }
   .letter-card {
     position: relative; padding: 12px 14px 14px; margin-bottom: 12px; border-radius: 3px;
@@ -1450,6 +1480,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <button type="button" id="openStats" class="icon-btn" title="进度足迹" aria-label="进度足迹">迹</button>
     <button type="button" id="openBuddies" class="icon-btn" title="手账搭子" aria-label="手账搭子">搭</button>
     <button type="button" id="openLetters" class="icon-btn" title="信箱" aria-label="信箱">信</button>
+    <button type="button" id="openShared" class="icon-btn" title="共享清单" aria-label="共享清单">共</button>
     <button type="button" id="moreBtn" class="icon-btn" title="更多" aria-label="更多">…</button>
     <div class="more-menu" id="moreMenu" hidden>
       <button type="button" id="openTrash">回收站</button>
@@ -1687,6 +1718,37 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     </form>
     <div class="letter-sub">收到的信</div>
     <ul class="letter-list" id="letterList"></ul>
+  </div>
+</aside>
+<div class="drawer-backdrop" id="sharedBack"></div>
+<aside class="drawer" id="sharedDrawer" aria-hidden="true" aria-label="共享清单">
+  <div class="drawer-head">
+    <h2>共享清单</h2>
+    <button class="close" id="sharedClose" type="button" aria-label="关闭">×</button>
+  </div>
+  <div class="drawer-body">
+    <form class="letter-form" id="sharedCreate">
+      <input type="text" id="sharedName" placeholder="新清单名，比如「周末大扫除」" maxlength="24" required>
+      <button type="submit">建一个联名清单</button>
+    </form>
+    <ul class="shared-list" id="sharedList"></ul>
+    <div class="shared-detail" id="sharedDetail" hidden>
+      <div class="shared-head">
+        <strong id="sharedTitle">清单</strong>
+        <button type="button" class="buddy-remove" id="sharedBackBtn">返回列表</button>
+      </div>
+      <form class="letter-form" id="sharedAddForm">
+        <input type="text" id="sharedTaskTitle" placeholder="往清单里加一条" maxlength="120" required>
+        <button type="submit">加进去</button>
+      </form>
+      <form class="letter-form" id="sharedInviteForm">
+        <input type="text" id="sharedInviteName" placeholder="邀请搭子（账号）" maxlength="20">
+        <button type="submit">邀请</button>
+      </form>
+      <ul class="shared-tasks" id="sharedTasks"></ul>
+      <div class="letter-sub">便利贴</div>
+      <ul class="shared-notes" id="sharedNotes"></ul>
+    </div>
   </div>
 </aside>
 <div class="pomo" id="pomo" aria-hidden="true">
@@ -2876,6 +2938,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
           closeTags();
     closeBuddies();
     closeLetters();
+    closeShared();
           refresh().catch(function (err) { setStatus(err.message, "err"); });
         });
         li.appendChild(btn);
@@ -2965,6 +3028,132 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     }).catch(function (err) { setStatus(err.message, "err"); });
   }
 
+  /* ---------- 共享清单 ---------- */
+  var currentShared = null;
+
+  function openShared() {
+    $("sharedBack").classList.add("show");
+    $("sharedDrawer").classList.add("show");
+    $("sharedDrawer").setAttribute("aria-hidden", "false");
+    $("sharedDetail").hidden = true;
+    loadSharedLists();
+  }
+  function closeShared() {
+    $("sharedBack").classList.remove("show");
+    $("sharedDrawer").classList.remove("show");
+    $("sharedDrawer").setAttribute("aria-hidden", "true");
+  }
+  $("openShared").addEventListener("click", openShared);
+  $("sharedClose").addEventListener("click", closeShared);
+  $("sharedBack").addEventListener("click", closeShared);
+  $("sharedBackBtn").addEventListener("click", function () {
+    $("sharedDetail").hidden = true;
+    currentShared = null;
+  });
+
+  function loadSharedLists() {
+    return api("/api/shared/list").then(function (data) {
+      var list = $("sharedList");
+      list.innerHTML = "";
+      if (!data.items.length) {
+        var empty = document.createElement("li");
+        empty.className = "buddy-meta";
+        empty.textContent = "还没有联名清单，建一个邀请搭子一起写";
+        list.appendChild(empty);
+        return;
+      }
+      data.items.forEach(function (item) {
+        var li = document.createElement("li");
+        li.className = "shared-item";
+        li.appendChild(el("span", "name", item.name));
+        li.appendChild(el("span", "meta", (item.mine ? "我建的" : "来自 " + item.owner) +
+          " · " + item.done + "/" + item.total + " · " + item.members + " 人"));
+        li.addEventListener("click", function () { openSharedDetail(item); });
+        list.appendChild(li);
+      });
+    }).catch(function (err) { setStatus(err.message, "err"); });
+  }
+
+  function openSharedDetail(item) {
+    currentShared = item;
+    $("sharedTitle").textContent = item.name;
+    $("sharedDetail").hidden = false;
+    loadSharedTasks();
+  }
+
+  function loadSharedTasks() {
+    if (!currentShared) return Promise.resolve();
+    var q = "?owner=" + encodeURIComponent(currentShared.owner) + "&id=" + encodeURIComponent(currentShared.id);
+    return api("/api/shared/tasks" + q).then(function (data) {
+      var list = $("sharedTasks");
+      list.innerHTML = "";
+      data.tasks.forEach(function (task) {
+        var li = document.createElement("li");
+        li.className = "shared-task" + (task.done ? " done" : "");
+        var check = document.createElement("button");
+        check.type = "button";
+        check.textContent = task.done ? "✓" : "○";
+        check.addEventListener("click", function () {
+          api("/api/shared/done" + q + "&task=" + task.id).then(loadSharedTasks)
+            .catch(function (err) { setStatus(err.message, "err"); });
+        });
+        var title = el("span", "t", task.title);
+        var noteBtn = document.createElement("button");
+        noteBtn.type = "button";
+        noteBtn.textContent = "贴便签";
+        noteBtn.addEventListener("click", function () {
+          var text = window.prompt("给「" + task.title + "」贴一张便利贴：");
+          if (!text) return;
+          api("/api/shared/note" + q + "&task=" + task.id + "&text=" + encodeURIComponent(text))
+            .then(loadSharedTasks).catch(function (err) { setStatus(err.message, "err"); });
+        });
+        li.appendChild(check);
+        li.appendChild(title);
+        li.appendChild(noteBtn);
+        list.appendChild(li);
+      });
+
+      var notes = $("sharedNotes");
+      notes.innerHTML = "";
+      data.notes.forEach(function (note) {
+        notes.appendChild(el("li", "shared-note",
+          "#" + note.task + " " + note.from + "：" + note.text));
+      });
+    }).catch(function (err) { setStatus(err.message, "err"); });
+  }
+
+  $("sharedCreate").addEventListener("submit", function (event) {
+    event.preventDefault();
+    var name = $("sharedName").value.trim();
+    if (!name) return;
+    api("/api/shared/create?name=" + encodeURIComponent(name)).then(function () {
+      $("sharedName").value = "";
+      return loadSharedLists();
+    }).catch(function (err) { setStatus(err.message, "err"); });
+  });
+
+  $("sharedAddForm").addEventListener("submit", function (event) {
+    event.preventDefault();
+    var title = $("sharedTaskTitle").value.trim();
+    if (!title || !currentShared) return;
+    var q = "?owner=" + encodeURIComponent(currentShared.owner) + "&id=" + encodeURIComponent(currentShared.id);
+    api("/api/shared/add" + q + "&title=" + encodeURIComponent(title)).then(function () {
+      $("sharedTaskTitle").value = "";
+      return loadSharedTasks();
+    }).catch(function (err) { setStatus(err.message, "err"); });
+  });
+
+  $("sharedInviteForm").addEventListener("submit", function (event) {
+    event.preventDefault();
+    var who = $("sharedInviteName").value.trim();
+    if (!who || !currentShared) return;
+    var q = "?owner=" + encodeURIComponent(currentShared.owner) + "&id=" + encodeURIComponent(currentShared.id);
+    api("/api/shared/invite" + q + "&user=" + encodeURIComponent(who)).then(function () {
+      $("sharedInviteName").value = "";
+      setStatus("已邀请 " + who, "ok");
+      return loadSharedLists();
+    }).catch(function (err) { setStatus(err.message, "err"); });
+  });
   /* ---------- 信箱 ---------- */
   function openLetters() {
     $("letterBack").classList.add("show");
@@ -3413,6 +3602,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     closeTags();
     closeBuddies();
     closeLetters();
+    closeShared();
     closePomo();
     closeLightbox();
     closeImport();

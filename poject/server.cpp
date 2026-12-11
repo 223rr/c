@@ -527,6 +527,95 @@ bool writeStampLines(const std::string& targetDataPath, const std::vector<std::s
     return static_cast<bool>(out);
 }
 
+// ---------------- 共享清单 ----------------
+std::string sharedRoot(const std::string& baseDir, const std::string& owner) {
+    return userDataDir(baseDir, sanitizeUser(owner)) + TJ_SEP + "shared";
+}
+std::string sharedListDir(const std::string& baseDir, const std::string& owner, const std::string& id) {
+    return sharedRoot(baseDir, owner) + TJ_SEP + sanitizeName(id);
+}
+std::string sharedRefsFile(const std::string& dataPath) { return dirOf(dataPath) + TJ_SEP + "shared_refs.txt"; }
+
+// meta.txt：第一行清单名，第二行所有者，第三行逗号分隔的成员
+bool loadSharedMeta(const std::string& dir, std::string& name, std::string& owner,
+                    std::vector<std::string>& members) {
+    std::ifstream in(dir + TJ_SEP + "meta.txt");
+    if (!in) return false;
+    std::string nameLine, ownerLine, membersLine;
+    if (!std::getline(in, nameLine)) return false;
+    if (!std::getline(in, ownerLine)) return false;
+    if (!std::getline(in, membersLine)) return false;
+    name = nameLine;
+    owner = ownerLine;
+    members.clear();
+    std::string token;
+    for (char c : membersLine) {
+        if (c == ',') {
+            if (!token.empty()) members.push_back(token);
+            token.clear();
+        } else if (c != ' ') {
+            token.push_back(c);
+        }
+    }
+    if (!token.empty()) members.push_back(token);
+    return true;
+}
+
+void saveSharedMeta(const std::string& dir, const std::string& name, const std::string& owner,
+                    const std::vector<std::string>& members) {
+    std::ofstream out(dir + TJ_SEP + "meta.txt");
+    out << name << "\n" << owner << "\n";
+    for (std::size_t i = 0; i < members.size(); ++i) {
+        if (i) out << ",";
+        out << members[i];
+    }
+    out << "\n";
+}
+
+std::vector<std::pair<std::string, std::string>> loadSharedRefs(const std::string& dataPath) {
+    std::vector<std::pair<std::string, std::string>> refs;
+    std::ifstream in(sharedRefsFile(dataPath));
+    std::string line;
+    while (std::getline(in, line)) {
+        const std::size_t tab = line.find('\t');
+        if (tab == std::string::npos) continue;
+        refs.emplace_back(line.substr(0, tab), line.substr(tab + 1));
+    }
+    return refs;
+}
+
+void appendSharedRef(const std::string& dataPath, const std::string& owner, const std::string& id) {
+    std::vector<std::pair<std::string, std::string>> refs = loadSharedRefs(dataPath);
+    for (const auto& ref : refs) {
+        if (ref.first == owner && ref.second == id) return;
+    }
+    ScopedFileLock lock(sharedRefsFile(dataPath));
+    std::ofstream out(sharedRefsFile(dataPath), std::ios::app);
+    out << owner << "\t" << id << "\n";
+}
+
+bool sharedAccess(const std::string& baseDir, const std::string& me, const std::string& owner,
+                  const std::string& id, std::vector<std::string>& members) {
+    std::string name, realOwner;
+    if (!loadSharedMeta(sharedListDir(baseDir, owner, id), name, realOwner, members)) return false;
+    if (realOwner != owner) return false;
+    for (const std::string& member : members) {
+        if (member == me) return true;
+    }
+    return false;
+}
+
+// notes.txt：任务号\t作者\t日期\t内容
+std::vector<std::string> loadSharedNotes(const std::string& dir) {
+    std::vector<std::string> lines;
+    std::ifstream in(dir + TJ_SEP + "notes.txt");
+    std::string line;
+    while (std::getline(in, line)) {
+        if (!line.empty()) lines.push_back(line);
+    }
+    return lines;
+}
+
 } // namespace
 
 
@@ -1475,7 +1564,244 @@ int main(int argc, char* argv[]) {
                                  currentUser + "\t" + todayStr + "\t" + style + "\t" + escapeLine(text));
                     respond(client, 200, "OK", "application/json", "{\"ok\":true}");
                 }
-            }        } else if (path == "/api/account/delete") {
+            }        } else if (path == "/api/shared/create") {
+            const std::string name = trim(queryValue(query, "name"));
+            if (!multiUser || currentUser.empty()) {
+                respond(client, 401, "Unauthorized", "application/json", errorJson("login required"));
+            } else if (name.empty()) {
+                respond(client, 400, "Bad Request", "application/json", errorJson("清单要有名字"));
+            } else {
+                const std::string id = randomToken().substr(0, 8);
+                const std::string dir = sharedListDir(baseDir, currentUser, id);
+                ensureDir(dir);
+                saveSharedMeta(dir, name, currentUser, {currentUser});
+                {
+                    ScopedFileLock lock(sharedRoot(baseDir, currentUser) + TJ_SEP + "index.txt");
+                    std::ofstream index(sharedRoot(baseDir, currentUser) + TJ_SEP + "index.txt", std::ios::app);
+                    index << id << "\n";
+                }
+                respond(client, 200, "OK", "application/json",
+                        "{\"ok\":true,\"id\":\"" + id + "\",\"owner\":\"" + jsonEscape(currentUser) + "\"}");
+            }
+        } else if (path == "/api/shared/invite") {
+            const std::string owner = trim(queryValue(query, "owner"));
+            const std::string id = trim(queryValue(query, "id"));
+            const std::string target = trim(queryValue(query, "user"));
+            std::vector<std::string> members;
+            if (!multiUser || currentUser.empty()) {
+                respond(client, 401, "Unauthorized", "application/json", errorJson("login required"));
+            } else if (owner != currentUser) {
+                respond(client, 403, "Forbidden", "application/json", errorJson("只有创建者能邀请"));
+            } else if (!sharedAccess(baseDir, currentUser, owner, id, members)) {
+                respond(client, 404, "Not Found", "application/json", errorJson("清单不存在"));
+            } else if (target.empty() || users.find(target) == users.end() || target == currentUser) {
+                respond(client, 400, "Bad Request", "application/json", errorJson("要邀请的账号不存在"));
+            } else {
+                std::string name, realOwner;
+                loadSharedMeta(sharedListDir(baseDir, owner, id), name, realOwner, members);
+                if (std::find(members.begin(), members.end(), target) == members.end()) {
+                    members.push_back(target);
+                    saveSharedMeta(sharedListDir(baseDir, owner, id), name, realOwner, members);
+                    ensureDir(userDataDir(baseDir, sanitizeUser(target)));
+                    appendSharedRef(userDataDir(baseDir, sanitizeUser(target)) + TJ_SEP + "tasks.txt",
+                                    owner, id);
+                }
+                respond(client, 200, "OK", "application/json", "{\"ok\":true}");
+            }
+        } else if (path == "/api/shared/list") {
+            std::ostringstream out;
+            out << "{\"items\":[";
+            bool firstList = true;
+            if (multiUser && !currentUser.empty()) {
+                std::vector<std::pair<std::string, std::string>> refs;
+                // 自己创建的
+                const std::string root = sharedRoot(baseDir, currentUser);
+                refs.emplace_back(currentUser, ""); // 占位，稍后扫描
+                refs.clear();
+                for (const auto& ref : loadSharedRefs(dataPath)) refs.push_back(ref);
+                // 扫描自己的 shared 目录
+                {
+                    std::vector<std::string> ownIds;
+                    std::ifstream index(root + TJ_SEP + "index.txt");
+                    std::string line;
+                    while (std::getline(index, line)) {
+                        line = trim(line);
+                        if (!line.empty()) ownIds.push_back(line);
+                    }
+                    for (const std::string& id : ownIds) refs.emplace_back(currentUser, id);
+                }
+                for (const auto& ref : refs) {
+                    std::string name, owner;
+                    std::vector<std::string> members;
+                    if (!loadSharedMeta(sharedListDir(baseDir, ref.first, ref.second), name, owner, members)) {
+                        continue;
+                    }
+                    bool isMember = false;
+                    for (const std::string& member : members) {
+                        if (member == currentUser) isMember = true;
+                    }
+                    if (!isMember) continue;
+                    TaskManager sharedTasks;
+                    sharedTasks.load(sharedListDir(baseDir, ref.first, ref.second) + TJ_SEP + "tasks.txt");
+                    std::size_t doneCount = 0;
+                    const std::vector<Task> all = sharedTasks.sorted(SortMode::Id);
+                    for (const Task& task : all) {
+                        if (task.done) ++doneCount;
+                    }
+                    if (!firstList) out << ",";
+                    firstList = false;
+                    out << "{\"owner\":\"" << jsonEscape(ref.first) << "\""
+                        << ",\"id\":\"" << jsonEscape(ref.second) << "\""
+                        << ",\"name\":\"" << jsonEscape(name) << "\""
+                        << ",\"total\":" << all.size()
+                        << ",\"done\":" << doneCount
+                        << ",\"members\":" << members.size()
+                        << ",\"mine\":" << (ref.first == currentUser ? "true" : "false") << "}";
+                }
+            }
+            out << "]}";
+            respond(client, 200, "OK", "application/json", out.str());
+        } else if (path == "/api/shared/tasks" || path == "/api/shared/add" ||
+                   path == "/api/shared/done" || path == "/api/shared/remove" ||
+                   path == "/api/shared/note") {
+            const std::string owner = trim(queryValue(query, "owner"));
+            const std::string id = trim(queryValue(query, "id"));
+            std::vector<std::string> members;
+            if (!multiUser || currentUser.empty()) {
+                respond(client, 401, "Unauthorized", "application/json", errorJson("login required"));
+                shutdown(client, SD_SEND);
+                closesocket(client);
+                return;
+            }
+            if (!sharedAccess(baseDir, currentUser, owner, id, members)) {
+                respond(client, 404, "Not Found", "application/json", errorJson("清单不存在或没有权限"));
+                shutdown(client, SD_SEND);
+                closesocket(client);
+                return;
+            }
+            const std::string dir = sharedListDir(baseDir, owner, id);
+            const std::string tasksPath = dir + TJ_SEP + "tasks.txt";
+            TaskManager sharedTasks;
+            sharedTasks.load(tasksPath);
+
+            if (path == "/api/shared/tasks") {
+                std::ostringstream out;
+                out << "{\"tasks\":" << tasksToJson(sharedTasks.sorted(SortMode::Id)).substr(std::string("{\"count\":0,\"tasks\":").size() - 1);
+                // tasksToJson 返回 {"count":N,"tasks":[...]}，这里把内侧数组拼进响应
+                out.str("");
+                out << tasksToJson(sharedTasks.sorted(SortMode::Id));
+                std::string body = out.str();
+                const std::string key = "\"tasks\":";
+                const std::size_t at = body.find(key);
+                body = "{\"tasks\":" + body.substr(at + key.size());
+                body.pop_back(); // 去掉最外层多余 '}'
+                // 追加便利贴
+                std::ostringstream notes;
+                notes << ",\"notes\":[";
+                bool firstNote = true;
+                for (const std::string& line : loadSharedNotes(dir)) {
+                    std::istringstream parts(line);
+                    std::string taskId, from, day, text;
+                    if (!std::getline(parts, taskId, '\t')) continue;
+                    if (!std::getline(parts, from, '\t')) continue;
+                    if (!std::getline(parts, day, '\t')) continue;
+                    if (!std::getline(parts, text)) continue;
+                    if (!firstNote) notes << ",";
+                    firstNote = false;
+                    notes << "{\"task\":" << (taskId.empty() ? "0" : taskId)
+                          << ",\"from\":\"" << jsonEscape(from) << "\""
+                          << ",\"date\":\"" << jsonEscape(day) << "\""
+                          << ",\"text\":\"" << jsonEscape(unescapeLine(text)) << "\"}";
+                }
+                notes << "]}";
+                respond(client, 200, "OK", "application/json", body + notes.str());
+            } else if (path == "/api/shared/add") {
+                const std::string title = trim(queryValue(query, "title"));
+                long priority = jsonGetInt("{\"priority\":" + queryValue(query, "priority", "2") + "}", "priority", 2);
+                if (priority < 1 || priority > 3) priority = 2;
+                const std::string due = queryValue(query, "due");
+                if (title.empty()) {
+                    respond(client, 400, "Bad Request", "application/json", errorJson("写点什么"));
+                } else if (!sharedTasks.add(title, static_cast<Priority>(priority), due, "", "")) {
+                    respond(client, 500, "Internal Server Error", "application/json", errorJson("添加失败"));
+                } else {
+                    const std::vector<Task> all = sharedTasks.sorted(SortMode::Id);
+                    ScopedFileLock lock(tasksPath);
+                    sharedTasks.save(tasksPath);
+                    respond(client, 200, "OK", "application/json",
+                            "{\"ok\":true,\"id\":" + std::to_string(all.empty() ? 0 : all.back().id) + "}");
+                }
+            } else if (path == "/api/shared/done") {
+                int taskId = 0;
+                parseInt(queryValue(query, "task"), taskId);
+                const bool ok = sharedTasks.markDone(taskId);
+                if (ok) {
+                    ScopedFileLock lock(tasksPath);
+                    sharedTasks.save(tasksPath);
+                }
+                respond(client, ok ? 200 : 400, ok ? "OK" : "Bad Request", "application/json",
+                        ok ? "{\"ok\":true}" : errorJson("任务不存在"));
+            } else if (path == "/api/shared/remove") {
+                int taskId = 0;
+                parseInt(queryValue(query, "task"), taskId);
+                const bool ok = sharedTasks.remove(taskId);
+                if (ok) {
+                    ScopedFileLock lock(tasksPath);
+                    sharedTasks.save(tasksPath);
+                }
+                respond(client, ok ? 200 : 400, ok ? "OK" : "Bad Request", "application/json",
+                        ok ? "{\"ok\":true}" : errorJson("任务不存在"));
+            } else { // note
+                int taskId = 0;
+                parseInt(queryValue(query, "task"), taskId);
+                std::string text = trim(queryValue(query, "text"));
+                if (text.empty()) {
+                    respond(client, 400, "Bad Request", "application/json", errorJson("写点什么"));
+                } else {
+                    if (text.size() > 200) text.resize(200);
+                    ScopedFileLock lock(dir + TJ_SEP + "notes.txt");
+                    std::ofstream out(dir + TJ_SEP + "notes.txt", std::ios::app);
+                    out << taskId << "\t" << currentUser << "\t" << localDateString() << "\t"
+                        << escapeLine(text) << "\n";
+                    respond(client, 200, "OK", "application/json", "{\"ok\":true}");
+                }
+            }
+        } else if (path == "/api/dispatch") {
+            const std::string to = trim(queryValue(query, "to"));
+            const std::string title = trim(queryValue(query, "title"));
+            const std::string due = queryValue(query, "due");
+            if (!multiUser || currentUser.empty()) {
+                respond(client, 401, "Unauthorized", "application/json", errorJson("login required"));
+            } else if (users.find(to) == users.end() || to == currentUser) {
+                respond(client, 400, "Bad Request", "application/json", errorJson("收件人不存在"));
+            } else if (title.empty()) {
+                respond(client, 400, "Bad Request", "application/json", errorJson("写点内容"));
+            } else if (privacyOf(baseDir, to) == "private") {
+                respond(client, 403, "Forbidden", "application/json", errorJson("对方开启了完全私密"));
+            } else {
+                const std::string targetDir = userDataDir(baseDir, sanitizeUser(to));
+                ensureDir(targetDir);
+                const std::string targetTasks = targetDir + TJ_SEP + "tasks.txt";
+                TaskManager targetManager;
+                targetManager.load(targetTasks);
+                if (!targetManager.add(title, Priority::Medium, due, "", "")) {
+                    respond(client, 500, "Internal Server Error", "application/json", errorJson("派发失败"));
+                } else {
+                    const std::vector<Task> all = targetManager.sorted(SortMode::Id);
+                    const int newId = all.empty() ? 0 : all.back().id;
+                    targetManager.addTag(newId, "派发:" + currentUser);
+                    {
+                        ScopedFileLock lock(targetTasks);
+                        targetManager.save(targetTasks);
+                    }
+                    appendLetter(targetDir + TJ_SEP + "tasks.txt",
+                                 currentUser + "\t" + localDateString() + "\tdove\t" +
+                                     escapeLine("派给你一项任务：" + title));
+                    respond(client, 200, "OK", "application/json",
+                            "{\"ok\":true,\"id\":" + std::to_string(newId) + "}");
+                }
+            }
+        } else if (path == "/api/account/delete") {
             std::lock_guard<std::mutex> authGuard(sessionsMutex);
             const std::string body = readBody(client, request, contentLengthOf(request));
             const Query form = parseQuery(body);
@@ -1850,11 +2176,27 @@ int main(int argc, char* argv[]) {
                 if (path == "/api/done") {
                     // 同一个接口做开关：已完成就取消，未完成就标记完成
                     bool wasDone = false;
+                    std::string dispatchedBy;
+                    std::string dispatchedTitle;
                     for (const Task& task : manager.sorted(SortMode::Id)) {
-                        if (task.id == id) wasDone = task.done;
+                        if (task.id != id) continue;
+                        wasDone = task.done;
+                        dispatchedTitle = task.title;
+                        for (const std::string& tag : task.tags) {
+                            if (tag.rfind("派发:", 0) == 0) dispatchedBy = tag.substr(std::string("派发:").size());
+                        }
                     }
                     ok = wasDone ? manager.markUndone(id) : manager.markDone(id);
                     if (ok) manager.setDoneAt(id, wasDone ? "" : localDateString());
+
+                    // 被派发的任务完成：给派发者回一封「已完成」的信
+                    if (ok && !wasDone && !dispatchedBy.empty() && users.find(dispatchedBy) != users.end()) {
+                        const std::string senderDir = userDataDir(baseDir, sanitizeUser(dispatchedBy));
+                        ensureDir(senderDir);
+                        appendLetter(senderDir + TJ_SEP + "tasks.txt",
+                                     currentUser + "\t" + localDateString() + "\tfeedback\t" +
+                                         escapeLine("「" + dispatchedTitle + "」已经完成啦 🎉"));
+                    }
 
                     // 重复任务：刚被勾选完成时，自动生成下一次
                     if (ok && !wasDone) {
