@@ -23,11 +23,11 @@ exit /b 2
 exit /b %ERRORLEVEL%
 
 :build_server
-"%GPP%" %FLAGS% "%ROOT%server.cpp" "%ROOT%task.cpp" -o "%ROOT%build\task_server.exe" -lws2_32 -lshell32
+"%GPP%" %FLAGS% "%ROOT%server.cpp" "%ROOT%http.cpp" "%ROOT%task.cpp" -o "%ROOT%build\task_server.exe" -lws2_32 -lshell32
 exit /b %ERRORLEVEL%
 
 :build_and_serve
-"%GPP%" %FLAGS% "%ROOT%server.cpp" "%ROOT%task.cpp" -o "%ROOT%build\task_server.exe" -lws2_32 -lshell32
+"%GPP%" %FLAGS% "%ROOT%server.cpp" "%ROOT%http.cpp" "%ROOT%task.cpp" -o "%ROOT%build\task_server.exe" -lws2_32 -lshell32
 if errorlevel 1 exit /b 1
 call "%ROOT%build\task_server.exe" 8080
 exit /b %ERRORLEVEL%

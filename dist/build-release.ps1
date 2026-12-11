@@ -15,7 +15,7 @@ Copy-Item (Join-Path $build 'app.ico') (Join-Path $proj 'assets\app.ico') -Force
 # 1. 主程序（图标 + 版本信息 + 静态链接）
 Push-Location $proj
 & $windres app.rc -O coff -o build_app_res.o
-& $gpp -std=c++17 -O2 -s -static server.cpp task.cpp build_app_res.o `
+& $gpp -std=c++17 -O2 -s -static server.cpp http.cpp task.cpp build_app_res.o `
        -o (Join-Path $build 'TaskJournal.exe') -lws2_32 -lshell32
 Pop-Location
 

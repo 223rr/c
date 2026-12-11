@@ -10,7 +10,7 @@ SRC_DIR="$(cd "$(dirname "$0")/../poject" && pwd)"
 
 echo "==> 上传源码到 ${HOST}:${REMOTE_DIR}/src"
 scp -i "$KEY" -o StrictHostKeyChecking=no -o UserKnownHostsFile=NUL \
-    "$SRC_DIR/server.cpp" "$SRC_DIR/page_html.h" "$SRC_DIR/task.cpp" "$SRC_DIR/task.h" "$SRC_DIR/compat_posix.h" \
+    "$SRC_DIR/server.cpp" "$SRC_DIR/http.cpp" "$SRC_DIR/http.h" "$SRC_DIR/platform.h" "$SRC_DIR/page_html.h" "$SRC_DIR/task.cpp" "$SRC_DIR/task.h" "$SRC_DIR/compat_posix.h" \
     "root@${HOST}:${REMOTE_DIR}/src/"
 
 echo "==> 上传音效（若有变化）"
@@ -21,7 +21,7 @@ echo "==> 远端编译并重启"
 ssh -i "$KEY" -o StrictHostKeyChecking=no -o UserKnownHostsFile=NUL "root@${HOST}" bash -s <<'REMOTE'
 set -e
 cd /opt/taskjournal/src
-g++ -std=c++17 -O2 -pthread server.cpp task.cpp -o /opt/taskjournal/taskjournal.new
+g++ -std=c++17 -O2 -pthread server.cpp http.cpp task.cpp -o /opt/taskjournal/taskjournal.new
 mv /opt/taskjournal/taskjournal.new /opt/taskjournal/taskjournal
 chown -R tj:tj /opt/taskjournal 2>/dev/null || true
 systemctl restart taskjournal
