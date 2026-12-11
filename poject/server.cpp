@@ -4402,8 +4402,38 @@ std::string shiftDate(const std::string& date, const std::string& repeat) {
 }
 
 // 写数据文件前先拿跨进程锁，避免两个实例同时写同一份 tasks.txt
+// 每天保存一份 tasks.txt 快照到同目录的 backups.txt，只保留最近 14 份
+void recordDailyBackup(const std::string& dataPath) {
+    std::string current;
+    if (!readFileBytes(dataPath, current) || current.empty()) return;
+
+    const std::string path = dirOf(dataPath) + TJ_SEP + "backups.txt";
+    const std::string marker = "@@ " + localDateString() + "\n";
+
+    std::string history;
+    readFileBytes(path, history);
+    if (history.find(marker) != std::string::npos) return; // 今天已经存过
+
+    history += marker + current;
+    if (history.back() != '\n') history.push_back('\n');
+
+    // 太长就只保留最近 14 段
+    if (history.size() > 400 * 1024) {
+        std::vector<std::size_t> marks;
+        for (std::size_t pos = history.find("@@ "); pos != std::string::npos;
+             pos = history.find("@@ ", pos + 3)) {
+            marks.push_back(pos);
+        }
+        if (marks.size() > 14) {
+            history = history.substr(marks[marks.size() - 14]);
+        }
+    }
+    writeFileBytes(path, history);
+}
+
 void saveTasksLocked(TaskManager& manager, const std::string& path) {
     ScopedFileLock lock(path);
+    recordDailyBackup(path);
     manager.save(path);
 }
 
@@ -4518,6 +4548,26 @@ std::string sha256Hex(const std::string& text) {
     return sha.final();
 }
 
+// 口令哈希：新格式 s2$<hash>，多轮拉伸；老的单轮哈希仍然可以校验，登录时顺便升级
+const int kHashRounds = 4000;
+
+std::string stretchHash(const std::string& salt, const std::string& pass) {
+    std::string value = sha256Hex(salt + pass);
+    for (int i = 1; i < kHashRounds; ++i) {
+        value = sha256Hex(value + salt);
+    }
+    return "s2$" + value;
+}
+
+bool verifyPassword(const std::string& salt, const std::string& pass, const std::string& stored) {
+    if (stored.compare(0, 3, "s2$") == 0) return stored == stretchHash(salt, pass);
+    return stored == sha256Hex(salt + pass);
+}
+
+bool passwordNeedsUpgrade(const std::string& stored) {
+    return stored.compare(0, 3, "s2$") != 0;
+}
+
 std::string randomToken() {
     static std::mt19937_64 rng(static_cast<std::uint64_t>(std::time(nullptr)) ^
                                std::random_device{}());
@@ -4538,9 +4588,54 @@ std::int64_t nowSeconds() { return static_cast<std::int64_t>(std::time(nullptr))
 
 const std::int64_t kSessionTtl = 30 * 24 * 60 * 60; // 30 天
 
+std::string headerValue(const std::string& request, const std::string& name);
+
+// 简单的滑动窗口限流：同一 IP 对登录/注册/找回的尝试次数
+struct RateLimiter {
+    std::mutex mutex;
+    std::map<std::string, std::deque<std::int64_t>> hits;
+
+    bool allow(const std::string& key, std::size_t limit, std::int64_t windowSeconds) {
+        std::lock_guard<std::mutex> guard(mutex);
+        std::deque<std::int64_t>& queue = hits[key];
+        const std::int64_t now = nowSeconds();
+        while (!queue.empty() && now - queue.front() > windowSeconds) queue.pop_front();
+        if (queue.size() >= limit) return false;
+        queue.push_back(now);
+        return true;
+    }
+};
+
+RateLimiter gRateLimiter;
+
+std::string clientAddress(const std::string& request) {
+    std::string ip = headerValue(request, "X-Real-IP:");
+    if (ip.empty()) ip = headerValue(request, "X-Forwarded-For:");
+    if (ip.empty()) return "local";
+    const std::size_t comma = ip.find(',');
+    if (comma != std::string::npos) ip = ip.substr(0, comma);
+    return trim(ip);
+}
+
 std::string usersFilePath(const std::string& base) { return base + TJ_SEP + "users.txt"; }
 std::string sessionsFilePath(const std::string& base) { return base + TJ_SEP + "sessions.txt"; }
 std::string recoveryFilePath(const std::string& base) { return base + TJ_SEP + "recovery.txt"; }
+
+void saveUsersFile(const std::string& baseDir,
+                   const std::map<std::string, std::pair<std::string, std::string>>& users) {
+    ScopedFileLock lock(usersFilePath(baseDir));
+    const std::string path = usersFilePath(baseDir);
+    const std::string temp = path + ".tmp";
+    {
+        std::ofstream out(temp);
+        if (!out) return;
+        for (const auto& item : users) {
+            out << item.first << "\t" << item.second.first << "\t" << item.second.second << "\n";
+        }
+    }
+    std::remove(path.c_str());
+    std::rename(temp.c_str(), path.c_str());
+}
 
 // 密保：recovery.txt 每行 账号\t盐\t答案哈希\t问题
 struct Recovery {
@@ -4656,7 +4751,7 @@ int resetPassword(const std::string& baseDir, const std::string& name) {
     }
 
     const std::string salt = randomToken().substr(0, 16);
-    const std::string hash = sha256Hex(salt + pass);
+    const std::string hash = stretchHash(salt, pass);
 
     std::ofstream out(usersFilePath(baseDir));
     for (const auto& item : lines) {
@@ -5247,6 +5342,17 @@ int main(int argc, char* argv[]) {
         const bool secureCookie = headerValue(request, "X-Forwarded-Proto:") == "https" ||
                                   std::getenv("TJ_SECURE") != nullptr;
 
+        // 登录 / 注册 / 找回：同一 IP 5 分钟内最多 12 次
+        const bool limitedPath = (path == "/api/login" || path == "/api/register" ||
+                                  path == "/api/recover");
+        if (limitedPath && !gRateLimiter.allow(clientAddress(request) + path, 12, 300)) {
+            respond(client, 429, "Too Many Requests", "application/json",
+                    errorJson("尝试太频繁了，请 5 分钟后再试"));
+            shutdown(client, SD_SEND);
+            closesocket(client);
+            return;
+        }
+
         if (path == "/login") {
             respond(client, 200, "OK", "text/html", kLoginHtml);
         } else if (path == "/register") {
@@ -5269,7 +5375,7 @@ int main(int argc, char* argv[]) {
                     respond(client, 409, "Conflict", "application/json", errorJson("账号已存在"));
                 } else {
                     const std::string salt = randomToken().substr(0, 16);
-                    const std::string hash = sha256Hex(salt + pass);
+                    const std::string hash = stretchHash(salt, pass);
                     users[key] = std::make_pair(salt, hash);
                     std::ofstream out(usersFilePath(baseDir), std::ios::app);
                     out << key << "\t" << salt << "\t" << hash << "\n";
@@ -5282,7 +5388,7 @@ int main(int argc, char* argv[]) {
                         std::map<std::string, Recovery> items = loadRecovery(baseDir);
                         Recovery item;
                         item.salt = randomToken().substr(0, 16);
-                        item.hash = sha256Hex(item.salt + answer);
+                        item.hash = stretchHash(item.salt, answer);
                         item.question = question;
                         items[key] = item;
                         saveRecovery(baseDir, items);
@@ -5294,9 +5400,14 @@ int main(int argc, char* argv[]) {
             } else {
                 const std::map<std::string, std::pair<std::string, std::string>>::const_iterator it =
                     users.find(key);
-                if (it == users.end() || sha256Hex(it->second.first + pass) != it->second.second) {
+                if (it == users.end() || !verifyPassword(it->second.first, pass, it->second.second)) {
                     respond(client, 401, "Unauthorized", "application/json", errorJson("账号或密码不对"));
                 } else {
+                    // 老格式哈希顺手升级成多轮拉伸
+                    if (passwordNeedsUpgrade(it->second.second)) {
+                        users[key] = std::make_pair(it->second.first, stretchHash(it->second.first, pass));
+                        saveUsersFile(baseDir, users);
+                    }
                     const std::string token = randomToken();
                     const std::int64_t expires = nowSeconds() + kSessionTtl;
                     sessions[token] = Session{key, expires};
@@ -5346,13 +5457,13 @@ int main(int argc, char* argv[]) {
             } else if (it == items.end()) {
                 respond(client, 400, "Bad Request", "application/json",
                         errorJson("该账号没有设置密保问题，请找管理员重置"));
-            } else if (it->second.hash != sha256Hex(it->second.salt + answer)) {
+            } else if (!verifyPassword(it->second.salt, answer, it->second.hash)) {
                 respond(client, 400, "Bad Request", "application/json", errorJson("密保答案不对"));
             } else if (pass.size() < 4) {
                 respond(client, 400, "Bad Request", "application/json", errorJson("新密码至少 4 位"));
             } else {
                 const std::string salt = randomToken().substr(0, 16);
-                const std::string hash = sha256Hex(salt + pass);
+                const std::string hash = stretchHash(salt, pass);
                 users[key] = std::make_pair(salt, hash);
 
                 std::vector<std::string> lines;
@@ -5396,7 +5507,7 @@ int main(int argc, char* argv[]) {
                 std::map<std::string, Recovery> items = loadRecovery(baseDir);
                 Recovery item;
                 item.salt = randomToken().substr(0, 16);
-                item.hash = sha256Hex(item.salt + answer);
+                item.hash = stretchHash(item.salt, answer);
                 item.question = question;
                 items[currentUser] = item;
                 saveRecovery(baseDir, items);
