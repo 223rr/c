@@ -812,6 +812,23 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .heat-legend i[data-l="2"] { background: #e8a88e; }
   .heat-legend i[data-l="3"] { background: #d1735a; }
   .heat-legend i[data-l="4"] { background: #a8412f; }
+  .heat i.anim { animation: heatIn .32s ease both; }
+  @keyframes heatIn {
+    from { opacity: 0; transform: scale(.35); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  /* 弹窗从下方带弹性升起 */
+  .modal.slide-up { animation: slideUp .42s cubic-bezier(.18, .9, .28, 1.16) both; }
+  @keyframes slideUp {
+    from {
+      opacity: 0;
+      transform: translateY(46px) rotate(-.4deg) scale(.97);
+    }
+    to {
+      opacity: 1;
+      transform: translate(var(--tx, 0px), var(--ty, 0px)) rotate(-.4deg);
+    }
+  }
   .heat-tip {
     position: fixed; z-index: 60; pointer-events: none;
     background: rgba(43, 42, 38, .93); color: #fff8ea;
@@ -1492,7 +1509,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 </div>
 
 <div class="modal-backdrop" id="statsModal" role="dialog" aria-modal="true" aria-labelledby="statsTitle">
-  <div class="modal wide">
+  <div class="modal wide slide-up">
     <h2 id="statsTitle">进度足迹</h2>
     <p class="hint" id="statsHint"></p>
 
@@ -2679,6 +2696,20 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       .catch(function (err) { setStatus(err.message, "err"); });
   });
 
+  // 数字从 0 滚到目标值
+  function animateNumber(el, target, suffix, duration) {
+    if (!el) return;
+    var startTime = null;
+    function tick(now) {
+      if (startTime === null) startTime = now;
+      var p = Math.min(1, (now - startTime) / duration);
+      var eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(target * eased) + (suffix || "");
+      if (p < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
   // 热力图悬停气泡：显示某天完成了多少
   var heatTip = null;
   function showHeatTip(event, day) {
@@ -2717,11 +2748,16 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         heat.appendChild(blank);
       }
 
+      var cellIndex = 0;
       days.forEach(function (day) {
         var cell = document.createElement("i");
         var level = day.count === 0 ? 0 : day.count === 1 ? 1 : day.count === 2 ? 2 :
                     day.count <= 4 ? 3 : 4;
         if (level) cell.setAttribute("data-l", String(level));
+        // 从左到右依次亮起，像一点点填色
+        cell.classList.add("anim");
+        cell.style.animationDelay = (cellIndex * 5) + "ms";
+        cellIndex += 1;
         cell.addEventListener("mouseenter", function (event) { showHeatTip(event, day); });
         cell.addEventListener("mousemove", moveHeatTip);
         cell.addEventListener("mouseleave", hideHeatTip);
@@ -2736,9 +2772,9 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         else break;
       }
       var ratio = stats.total ? Math.round((stats.done / stats.total) * 100) : 0;
-      $("statToday").textContent = String(todayCount);
-      $("statStreak").textContent = String(streak);
-      $("statRatio").textContent = ratio + "%";
+      animateNumber($("statToday"), todayCount, "", 520);
+      animateNumber($("statStreak"), streak, "", 620);
+      animateNumber($("statRatio"), ratio, "%", 700);
 
       // 带点人情味的提示语
       var hint;
