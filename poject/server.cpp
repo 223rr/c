@@ -247,7 +247,42 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .parsed.show { opacity: 1; }
   .parsed b { color: var(--red); font-weight: 700; }
 
-  /* 详细选项：聚焦或已有内容时展开 */
+  /* 参数胶囊：点开才显示对应面板 */
+  .composer { position: relative; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    font: inherit; font-size: 12.5px; color: var(--ink-soft);
+    background: rgba(255, 253, 244, .7);
+    border: 1px solid rgba(207, 193, 161, .85);
+    border-radius: 999px; padding: 3px 12px 4px; cursor: pointer;
+    transition: color .15s, border-color .15s, background .15s;
+  }
+  .chip:hover { color: var(--red); border-color: var(--red); }
+  .chip[aria-expanded="true"], .chip.on {
+    color: var(--red); border-color: var(--red);
+    background: rgba(255, 246, 214, .9);
+  }
+  .chip-ico { font-size: 12px; line-height: 1; opacity: .85; }
+  .pop {
+    position: absolute; left: 0; top: 100%; z-index: 15;
+    margin-top: 8px; min-width: 220px;
+    background: var(--paper); border: 1px solid #e3d8bd; border-radius: 8px;
+    box-shadow: 0 16px 30px -18px rgba(60, 48, 30, .7);
+    padding: 12px 14px;
+  }
+  .pop[hidden] { display: none; }
+  .pop-label {
+    display: block; font-size: 11.5px; letter-spacing: .14em; color: #a2977c;
+    font-family: "Segoe UI", system-ui, sans-serif; margin-bottom: 7px;
+  }
+  .pop input[type="date"], .pop input[type="text"], .pop select {
+    width: 100%; font: inherit; font-size: 14.5px; color: var(--ink);
+    background: transparent; border: 0; border-bottom: 1px solid rgba(205,193,165,.7);
+    padding: 4px 2px; outline: none;
+  }
+  .pop input:focus, .pop select:focus { border-bottom: 1.5px solid var(--red); }
+
   .details {
     overflow: hidden;
     max-height: 0;
@@ -1011,39 +1046,52 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       <div class="hint-err" id="hint">请写下任务内容</div>
       <div class="parsed" id="parsed"></div>
 
-      <div class="details" id="details">
-        <div class="detail-grid">
-          <div class="field">
-            <span class="field-label">轻重缓急</span>
-            <div class="seg" id="priority" role="group" aria-label="优先级">
-              <button type="button" data-v="3" aria-pressed="false">高</button>
-              <button type="button" data-v="2" aria-pressed="true">中</button>
-              <button type="button" data-v="1" aria-pressed="false">低</button>
-            </div>
-          </div>
-          <label class="field">
-            <span class="field-label">截止日</span>
-            <input type="date" id="due" aria-label="截止日期">
-          </label>
-          <label class="field" id="targetField" hidden>
-            <span class="field-label">目标完成日</span>
-            <input type="date" id="target" aria-label="目标完成日">
-          </label>
-          <label class="field">
-            <span class="field-label">重复</span>
-            <select id="repeat" aria-label="重复规则">
-              <option value="">不重复</option>
-              <option value="daily">每天</option>
-              <option value="weekly">每周</option>
-              <option value="monthly">每月</option>
-            </select>
-          </label>
-          <label class="field">
-            <span class="field-label">标签</span>
-            <input type="text" id="tags" placeholder="工作 生活" maxlength="60" aria-label="标签">
-          </label>
+      <div class="chips" id="chips">
+        <button type="button" class="chip" data-pop="popDue" id="chipDue" aria-expanded="false">
+          <span class="chip-ico">📅</span><span id="chipDueText">今天</span>
+        </button>
+        <button type="button" class="chip" data-pop="popPriority" id="chipPriority" aria-expanded="false">
+          <span class="chip-ico">🚩</span><span id="chipPriorityText">中</span>
+        </button>
+        <button type="button" class="chip" data-pop="popTags" id="chipTags" aria-expanded="false">
+          <span class="chip-ico">🏷️</span><span id="chipTagsText">标签</span>
+        </button>
+        <button type="button" class="chip" data-pop="popRepeat" id="chipRepeat" aria-expanded="false">
+          <span class="chip-ico">🔄</span><span id="chipRepeatText">不重复</span>
+        </button>
+        <button type="button" class="chip" data-pop="popTarget" id="chipTarget" aria-expanded="false">
+          <span class="chip-ico">🎯</span><span id="chipTargetText">目标日</span>
+        </button>
+      </div>
+
+      <div class="pop" id="popDue" hidden>
+        <span class="pop-label">截止日</span>
+        <input type="date" id="due" aria-label="截止日期">
+      </div>
+      <div class="pop" id="popPriority" hidden>
+        <span class="pop-label">轻重缓急</span>
+        <div class="seg" id="priority" role="group" aria-label="优先级">
+          <button type="button" data-v="3" aria-pressed="false">高</button>
+          <button type="button" data-v="2" aria-pressed="true">中</button>
+          <button type="button" data-v="1" aria-pressed="false">低</button>
         </div>
-        <button type="button" class="more-toggle" id="moreToggle">＋ 目标完成日</button>
+      </div>
+      <div class="pop" id="popTags" hidden>
+        <span class="pop-label">标签（空格分隔）</span>
+        <input type="text" id="tags" placeholder="工作 生活" maxlength="60" aria-label="标签">
+      </div>
+      <div class="pop" id="popRepeat" hidden>
+        <span class="pop-label">重复</span>
+        <select id="repeat" aria-label="重复规则">
+          <option value="">不重复</option>
+          <option value="daily">每天</option>
+          <option value="weekly">每周</option>
+          <option value="monthly">每月</option>
+        </select>
+      </div>
+      <div class="pop" id="popTarget" hidden>
+        <span class="pop-label">目标完成日</span>
+        <input type="date" id="target" aria-label="目标完成日">
       </div>
     </form>
 
@@ -1485,28 +1533,68 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     if (parsed.priority) setPriority(parsed.priority);
   }
 
-  /* ---------- 展开/收起 ---------- */
-  function openDetails(open) {
-    $("details").classList.toggle("open", !!open);
+  /* ---------- 参数胶囊 ---------- */
+  var chips = $("chips");
+  function closePops() {
+    Array.prototype.forEach.call(chips.querySelectorAll(".chip"), function (chip) {
+      chip.setAttribute("aria-expanded", "false");
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".pop"), function (pop) {
+      pop.hidden = true;
+    });
   }
-  function detailsOpen() { return $("details").classList.contains("open"); }
+  function togglePop(chip) {
+    var pop = $(chip.dataset.pop);
+    var willOpen = pop.hidden;
+    closePops();
+    if (willOpen) {
+      pop.hidden = false;
+      chip.setAttribute("aria-expanded", "true");
+      var input = pop.querySelector("input, select");
+      if (input) input.focus();
+    }
+  }
+  chips.addEventListener("click", function (event) {
+    var chip = event.target.closest(".chip");
+    if (chip) togglePop(chip);
+  });
+  document.addEventListener("click", function (event) {
+    if (!event.target.closest("#chips") && !event.target.closest(".pop")) closePops();
+  });
 
-  $("title").addEventListener("focus", function () { openDetails(true); });
+  // 胶囊上显示当前选中的值
+  function syncChipTexts() {
+    var due = $("due").value;
+    $("chipDueText").textContent = due ? (due === today() ? "今天" : due.slice(5)) : "截止日";
+    var pri = state.priority;
+    $("chipPriorityText").textContent = PRIORITY_TEXT[pri] || "中";
+    var tag = $("tags").value.trim();
+    $("chipTagsText").textContent = tag ? tag.split(/\s+/).slice(0, 2).join(" ") : "标签";
+    var rep = $("repeat").value;
+    $("chipRepeatText").textContent = rep === "daily" ? "每天" : rep === "weekly" ? "每周" :
+                                      rep === "monthly" ? "每月" : "不重复";
+    var target = $("target").value;
+    $("chipTargetText").textContent = target ? target.slice(5) : "目标日";
+    $("chipDue").classList.toggle("on", !!due);
+    $("chipPriority").classList.toggle("on", pri !== 2);
+    $("chipTags").classList.toggle("on", !!tag);
+    $("chipRepeat").classList.toggle("on", !!rep);
+    $("chipTarget").classList.toggle("on", !!target);
+  }
+  ["due", "tags", "repeat", "target"].forEach(function (id) {
+    $(id).addEventListener("input", syncChipTexts);
+    $(id).addEventListener("change", syncChipTexts);
+  });
+
+  $("title").addEventListener("focus", function () { syncChipTexts(); });
   $("title").addEventListener("input", function () {
     $("hint").classList.remove("show");
     $("title").classList.remove("bad");
-    if (this.value.trim()) openDetails(true);
     var parsed = parseQuick(this.value);
     showParsed(parsed);
     applyParsed(parsed);
     syncDateStyle($("due"));
-  });
-
-  $("moreToggle").addEventListener("click", function () {
-    var field = $("targetField");
-    field.hidden = !field.hidden;
-    this.textContent = field.hidden ? "＋ 目标完成日" : "－ 收起目标完成日";
-    openDetails(true);
+    syncChipTexts();
   });
 
   function setPriority(value) {
@@ -1514,6 +1602,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     Array.prototype.forEach.call($("priority").querySelectorAll("button"), function (btn) {
       btn.setAttribute("aria-pressed", String(Number(btn.dataset.v) === value));
     });
+    syncChipTexts();
   }
 
   /* ---------- 列表 ---------- */
@@ -1748,7 +1837,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     var title = parsed.title || raw;
     var priority = parsed.priority || state.priority;
     var due = parsed.due || $("due").value || today();
-    var target = $("targetField").hidden ? "" : $("target").value;
+    var target = $("target").value;
     if (target && target > due) {
       setStatus("目标完成日不能晚于截止日", "err");
       return;
@@ -1770,7 +1859,8 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       $("tags").value = "";
       $("parsed").className = "parsed";
       $("parsed").innerHTML = "";
-      openDetails(false);
+      closePops();
+      syncChipTexts();
       return refresh(data.id);
     }).then(function () {
       setStatus("已记下 ✎", "ok");
@@ -1780,7 +1870,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   $("title").addEventListener("keydown", function (event) {
     if (event.key === "Escape") {
       this.value = "";
-      openDetails(false);
+      closePops();
       $("parsed").className = "parsed";
       this.blur();
     }
@@ -2253,7 +2343,10 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     if (!moreMenu.hidden && !event.target.closest(".corner-tools")) closeMoreMenu();
   });
   document.addEventListener("keydown", function (event) {
-    if (event.key === "Escape") closeMoreMenu();
+    if (event.key === "Escape") {
+      closeMoreMenu();
+      closePops();
+    }
   });
 
   /* ---------- 导入 ---------- */
@@ -3049,6 +3142,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   $("due").value = today();
   syncDateStyle($("due"));
   syncDateStyle($("target"));
+  syncChipTexts();
   sortButtons();
   loadSound();
   loadDecor();
