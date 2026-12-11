@@ -549,12 +549,37 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .trash .empty-line { color: #a2977c; font-size: 14px; border: 0; }
 
   /* 复盘 / 打卡 */
-  .modal.wide { max-width: 620px; }
+  .modal.wide { max-width: 560px; }
   .modal textarea {
     width: 100%; min-height: 110px; resize: vertical;
     font: inherit; font-size: 15px; line-height: 27px; color: var(--ink);
     background: repeating-linear-gradient(transparent 0 26px, rgba(200, 190, 165, .45) 26px 27px);
     border: 0; outline: none; padding: 0 2px; margin: 6px 0 14px;
+  }
+
+  /* 打卡面板 */
+  .stat-cards {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0 16px;
+  }
+  .stat-card {
+    background: rgba(255, 246, 214, .45);
+    border: 1px solid rgba(206, 192, 162, .55);
+    border-radius: 8px; padding: 12px 8px 10px; text-align: center;
+  }
+  .stat-num {
+    display: block; font-size: 24px; line-height: 1.2; color: var(--red); letter-spacing: .02em;
+  }
+  .stat-label {
+    display: block; margin-top: 4px; font-size: 11.5px; letter-spacing: .12em;
+    color: #a2977c; font-family: "Segoe UI", system-ui, sans-serif;
+  }
+  .heat-box {
+    border: 1px solid rgba(206, 192, 162, .45);
+    border-radius: 8px; padding: 10px 12px 8px; background: rgba(255, 253, 244, .55);
+  }
+  .heat-title {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 12px; color: #a2977c; letter-spacing: .1em; margin-bottom: 6px;
   }
   .heat {
     display: grid;
@@ -564,7 +589,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     gap: 3px;
     justify-content: start;
     overflow-x: auto;
-    padding: 4px 0 10px;
+    padding: 2px 0 8px;
   }
   .heat i { width: 13px; height: 13px; border-radius: 2px; background: #efe7cf; display: block; }
   .heat i[data-l="1"] { background: #dfe5c4; }
@@ -572,7 +597,10 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .heat i[data-l="3"] { background: #9dbe86; }
   .heat i[data-l="4"] { background: #74986a; }
   .heat i.blank { background: transparent; }
-  .heat-legend { font-size: 12px; color: var(--ink-soft); display: flex; gap: 6px; align-items: center; }
+  .heat-legend {
+    font-size: 11.5px; color: var(--ink-soft); display: flex; gap: 5px; align-items: center;
+    justify-content: flex-end; padding-top: 4px;
+  }
   .heat-legend i { width: 11px; height: 11px; border-radius: 2px; display: inline-block; background: #efe7cf; }
   .heat-legend i[data-l="2"] { background: #c3d6a8; }
   .heat-legend i[data-l="4"] { background: #74986a; }
@@ -944,8 +972,8 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 <div class="wrap">
   <div class="corner-tools">
     <button type="button" id="openTags" class="icon-btn" title="标签" aria-label="标签">#</button>
-    <button type="button" id="openStats" class="icon-btn" title="打卡" aria-label="打卡">✓</button>
-    <button type="button" id="moreBtn" class="icon-btn" title="更多" aria-label="更多">···</button>
+    <button type="button" id="openStats" class="icon-btn" title="打卡" aria-label="打卡">签</button>
+    <button type="button" id="moreBtn" class="icon-btn" title="更多" aria-label="更多">…</button>
     <div class="more-menu" id="moreMenu" hidden>
       <button type="button" id="openTrash">回收站</button>
       <button type="button" id="openImport">导入任务</button>
@@ -1223,9 +1251,20 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   <div class="modal wide">
     <h2 id="statsTitle">打卡</h2>
     <p class="hint" id="statsHint"></p>
-    <div class="heat" id="heat"></div>
-    <div class="heat-legend"><span>少</span><i></i><i data-l="2"></i><i data-l="4"></i><span>多</span></div>
-    <div class="actions-row" style="margin-top:12px">
+
+    <div class="stat-cards">
+      <div class="stat-card"><span class="stat-num" id="statToday">0</span><span class="stat-label">今日完成</span></div>
+      <div class="stat-card"><span class="stat-num" id="statStreak">0</span><span class="stat-label">连续天数</span></div>
+      <div class="stat-card"><span class="stat-num" id="statRatio">0%</span><span class="stat-label">完成率</span></div>
+    </div>
+
+    <div class="heat-box">
+      <div class="heat-title"><span>最近 12 周</span><span id="heatRange"></span></div>
+      <div class="heat" id="heat"></div>
+      <div class="heat-legend"><span>少</span><i></i><i data-l="2"></i><i data-l="4"></i><span>多</span></div>
+    </div>
+
+    <div class="actions-row" style="margin-top:14px">
       <button type="button" id="statsClose">知道了</button>
     </div>
   </div>
@@ -2317,7 +2356,8 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       var heat = $("heat");
       heat.innerHTML = "";
 
-      var first = new Date(stats.days[0].date + "T00:00:00");
+      var days = stats.days;
+      var first = new Date(days[0].date + "T00:00:00");
       var pad = (first.getDay() + 6) % 7; // 让每列从周一开始
       for (var p = 0; p < pad; p++) {
         var blank = document.createElement("i");
@@ -2325,7 +2365,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         heat.appendChild(blank);
       }
 
-      stats.days.forEach(function (day) {
+      days.forEach(function (day) {
         var cell = document.createElement("i");
         var level = day.count === 0 ? 0 : day.count === 1 ? 1 : day.count === 2 ? 2 :
                     day.count <= 4 ? 3 : 4;
@@ -2334,7 +2374,21 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         heat.appendChild(cell);
       });
 
-      $("statsHint").textContent = "最近 12 周 · 累计完成 " + stats.done + " / " + stats.total + " 项";
+      // 概要数字
+      var todayCount = days.length ? days[days.length - 1].count : 0;
+      var streak = 0;
+      for (var k = days.length - 1; k >= 0; k--) {
+        if (days[k].count > 0) streak += 1;
+        else break;
+      }
+      var ratio = stats.total ? Math.round((stats.done / stats.total) * 100) : 0;
+      $("statToday").textContent = String(todayCount);
+      $("statStreak").textContent = String(streak);
+      $("statRatio").textContent = ratio + "%";
+      $("heatRange").textContent = days.length
+        ? days[0].date.slice(5) + " ~ " + days[days.length - 1].date.slice(5)
+        : "";
+      $("statsHint").textContent = "累计完成 " + stats.done + " / " + stats.total + " 项";
       $("statsModal").classList.add("show");
     }).catch(function (err) { setStatus(err.message, "err"); });
   }
