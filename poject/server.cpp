@@ -838,6 +838,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
   .heat-legend i {
     width: 11px; height: 11px; border-radius: 50%; display: inline-block; background: #f4ead4;
+    vertical-align: middle; flex: 0 0 auto;
     -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
     -webkit-mask-position: center; mask-position: center;
     -webkit-mask-size: contain; mask-size: contain;
@@ -898,7 +899,8 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
   .marks-row .set-label { margin-right: 4px; }
   .mark-btn {
-    width: 28px; height: 28px; border: 0; background: transparent;
+    width: 28px; height: 28px; border: 0; background: transparent; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center;
     font-size: 14px; line-height: 1; color: var(--ink-soft); cursor: pointer;
     opacity: .6; transition: opacity .15s, color .15s, transform .15s;
   }
