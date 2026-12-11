@@ -601,20 +601,29 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .moods button[aria-pressed="true"] { background: var(--p2-bg); border-color: var(--p2-bg); color: var(--p2-fg); font-weight: 700; }
 
   /* 声音设置 */
-  .sound-modal { width: min(430px, 92vw); }
-  .set-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px dashed rgba(190,175,140,.35); }
-  .set-row:last-of-type { border-bottom: 0; }
-  .set-row.column { flex-direction: column; align-items: flex-start; gap: 8px; }
-  .set-label { font-size: 12.5px; letter-spacing: .14em; color: var(--ink-soft); font-family: "Segoe UI", system-ui, sans-serif; }
-  .set-row .state { font-size: 12px; color: #a89c80; }
-  .set-row.sub { padding: 0 0 10px; border-bottom: 1px dashed rgba(190,175,140,.35); }
-  .set-row.sub button {
-    font: inherit; font-size: 12.5px; padding: 4px 14px;
-    border: 1px solid #d8cbaa; background: #fffdf6; border-radius: 999px;
-    color: var(--ink-soft); cursor: pointer;
+  .sound-modal { width: min(420px, 92vw); }
+  .set-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 13px 0; border-bottom: 1px solid rgba(206, 192, 162, .35);
   }
-  .set-row.sub button:hover { border-color: var(--red); color: var(--red); }
-  .set-row input[type=range] { width: 100%; accent-color: var(--red); }
+  .set-row:last-of-type { border-bottom: 0; }
+  .set-row.column { flex-direction: column; align-items: stretch; gap: 10px; }
+  .set-label {
+    font-size: 12.5px; letter-spacing: .14em; color: var(--ink-soft);
+    font-family: "Segoe UI", system-ui, sans-serif;
+  }
+  .set-row .state { font-size: 12px; color: #a89c80; margin-left: auto; }
+  .set-row.sub { padding: 2px 0 12px; border-bottom: 1px solid rgba(206, 192, 162, .35); }
+  .set-row.column .state { margin-left: 0; }
+  .set-row.sub button {
+    font: inherit; font-size: 12.5px; padding: 5px 15px;
+    border: 1px solid #d8cbaa; background: #fffdf6; border-radius: 999px;
+    color: var(--ink-soft); cursor: pointer; transition: border-color .15s, color .15s, background .15s;
+  }
+  .set-row.sub button:hover { border-color: var(--red); color: var(--red); background: #fffafa; }
+  .set-row input[type=range] {
+    width: 100%; accent-color: var(--red); height: 4px; cursor: pointer;
+  }
   .toggle { position: relative; width: 40px; height: 22px; margin-left: auto; flex: none; }
   .toggle input { opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
   .toggle span {
@@ -628,17 +637,6 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
   .toggle input:checked + span { background: var(--red); }
   .toggle input:checked + span::after { transform: translateX(18px); }
-  .pill-group { display: flex; flex-wrap: wrap; gap: 8px; }
-  .pill-group button {
-    font: inherit; font-size: 13px; padding: 5px 15px; border-radius: 999px;
-    border: 1px solid #d8cbaa; background: transparent; color: var(--ink-soft); cursor: pointer;
-    transition: border-color .15s, color .15s;
-  }
-  .pill-group button:hover { border-color: var(--red); color: var(--red); }
-  .pill-group button[aria-pressed="true"] {
-    background: var(--p2-bg); border-color: var(--p2-bg); color: var(--p2-fg); font-weight: 700;
-  }
-  .pill-group button.missing { border-style: dashed; }
 
   /* 标签 */
   .tagchip {
@@ -790,10 +788,12 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .status.err { color: var(--red); }
   .status.ok { color: var(--p1-fg); }
 
-  /* 提醒弹窗 */
+  /* 弹窗 */
   .modal-backdrop {
     position: fixed; inset: 0; z-index: 30;
-    background: rgba(60, 48, 30, .32);
+    background: rgba(58, 45, 28, .34);
+    backdrop-filter: blur(2.5px);
+    -webkit-backdrop-filter: blur(2.5px);
     display: none; align-items: center; justify-content: center;
     padding: 20px;
   }
@@ -801,43 +801,56 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .modal {
     position: relative;
     width: 100%; max-width: 430px;
+    max-height: 86vh; overflow-y: auto;
     background: var(--paper);
-    border: 1px solid #e3d8bd;
-    box-shadow: 0 22px 46px -20px rgba(60, 48, 30, .75);
-    padding: 26px 28px 20px;
+    border: 1px solid #e6dcc2;
+    border-radius: 10px;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, .8) inset,
+                0 26px 52px -24px rgba(60, 48, 30, .8),
+                0 4px 12px -6px rgba(60, 48, 30, .35);
+    padding: 24px 26px 18px;
+    scrollbar-width: thin;
     /* 拖动时改 --tx/--ty 即可，旋转不变 */
-    transform: translate(var(--tx, 0px), var(--ty, 0px)) rotate(-.5deg);
-    animation: pop .26s ease both;
+    transform: translate(var(--tx, 0px), var(--ty, 0px)) rotate(-.4deg);
+    animation: pop .26s cubic-bezier(.2, .9, .3, 1.15) both;
   }
+  .modal::-webkit-scrollbar { width: 6px; }
+  .modal::-webkit-scrollbar-thumb { background: #ded2b8; border-radius: 3px; }
   .modal h2 { cursor: grab; user-select: none; }
   .dragging { cursor: grabbing; user-select: none; }
   .dragging h2 { cursor: grabbing; }
   @keyframes pop {
     from {
       opacity: 0;
-      transform: translate(var(--tx, 0px), calc(var(--ty, 0px) - 10px)) rotate(-.5deg) scale(.97);
+      transform: translate(var(--tx, 0px), calc(var(--ty, 0px) - 10px)) rotate(-.4deg) scale(.97);
     }
-    to { opacity: 1; transform: translate(var(--tx, 0px), var(--ty, 0px)) rotate(-.5deg); }
+    to { opacity: 1; transform: translate(var(--tx, 0px), var(--ty, 0px)) rotate(-.4deg); }
   }
-  .modal h2 { margin: 0 0 2px; font-size: 21px; letter-spacing: .06em; color: var(--red); }
-  .modal .hint { margin: 0 0 12px; font-size: 13px; color: var(--ink-soft); }
-  .modal ul { margin: 0 0 16px; max-height: 40vh; overflow: auto; }
+  .modal h2 {
+    margin: 0 0 6px; font-size: 20px; letter-spacing: .08em; color: var(--red);
+    padding-bottom: 8px; border-bottom: 1px solid rgba(158, 66, 50, .18);
+  }
+  .modal .hint { margin: 0 0 6px; font-size: 12.5px; line-height: 1.7; color: #9b9077; }
+  .modal ul { margin: 6px 0 14px; max-height: 40vh; overflow: auto; }
   .modal li {
     display: flex; gap: 8px; align-items: baseline;
     padding: 7px 0; border-bottom: 1px dashed var(--rule); font-size: 15px;
   }
   .modal li:last-child { border-bottom: 0; }
   .modal li .when { color: var(--red); font-size: 13px; white-space: nowrap; }
-  .modal .actions-row { text-align: right; }
+  .modal .actions-row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
   .modal button {
     font: inherit; font-size: 14px; letter-spacing: .12em;
     color: #fff8ea; background: var(--red);
-    border: 0; border-radius: 3px;
+    border: 0; border-radius: 5px;
     padding: 7px 22px 8px; cursor: pointer;
+    transition: filter .16s, transform .12s, border-color .16s, color .16s;
   }
+  .modal button:hover { filter: brightness(1.06); }
+  .modal button:active { transform: translateY(1px); }
   .modal button.cancel {
     background: transparent; color: var(--ink-soft);
-    border: 1px solid #cdbf9f; margin-right: 8px;
+    border: 1px solid #cdbf9f; margin-right: 0;
   }
   .modal button.cancel:hover { color: var(--red); border-color: var(--red); filter: none; }
 
@@ -1074,7 +1087,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 <div class="modal-backdrop" id="soundModal" role="dialog" aria-modal="true" aria-labelledby="soundTitle">
   <div class="modal sound-modal">
     <h2 id="soundTitle">声音</h2>
-    <p class="hint">按钮音效可换成自己的音频；环境音先占位，导入音频后即可播放</p>
+    <p class="hint">按钮音效与背景音乐都可以换成自己的音频文件</p>
 
     <div class="set-row">
       <span class="set-label">按钮音效</span>
@@ -1092,18 +1105,6 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <div class="set-row sub">
       <button type="button" id="pickBgm">更换音乐</button>
       <span class="state" id="bgmState">未自定义</span>
-    </div>
-
-    <div class="set-row column">
-      <span class="set-label">环境音</span>
-      <div class="pill-group" id="ambRow">
-        <button type="button" data-amb="">关闭</button>
-        <button type="button" data-amb="rain">雨声</button>
-        <button type="button" data-amb="fire">篝火</button>
-        <button type="button" data-amb="cafe">咖啡馆</button>
-        <button type="button" data-amb="white">白噪音</button>
-      </div>
-      <span class="state" id="ambState">音频待导入</span>
     </div>
 
     <div class="set-row column">
@@ -2525,22 +2526,17 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     sfx: localStorage.getItem("tj_sfx") !== "0",
     bgm: localStorage.getItem("tj_bgm") === "1",
     vol: Number(localStorage.getItem("tj_vol") || 60),
-    amb: localStorage.getItem("tj_amb") || "rain",
     clickUrl: "",
-    bgmUrl: "",
-    ambUrl: "",
-    ambFiles: {}
+    bgmUrl: ""
   };
   var audioCtx = null;
   var masterGain = null;
-  var noiseBuffer = null;
   var bgmEl = null;
 
   function persistSound() {
     localStorage.setItem("tj_sfx", sound.sfx ? "1" : "0");
     localStorage.setItem("tj_bgm", sound.bgm ? "1" : "0");
     localStorage.setItem("tj_vol", String(sound.vol));
-    localStorage.setItem("tj_amb", sound.amb || "");
   }
 
   function volume() { return Math.max(0, Math.min(1, sound.vol / 100)); }
@@ -2742,62 +2738,16 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
 
   function ensureBgm() {
-    if (!sound.bgm) {
+    if (!sound.bgm || !sound.bgmUrl) {
       if (bgmEl) bgmEl.pause();
-      stopAmbient();
       return;
     }
-    if (sound.bgmUrl) {
-      stopAmbient();
-      if (!bgmEl) {
-        bgmEl = new Audio(sound.bgmUrl);
-        bgmEl.loop = true;
-      }
-      bgmEl.volume = Math.max(0, Math.min(1, volume() * 0.5));
-      if (bgmEl.paused) bgmEl.play().catch(function () {});
-      return;
+    if (!bgmEl) {
+      bgmEl = new Audio(sound.bgmUrl);
+      bgmEl.loop = true;
     }
-    if (bgmEl) bgmEl.pause();
-    // 没上传音乐时，用选中的环境音
-    if (sound.amb) startAmbientIfNeeded(sound.amb);
-    else stopAmbient();
-  }
-
-  function startAmbientIfNeeded(kind) {
-    if (ambient.kind === kind && ambient.el) {
-      ambient.el.volume = Math.max(0, Math.min(1, volume() * 0.6));
-      return;
-    }
-    startAmbient(kind);
-  }
-
-  // 环境音：暂不内置音源，先保留入口；后续导入音频即自动生效
-  var ambient = { el: null, kind: "" };
-
-  function startAmbient(kind) {
-    stopAmbient();
-    ambient.kind = kind;
-    if (!kind || !sound.ambUrl) return;
-    ambient.el = new Audio(sound.ambUrl);
-    ambient.el.loop = true;
-    ambient.el.volume = Math.max(0, Math.min(1, volume() * 0.6));
-    ambient.el.play().catch(function () {});
-  }
-
-  function stopAmbient() {
-    ambient.kind = "";
-    if (ambient.el) {
-      try { ambient.el.pause(); } catch (err) {}
-      ambient.el = null;
-    }
-  }
-
-  function startAmbientIfNeeded(kind) {
-    if (ambient.kind === kind && ambient.el) {
-      ambient.el.volume = Math.max(0, Math.min(1, volume() * 0.6));
-      return;
-    }
-    startAmbient(kind);
+    bgmEl.volume = Math.max(0, Math.min(1, volume() * 0.5));
+    if (bgmEl.paused) bgmEl.play().catch(function () {});
   }
 
   // 第一次点击后才有权限播放音频，所以挂在全局点击上
@@ -2812,8 +2762,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     $("bgmOn").checked = sound.bgm;
     $("vol").value = String(sound.vol);
     $("sfxState").textContent = sound.clickUrl ? "已自定义" : "未自定义（默认提示音）";
-    $("bgmState").textContent = sound.bgmUrl ? "已自定义" : "未自定义（用环境音）";
-    renderAmbientButtons();
+    $("bgmState").textContent = sound.bgmUrl ? "已自定义" : "未自定义";
   }
 
   $("openSound").addEventListener("click", function () {
@@ -2842,42 +2791,10 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     sound.vol = Number(this.value);
     persistSound();
     if (bgmEl) bgmEl.volume = Math.max(0, Math.min(1, (sound.vol / 100) * 0.5));
-    if (ambient.el) ambient.el.volume = Math.max(0, Math.min(1, volume() * 0.6));
   });
 
   $("pickSfx").addEventListener("click", function () { $("sfxFile").click(); });
   $("pickBgm").addEventListener("click", function () { $("bgmFile").click(); });
-
-  function ambientUrlOf(kind) {
-    return (sound.ambFiles && kind && sound.ambFiles[kind]) ? sound.ambFiles[kind] : "";
-  }
-
-  function renderAmbientButtons() {
-    Array.prototype.forEach.call($("ambRow").querySelectorAll("button[data-amb]"), function (button) {
-      var kind = button.dataset.amb || "";
-      button.setAttribute("aria-pressed", String(kind === sound.amb));
-      button.classList.toggle("missing", !!kind && !ambientUrlOf(kind));
-      button.title = !kind ? "关闭环境音" : (ambientUrlOf(kind) ? "播放" : "音频还没有导入");
-    });
-    var hint = $("ambState");
-    if (hint) {
-      if (!sound.amb) hint.textContent = "已关闭";
-      else hint.textContent = ambientUrlOf(sound.amb) ? "已导入" : "音频待导入";
-    }
-  }
-
-  $("ambRow").addEventListener("click", function (event) {
-    var button = event.target.closest("button[data-amb]");
-    if (!button) return;
-    sound.amb = button.dataset.amb || "";
-    sound.ambUrl = ambientUrlOf(sound.amb);
-    persistSound();
-    renderAmbientButtons();
-    if (sound.bgm && !sound.bgmUrl) {
-      stopAmbient();
-      if (sound.amb) startAmbient(sound.amb);
-    }
-  });
 
   function uploadSound(kind, file) {
     return fetch("/api/audio?kind=" + kind + "&name=" + encodeURIComponent(file.name),
@@ -2914,12 +2831,6 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     return api("/api/audio").then(function (data) {
       sound.clickUrl = data.click ? "/audio?kind=click&v=" + Date.now() : "";
       sound.bgmUrl = data.bgm ? "/audio?kind=bgm&v=" + Date.now() : "";
-      sound.ambFiles = {};
-      ["rain", "fire", "cafe", "white"].forEach(function (kind) {
-        if (data["amb_" + kind]) sound.ambFiles[kind] = "/audio?kind=amb_" + kind + "&v=" + Date.now();
-      });
-      sound.ambUrl = ambientUrlOf(sound.amb);
-      renderAmbientButtons();
       if ($("soundModal").classList.contains("show")) renderSound();
     }).catch(function () {});
   }
