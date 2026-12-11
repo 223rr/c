@@ -782,27 +782,46 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
   .heat {
     display: grid;
-    grid-template-rows: repeat(7, 13px);
+    grid-template-rows: repeat(7, 14px);
     grid-auto-flow: column;
-    grid-auto-columns: 13px;
-    gap: 3px;
+    grid-auto-columns: 14px;
+    gap: 4px;
     justify-content: start;
     overflow-x: auto;
     padding: 2px 0 8px;
   }
-  .heat i { width: 13px; height: 13px; border-radius: 2px; background: #efe7cf; display: block; }
-  .heat i[data-l="1"] { background: #dfe5c4; }
-  .heat i[data-l="2"] { background: #c3d6a8; }
-  .heat i[data-l="3"] { background: #9dbe86; }
-  .heat i[data-l="4"] { background: #74986a; }
+  /* 暖色圆点，像用红笔点下的墨点 */
+  .heat i {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: #f4ead4; display: block; cursor: default;
+    transition: transform .12s, box-shadow .12s;
+  }
+  .heat i[data-l="1"] { background: #f2d3c2; }
+  .heat i[data-l="2"] { background: #e8a88e; }
+  .heat i[data-l="3"] { background: #d1735a; }
+  .heat i[data-l="4"] { background: #a8412f; box-shadow: 0 0 0 1px rgba(120, 40, 25, .18) inset; }
+  .heat i:hover { transform: scale(1.4); box-shadow: 0 2px 5px -2px rgba(90, 40, 25, .6); }
   .heat i.blank { background: transparent; }
+  .heat i.blank:hover { transform: none; box-shadow: none; }
   .heat-legend {
     font-size: 11.5px; color: var(--ink-soft); display: flex; gap: 5px; align-items: center;
     justify-content: flex-end; padding-top: 4px;
   }
-  .heat-legend i { width: 11px; height: 11px; border-radius: 2px; display: inline-block; background: #efe7cf; }
-  .heat-legend i[data-l="2"] { background: #c3d6a8; }
-  .heat-legend i[data-l="4"] { background: #74986a; }
+  .heat-legend i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; background: #f4ead4; }
+  .heat-legend i[data-l="1"] { background: #f2d3c2; }
+  .heat-legend i[data-l="2"] { background: #e8a88e; }
+  .heat-legend i[data-l="3"] { background: #d1735a; }
+  .heat-legend i[data-l="4"] { background: #a8412f; }
+  .heat-tip {
+    position: fixed; z-index: 60; pointer-events: none;
+    background: rgba(43, 42, 38, .93); color: #fff8ea;
+    font: 12.5px/1.5 "Segoe UI", system-ui, sans-serif;
+    padding: 4px 9px; border-radius: 5px; white-space: nowrap;
+    box-shadow: 0 6px 14px -8px rgba(0, 0, 0, .8);
+    opacity: 0; transform: translateY(4px);
+    transition: opacity .12s, transform .12s;
+  }
+  .heat-tip.show { opacity: 1; transform: none; }
 
   /* 贴纸 / 专注计时 */
   .stickers { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
@@ -2660,6 +2679,29 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       .catch(function (err) { setStatus(err.message, "err"); });
   });
 
+  // 热力图悬停气泡：显示某天完成了多少
+  var heatTip = null;
+  function showHeatTip(event, day) {
+    if (!heatTip) {
+      heatTip = document.createElement("div");
+      heatTip.className = "heat-tip";
+      document.body.appendChild(heatTip);
+    }
+    var d = new Date(day.date + "T00:00:00");
+    heatTip.textContent = (d.getMonth() + 1) + "月" + d.getDate() + "日：" +
+      (day.count ? "完成 " + day.count + " 项任务" : "没有完成记录");
+    heatTip.classList.add("show");
+    moveHeatTip(event);
+  }
+  function moveHeatTip(event) {
+    if (!heatTip) return;
+    heatTip.style.left = (event.clientX + 14) + "px";
+    heatTip.style.top = (event.clientY - 32) + "px";
+  }
+  function hideHeatTip() {
+    if (heatTip) heatTip.classList.remove("show");
+  }
+
   function openStats() {
     api("/api/stats").then(function (stats) {
       lastStats = stats;
@@ -2680,7 +2722,9 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         var level = day.count === 0 ? 0 : day.count === 1 ? 1 : day.count === 2 ? 2 :
                     day.count <= 4 ? 3 : 4;
         if (level) cell.setAttribute("data-l", String(level));
-        cell.title = day.date + " · " + day.count + " 项";
+        cell.addEventListener("mouseenter", function (event) { showHeatTip(event, day); });
+        cell.addEventListener("mousemove", moveHeatTip);
+        cell.addEventListener("mouseleave", hideHeatTip);
         heat.appendChild(cell);
       });
 
