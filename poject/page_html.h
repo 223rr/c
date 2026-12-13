@@ -2186,6 +2186,14 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
   .context-menu button:hover { background: var(--red-wash); color: var(--red); }
   .context-menu button.danger-item { color: #b5534a; }
+  .drawer-attrs { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 14px; }
+  .drawer-attrs .chip {
+    border: 1px solid rgba(206, 192, 162, .9);
+    background: #fffdf4;
+    color: var(--ink-soft);
+    box-shadow: 0 3px 6px -5px rgba(90, 74, 40, .8);
+  }
+  .drawer-attrs .chip:hover { border-color: var(--red); color: var(--red); background: #fff6d6; }
 </style>
 </head>
 <body>
@@ -3210,7 +3218,10 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     return li;
   }
 
+  var lastList = [];
+
   function render(tasks, freshId) {
+    lastList = tasks;
     tasksEl.innerHTML = "";
     var visible = tasks;
     var hidden = 0;
@@ -5199,6 +5210,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     for (var i = 0; i < lastList.length; i++) {
       if (lastList[i].id === id) { task = lastList[i]; break; }
     }
+    if (!task && typeof taskOfId === "function") task = taskOfId(id);
     if (!task) return;
     contextTask = task;
     var menu = $("contextMenu");
@@ -5428,6 +5440,27 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       var next = order[(idx + 1) % order.length];
       api("/api/update?id=" + drawerTask.id + "&repeat=" + encodeURIComponent(next))
         .then(function () { return reloadDrawer(); });
+    });
+    $("drawerTags").addEventListener("click", function () {
+      if (!drawerTask) return;
+      var value = window.prompt("用空格分隔多个标签（留空清除）：", (drawerTask.tags || []).join(" "));
+      if (value === null) return;
+      var wanted = value.split(/\s+/).filter(Boolean);
+      var chain = Promise.resolve();
+      (drawerTask.tags || []).forEach(function (tag) {
+        if (wanted.indexOf(tag) >= 0) return;
+        chain = chain.then(function () {
+          return api("/api/tagremove?id=" + drawerTask.id + "&tag=" + encodeURIComponent(tag));
+        });
+      });
+      wanted.forEach(function (tag) {
+        if ((drawerTask.tags || []).indexOf(tag) >= 0) return;
+        chain = chain.then(function () {
+          return api("/api/tagadd?id=" + drawerTask.id + "&tag=" + encodeURIComponent(tag));
+        });
+      });
+      chain.then(function () { return reloadDrawer(); })
+        .catch(function (err) { setDrawerStatus(err.message); });
     });
     $("dropzone").addEventListener("click", function () { $("fileInput").click(); });
     ["dragover", "dragenter"].forEach(function (name) {
