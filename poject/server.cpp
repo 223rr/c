@@ -1024,7 +1024,15 @@ int main(int argc, char* argv[]) {
             }
         }
 
-        if (path == "/privacy") {
+        if (path == "/api/config") {
+            const bool inviteRequired = std::getenv("TJ_INVITE") != nullptr;
+            respond(client, 200, "OK", "application/json",
+                    std::string("{\"inviteRequired\":") + (inviteRequired ? "true" : "false") + "}");
+        } else if (path == "/api/config") {
+            const bool inviteRequired = std::getenv("TJ_INVITE") != nullptr;
+            respond(client, 200, "OK", "application/json",
+                    std::string("{\"inviteRequired\":") + (inviteRequired ? "true" : "false") + "}");
+        } else if (path == "/privacy") {
             respond(client, 200, "OK", "text/html", "<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>隐私与使用说明</title><style>body{font:15px/1.9 KaiTi,serif;background:#e8dcc4;margin:0;padding:40px 16px;color:#2b2a26}.card{max-width:640px;margin:0 auto;background:#fffdf4;border:1px solid #e3d8bd;padding:30px 34px;box-shadow:0 18px 34px -22px rgba(90,74,40,.6)}h1{font-size:22px;color:#9e4232;margin:0 0 12px}h2{font-size:16px;margin:18px 0 4px}p{color:#4a4438;margin:4px 0}a{color:#9e4232}</style></head><body><div class=\"card\"><h1>隐私与使用说明</h1><h2>数据存放</h2><p>你的任务、附件、信件都保存在本站服务器上，仅通过你的账号可以访问，不会展示给其他用户。</p><h2>可见范围</h2><p>搭子默认只能看到「今天完成几项、连续几天」；你可以在集邮册里随时拉上窗帘（完全私密）。</p><h2>账号与密码</h2><p>密码以加盐哈希保存，管理员也无法查看明文；忘记可用密保问题重置。</p><h2>删除数据</h2><p>在「更多 · 账号设置」里可以改密码、绑定邮箱、退出所有设备；删除账号会连同任务、附件、信件一并清除，无法恢复。</p><p style=\"margin-top:18px\"><a href=\"/register\">返回注册</a></p></div></body></html>");
         } else if (path == "/login") {
             respond(client, 200, "OK", "text/html", kLoginHtml);
