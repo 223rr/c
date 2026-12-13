@@ -2733,7 +2733,6 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
             throw new Error(data.error || "请求失败");
           }
           syncState("ok");
-        toast("已保存", "ok");
           return data;
         });
       })
