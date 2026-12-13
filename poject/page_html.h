@@ -616,6 +616,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     transition: opacity .3s .35s; pointer-events: none;
   }
   .curtain.on + .curtain-label { opacity: 1; }
+  .curtain-label.open-state { color: #6f6249; }
 
   .stamp-pop.seal-art {
     width: 96px; height: 96px; border-radius: 50%;
@@ -3328,12 +3329,17 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     var layer = $("curtain");
     var label = $("curtainLabel");
     if (!layer) return;
+    // 拉上 -> 已隐身；拉开 -> 已现身
+    if (label) {
+      label.textContent = on ? "已隐身" : "已现身";
+      label.classList.toggle("open-state", !on);
+      label.style.opacity = "1";
+    }
     layer.classList.add("on");
-    if (label) label.style.opacity = "1";
     setTimeout(function () {
       layer.classList.remove("on");
       if (label) label.style.opacity = "0";
-    }, on ? 1600 : 900);
+    }, on ? 1600 : 1200);
   }
 
   // 纸飞机划过空气的音效（合成，不依赖素材）
