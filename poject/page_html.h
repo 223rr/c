@@ -1731,11 +1731,11 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .rail { display: none; }
   @media (min-width: 1360px) {
     .wrap {
-      display: grid; grid-template-columns: 200px minmax(0, 1fr) 200px;
-      gap: 22px; max-width: 1320px; align-items: start;
+      display: grid; grid-template-columns: 220px minmax(0, 1fr) 220px;
+      gap: 26px; max-width: 1480px; align-items: start;
     }
     .sheet { grid-column: 2; }
-    .rail { display: block; padding-top: 40px; }
+    .rail { display: block; padding-top: 40px; position: sticky; top: 20px; }
   }
   .rail-card {
     background: rgba(255, 253, 244, .72); border: 1px solid #e6dcc2;
@@ -2026,6 +2026,48 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .set-row .set-label, .buddy-privacy label { line-height: 1.7; }
   .set-row { align-items: stretch; }
   .drawer .set-row { flex-direction: column; }
+  .sync-badge {
+    display: inline-flex; width: fit-content; max-width: 100%;
+    align-self: flex-start; vertical-align: middle;
+  }
+  header .sync-badge { margin: 2px 0 6px; }
+  /* 足迹点阵铺满、印记选择器、关闭按钮 */
+  .heat { width: 100%; grid-auto-columns: minmax(0, 1fr); gap: 7px; }
+  .heat i { width: 100% !important; height: auto !important; aspect-ratio: 1 / 1; }
+  .marks-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .mark-btn { width: 30px; height: 30px; border: 1px solid rgba(206, 192, 162, .8); border-radius: 50%; background: #fffdf4; font-size: 14px; }
+  .mark-btn[aria-pressed="true"] { border-color: var(--red); color: var(--red); background: rgba(255, 246, 214, .85); }
+  .stats-close { position: absolute; top: 12px; right: 14px; }
+  .modal.wide { position: relative; }
+
+  /* 顶部索引贴：更清晰的胶囊与状态 */
+  .corner-tools { gap: 6px; }
+  .icon-btn.tab-btn {
+    background: #fffdf4; border: 1px solid #d8c9a6; color: #4f4534;
+    border-radius: 999px; box-shadow: 0 4px 8px -6px rgba(90, 74, 40, .8);
+    transform: none; height: 28px;
+  }
+  .icon-btn.tab-btn:hover { background: #fff6d6; transform: translateY(-1px); }
+  .icon-btn.tab-btn.active {
+    background: var(--red); color: #fff6e6; border-color: var(--red);
+  }
+  .icon-btn.tab-btn.active .ti { filter: none; }
+  .icon-btn.tab-btn[aria-disabled="true"] { opacity: .55; }
+  .drawer-hint {
+    font-size: 12.5px; line-height: 1.8; color: var(--ink-soft);
+    background: var(--red-wash); border-radius: var(--radius-sm);
+    padding: 8px 10px; margin: 0 0 12px;
+  }
+  .btn-seal.seal-with-text {
+    display: inline-flex; align-items: center; gap: 8px;
+    width: auto; height: 44px; border-radius: 999px;
+    padding: 0 18px 0 12px; font-size: 13.5px; letter-spacing: .06em;
+    transform: none;
+  }
+  .btn-seal.seal-with-text .seal-ico { font-size: 18px; }
+  .btn-seal.seal-with-text .seal-txt { white-space: nowrap; }
+  .btn-seal.seal-with-text:hover { transform: scale(1.03); }
+  .btn-seal.seal-with-text:active { transform: scale(.96); }
 </style>
 </head>
 <body>
@@ -2104,7 +2146,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       <span class="eyebrow">to-do diary</span>
       <h1>任务手账</h1>
       <div class="sub sync-badge" id="syncBadge" title="已同步到本机手账">
-        <span class="cloud">☁</span>
+        <span class="cloud">☁</span><span class="sync-text" id="syncText">已同步</span>
       </div>
       <div class="note"><span>今日</span><strong id="noteDate">--/--</strong></div>
     </header>
@@ -2283,6 +2325,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   </div>
   <div class="drawer-body">
     <ul class="taglist" id="tagList"></ul>
+    <p class="drawer-hint" id="tagHint">标签会出现在任务行上，点标签可以筛出同类任务。</p>
   </div>
 </aside>
 
@@ -2348,7 +2391,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         <option value="letter">素白信纸</option>
       </select>
       <textarea id="letterText" placeholder="写一句话…（每天最多寄一封）" maxlength="400" required></textarea>
-      <button type="submit" class="btn-seal" title="盖上火漆寄出">寄</button>
+      <button type="submit" class="btn-seal seal-with-text" title="盖上火漆寄出"><span class="seal-ico">◉</span><span class="seal-txt">盖上火漆寄出</span></button>
     </form>
     <div class="letter-sub">收到的信</div>
     <ul class="letter-list" id="letterList"></ul>
@@ -2362,8 +2405,9 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   </div>
   <div class="drawer-body">
     <form class="letter-form" id="sharedCreate">
+      <p class="drawer-hint">联名清单：和搭子共用一份待办，谁完成都记在清单上。</p>
       <input type="text" id="sharedName" placeholder="新清单名，比如「周末大扫除」" maxlength="24" required>
-      <button type="submit" class="btn-paper">撕一张小票</button>
+      <button type="submit" class="btn-paper">新建联名清单</button>
     </form>
     <ul class="shared-list" id="sharedList"></ul>
     <div class="shared-detail" id="sharedDetail" hidden>
@@ -2545,6 +2589,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 
 <div class="modal-backdrop" id="statsModal" role="dialog" aria-modal="true" aria-labelledby="statsTitle">
   <div class="modal wide slide-up">
+    <button class="close stats-close" id="statsCloseX" type="button" aria-label="关闭进度足迹">×</button>
     <h2 id="statsTitle">进度足迹</h2>
     <p class="hint" id="statsHint"></p>
 
@@ -2565,7 +2610,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       <button type="button" class="mark-btn" data-mark="dot" title="圆点" aria-pressed="true">●</button>
       <button type="button" class="mark-btn" data-mark="heart" title="小爱心" aria-pressed="false">♥</button>
       <button type="button" class="mark-btn" data-mark="clover" title="四叶草" aria-pressed="false">✿</button>
-      <button type="button" class="mark-btn" data-mark="paw" title="猫爪" aria-pressed="false">🐾</button>
+      <button type="button" class="mark-btn" data-mark="paw" title="猫爪" aria-pressed="false">爪</button>
       <button type="button" class="mark-btn" data-mark="star" title="小星星" aria-pressed="false">★</button>
     </div>
 
@@ -3719,7 +3764,15 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   /* ---------- 手账搭子 ---------- */
   var STAMP_TEXT = { great: "👍 太棒了", fire: "🔥 卷王", hug: "🫶 加油" };
 
+  function setTabActive(id) {
+    ["openTags", "openStats", "openBuddies", "openLetters", "openShared"].forEach(function (key) {
+      var node = $(key);
+      if (node) node.classList.toggle("active", key === id);
+    });
+  }
+
   function openBuddies() {
+    setTabActive("openBuddies");
     $("buddyBack").classList.add("show");
     $("buddyDrawer").classList.add("show");
     $("buddyDrawer").setAttribute("aria-hidden", "false");
@@ -3727,6 +3780,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     loadBuddies();
   }
   function closeBuddies() {
+    setTabActive("");
     $("buddyBack").classList.remove("show");
     $("buddyDrawer").classList.remove("show");
     $("buddyDrawer").setAttribute("aria-hidden", "true");
@@ -3746,7 +3800,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       if (!data.items.length) {
         var empty = document.createElement("li");
         empty.className = "buddy-meta";
-        empty.textContent = "还没有搭子，把账号发给朋友互相加一下";
+        empty.textContent = "还没有搭子。把你的账号发给朋友，互相搜索加入后就能盖章、写信";
         list.appendChild(empty);
         return;
       }
@@ -3950,6 +4004,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   var currentShared = null;
 
   function openShared() {
+    setTabActive("openShared");
     $("sharedBack").classList.add("show");
     $("sharedDrawer").classList.add("show");
     $("sharedDrawer").setAttribute("aria-hidden", "false");
@@ -3957,6 +4012,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     loadSharedLists();
   }
   function closeShared() {
+    setTabActive("");
     $("sharedBack").classList.remove("show");
     $("sharedDrawer").classList.remove("show");
     $("sharedDrawer").setAttribute("aria-hidden", "true");
@@ -3976,7 +4032,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       if (!data.items.length) {
         var empty = document.createElement("li");
         empty.className = "buddy-meta";
-        empty.textContent = "还没有联名清单，建一个邀请搭子一起写";
+        empty.textContent = "还没有联名清单，建一个后点进清单就能邀请搭子一起写";
         list.appendChild(empty);
         return;
       }
@@ -4044,9 +4100,14 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     event.preventDefault();
     var name = $("sharedName").value.trim();
     if (!name) return;
-    api("/api/shared/create?name=" + encodeURIComponent(name)).then(function () {
+    api("/api/shared/create?name=" + encodeURIComponent(name)).then(function (data) {
       $("sharedName").value = "";
-      return loadSharedLists();
+      toast("清单已建好，可以邀请搭子了", "ok");
+      return loadSharedLists().then(function () {
+        if (data && data.id) {
+          openSharedDetail({ owner: data.owner || "", id: data.id, name: name, mine: true });
+        }
+      });
     }).catch(function (err) { setStatus(err.message, "err"); });
   });
 
@@ -4074,6 +4135,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   });
   /* ---------- 信箱 ---------- */
   function openLetters() {
+    setTabActive("openLetters");
     $("letterBack").classList.add("show");
     $("letterDrawer").classList.add("show");
     $("letterDrawer").setAttribute("aria-hidden", "false");
@@ -4084,6 +4146,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     $("mailDot").hidden = true;
   }
   function closeLetters() {
+    setTabActive("");
     $("letterBack").classList.remove("show");
     $("letterDrawer").classList.remove("show");
     $("letterDrawer").setAttribute("aria-hidden", "true");
@@ -4389,7 +4452,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
           badge.classList.remove("show");
         }
       }
-      $("statsHint").textContent = hint + "（累计 " + stats.done + " / " + stats.total + " 项）";
+      $("statsHint").textContent = hint + "（一共 " + stats.total + " 条 · 已完成 " + stats.done + " 条）";
       // 每次打开给印章一个随手盖下的角度
       var seal = $("statsClose");
       if (seal) seal.style.setProperty("--seal-rot", (-14 + Math.random() * 9).toFixed(1) + "deg");
@@ -4398,6 +4461,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
 
   $("openStats").addEventListener("click", openStats);
+  if ($("statsCloseX")) $("statsCloseX").addEventListener("click", function () { $("statsModal").classList.remove("show"); });
   $("statsClose").addEventListener("click", function () {
     $("statsModal").classList.remove("show");
     $("deskModal").classList.remove("show");
