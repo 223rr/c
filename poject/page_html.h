@@ -2245,8 +2245,11 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   body.focus-mode li.done,
   body.focus-mode .decor-layer,
   body.focus-mode .footquote { display: none !important; }
-  body.focus-mode { background-image: none; background-color: #2f2a22; }
-  body.focus-mode .wrap { max-width: 760px; }
+  body.focus-mode { background-image: none; background-color: #2f2a22; padding-top: 74px; }
+  body.focus-mode .wrap {
+    display: block; max-width: 720px; margin: 0 auto; padding: 0;
+  }
+  body.focus-mode .sheet { padding: 30px 34px 26px 44px; }
   body.focus-mode .sheet {
     box-shadow: 0 30px 60px -30px rgba(0, 0, 0, .9);
     border-color: #4a4136;
@@ -4556,21 +4559,27 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     api("/api/stats?today=" + localTodayISO()).then(function (stats) {
       lastStats = stats;
       var doneToday = stats.days.length ? stats.days[stats.days.length - 1].count : 0;
-      $("reviewStat").textContent = "今天完成 " + doneToday + " 项 · 本周已复盘 " + weekReviewDays + " 天";
+      $("reviewStat").textContent = "今天完成 " + doneToday + " 项";
       $("reviewText").value = "";
       setMood("");
       $("reviewModal").classList.add("show");
       return api("/api/reviews").then(function (data) {
+        var weekDays = 0;
+        var cutoff = new Date();
+        cutoff.setHours(0, 0, 0, 0);
+        cutoff.setDate(cutoff.getDate() - 6);
         data.items.forEach(function (item) {
+          var day = new Date(item.date + "T00:00:00");
+          if (day >= cutoff) weekDays += 1;
           if (item.date === stats.today) {
             $("reviewText").value = item.text;
             setMood(item.mood);
           }
         });
+        $("reviewStat").textContent = "今天完成 " + doneToday + " 项 · 本周已复盘 " + weekDays + " 天";
       });
     }).catch(function (err) { setStatus(err.message, "err"); });
   }
-
   $("openReview").addEventListener("click", openReview);
   $("reviewCancel").addEventListener("click", function () {
     $("reviewModal").classList.remove("show");
