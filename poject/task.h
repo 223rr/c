@@ -70,6 +70,7 @@ public:
     bool removeTag(int id, const std::string& tag);
     bool remove(int id);
     bool setPriority(int id, Priority priority);
+    bool setTitle(int id, const std::string& title);
     // due 为空表示清除截止日期；日期非法或 id 不存在时返回 false。
     bool setDue(int id, const std::string& due);
     // target 为空表示清除目标完成日。

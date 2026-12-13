@@ -432,6 +432,17 @@ bool TaskManager::removeTag(int id, const std::string& tag) {
     return false;
 }
 
+bool TaskManager::setTitle(int id, const std::string& title) {
+    if (title.empty()) return false;
+    for (Task& task : tasks) {
+        if (task.id == id) {
+            task.title = title;
+            return true;
+        }
+    }
+    return false;
+}
+
 bool TaskManager::setPriority(int id, Priority priority) {
     for (auto& task : tasks) {
         if (task.id == id) {

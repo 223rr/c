@@ -2473,6 +2473,8 @@ int main(int argc, char* argv[]) {
                     }
                     ok = manager.remove(id);
                 } else {
+                    const std::string newTitle = queryValue(query, "title");
+                    if (!newTitle.empty()) manager.setTitle(id, newTitle);
                     const std::string priorityText = queryValue(query, "priority");
                     if (!priorityText.empty()) {
                         Priority priority = Priority::Medium;

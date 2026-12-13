@@ -1663,7 +1663,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
   .modal button.cancel:hover { color: var(--red); border-color: var(--red); filter: none; }
 
-  footer {
+  footer { color: #7f745c;
     text-align: center; color: #9d9179; font-size: 12px;
     letter-spacing: .18em; margin-top: 22px;
   }
@@ -1724,6 +1724,19 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
   .rail-btn:hover { color: var(--red); border-color: var(--red); }
 
+  .moods { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 8px; }
+  .moods button {
+    display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+    font: inherit; font-size: 13px; color: var(--red);
+    background: #fffdf4; border: 1px solid rgba(158, 66, 50, .55);
+    border-radius: 999px; padding: 5px 12px; cursor: pointer;
+    transition: background .15s, color .15s, border-color .15s;
+  }
+  .moods button .mood-ico { font-size: 14px; line-height: 1; }
+  .moods button:hover { border-color: var(--red); background: #fff7ea; }
+  .moods button[aria-pressed="true"] {
+    background: var(--red); color: #fff6e6; border-color: var(--red); font-weight: 700;
+  }
   /* 首次引导 */
   .guide {
     position: fixed; inset: 0; z-index: 90; display: grid; place-items: center;
@@ -1738,6 +1751,111 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .guide-card h2 { margin: 0 0 8px; font-size: 20px; color: var(--red); }
   .guide-card p { margin: 0 0 8px; font-size: 14px; line-height: 1.8; color: var(--ink-soft); }
   .guide-card .actions-row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  /* 账号弹窗补充 */
+  .acct-group-title {
+    font-size: 11.5px; letter-spacing: .16em; color: #a2977c;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    margin: 14px 0 4px; padding-top: 10px; border-top: 1px solid rgba(206, 192, 162, .35);
+  }
+  .acct-group-title:first-of-type { border-top: 0; padding-top: 0; }
+  .acct-group-title.danger { color: #b5534a; }
+  .acct-inline { display: flex; align-items: stretch; gap: 8px; width: 100%; }
+  .acct-inline .text-input { flex: 1 1 auto; min-width: 0; }
+  .modal .acct-save {
+    flex: 0 0 auto; align-self: stretch; white-space: nowrap;
+    font: inherit; font-size: 12.5px; letter-spacing: .06em;
+    padding: 0 14px; border-radius: 5px; border: 1px solid #cdbf9f;
+    background: transparent; color: var(--ink-soft); cursor: pointer;
+  }
+  .modal .acct-save:hover { color: var(--red); border-color: var(--red); }
+
+  /* 更多菜单：分组 + 危险态 */
+  .more-menu { padding: 4px; }
+  .more-menu .menu-group {
+    display: flex; flex-direction: column; gap: 1px;
+    padding: 4px 0; border-bottom: 1px dashed rgba(206, 192, 162, .5);
+  }
+  .more-menu .menu-group:last-child { border-bottom: 0; }
+  .more-menu .menu-group .grp-title {
+    font-size: 10.5px; letter-spacing: .16em; color: #b3a88e;
+    padding: 2px 10px 4px; font-family: "Segoe UI", system-ui, sans-serif;
+  }
+  .more-menu button, .more-menu a { display: flex; align-items: center; gap: 8px; }
+  .more-menu .ico { width: 14px; text-align: center; opacity: .85; }
+  .more-menu .danger-item { color: #b5534a; }
+  .more-menu .danger-item:hover { background: rgba(181, 83, 74, .1); color: #b5534a; }
+
+  /* 顶部索引贴：提高对比与状态 */
+  .icon-btn.tab-btn { color: #5f5340; border-color: #d8c9a6; }
+  .icon-btn.tab-btn:hover, .icon-btn.tab-btn:focus-visible {
+    color: #8a3a2b; background: #fff6d6; transform: translateY(-2px);
+    outline: 2px solid rgba(158, 66, 50, .45); outline-offset: 1px;
+  }
+  .icon-btn.tab-btn:active { transform: translateY(1px); }
+
+  /* 任务详情抽屉补充 */
+  .drawer-title-input {
+    width: 100%; font: inherit; font-size: 19px; font-weight: 600; color: var(--ink);
+    background: transparent; border: 0; border-bottom: 1px dashed rgba(205, 193, 165, .9);
+    padding: 4px 2px; outline: none; margin-bottom: 8px;
+  }
+  .drawer-title-input:focus { border-bottom: 1.5px solid var(--red); }
+  .drawer-attrs { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+  .drawer-attrs .chip { font-size: 12px; padding: 3px 10px; }
+  .dropzone {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    border: 1px dashed rgba(158, 66, 50, .45); border-radius: 6px;
+    padding: 12px; margin: 8px 0 10px; font-size: 12.5px; color: #96896d;
+    cursor: pointer; background: rgba(255, 246, 214, .35);
+  }
+  .dropzone:hover { color: var(--red); border-color: var(--red); }
+  .sticker-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .sticker-row button {
+    width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(206, 192, 162, .8);
+    background: #fffdf4; cursor: pointer; font-size: 15px; line-height: 1;
+    display: grid; place-items: center;
+  }
+  .sticker-row button:hover { border-color: var(--red); transform: scale(1.08); }
+
+  /* 引导：纸卡 + 聚光灯 */
+  .guide { background: rgba(40, 32, 20, .55); }
+  .guide-card {
+    position: relative; z-index: 2; width: min(360px, 92vw);
+    background: var(--paper); border: 1px solid #e3d8bd; border-radius: 8px;
+    padding: 22px 24px 16px; box-shadow: 0 26px 50px -26px rgba(30, 22, 10, .9);
+    transform: rotate(-.5deg);
+  }
+  .guide-card::before {
+    content: ""; position: absolute; top: -7px; left: 50%; width: 54px; height: 15px;
+    transform: translateX(-50%) rotate(-2deg);
+    background: rgba(238, 219, 148, .85);
+  }
+  .guide-step { font-size: 11px; letter-spacing: .18em; color: #a2977c; }
+  .guide-dots { display: flex; gap: 5px; margin: 8px 0 14px; }
+  .guide-dots i {
+    width: 7px; height: 7px; border-radius: 50%; background: #e0d3b0; display: block;
+  }
+  .guide-dots i.on { background: var(--red); }
+  .guide-card .actions-row button {
+    font: inherit; font-size: 13px; letter-spacing: .08em; cursor: pointer;
+    border-radius: 5px; padding: 6px 16px; border: 1px solid var(--red);
+    background: var(--red); color: #fff6e6;
+  }
+  .guide-card .actions-row button.cancel {
+    background: transparent; color: var(--ink-soft); border-color: #cdbf9f;
+  }
+  .guide-spot {
+    position: fixed; z-index: 91; pointer-events: none;
+    border-radius: 8px; box-shadow: 0 0 0 3px rgba(255, 246, 214, .95), 0 0 0 2000px rgba(40, 32, 20, .28);
+    transition: all .3s ease;
+  }
+  .guide[hidden] { display: none; }
+  @media (max-width: 560px) {
+    .drawer { width: 100vw; height: 88vh; top: auto; bottom: 0; border-radius: 14px 14px 0 0; }
+    .icon-btn.tab-btn { font-size: 11.5px; padding: 0 7px; }
+    .icon-btn.tab-btn .ti { display: none; }
+    .modal { max-height: 92vh; }
+  }
 </style>
 </head>
 <body>
@@ -2093,6 +2211,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <h2 id="accountTitle">账号设置</h2>
     <p class="hint">改密码后，当前设备保持登录，其它设备全部退出</p>
     <form id="pwdForm">
+      <div class="acct-group-title">修改密码</div>
       <div class="set-row column">
         <span class="set-label">旧密码</span>
         <input class="text-input" id="oldPass" type="password" autocomplete="current-password" required>
@@ -2101,30 +2220,41 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         <span class="set-label">新密码（至少 8 位）</span>
         <input class="text-input" id="newPass" type="password" autocomplete="new-password" minlength="8" required>
       </div>
+      <div class="set-row column">
+        <span class="set-label">确认新密码</span>
+        <input class="text-input" id="newPass2" type="password" autocomplete="new-password" minlength="8" required>
+      </div>
       <div class="msg" id="pwdMsg"></div>
       <div class="actions-row">
         <button type="button" class="cancel" id="accountCancel">关闭</button>
         <button type="submit">改密码</button>
       </div>
     </form>
+
+    <div class="acct-group-title">绑定邮箱</div>
     <div class="set-row column">
-      <span class="set-label">绑定邮箱（找回密码备用）</span>
-      <div style="display:flex;gap:8px;width:100%">
+      <span class="set-label">找回密码时备用</span>
+      <div class="acct-inline">
         <input class="text-input" id="emailInput" type="email" placeholder="you@example.com">
-        <button type="button" class="cancel" id="saveEmail">保存</button>
+        <button type="button" class="acct-save" id="saveEmail">保存</button>
       </div>
       <span class="state" id="emailState"></span>
     </div>
+
+    <div class="acct-group-title danger">危险操作</div>
     <div class="actions-row">
       <button type="button" class="cancel" id="logoutAll">退出所有设备</button>
     </div>
   </div>
 </div>
 
+<div class="guide-spot" id="guideSpot" hidden></div>
 <div class="guide" id="guide" hidden>
   <div class="guide-card">
+    <div class="guide-step" id="guideStep">STEP 1 / 3</div>
     <h2 id="guideTitle">欢迎来到手账</h2>
     <p id="guideText"></p>
+    <div class="guide-dots" id="guideDots"><i class="on"></i><i></i><i></i></div>
     <div class="actions-row">
       <button type="button" class="cancel" id="guideSkip">跳过</button>
       <button type="button" id="guideNext">下一步</button>
@@ -2208,10 +2338,10 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <h2 id="reviewTitle">今日复盘</h2>
     <p class="hint" id="reviewStat">今天完成了 0 项</p>
     <div class="moods" id="moods">
-      <button type="button" data-mood="😄">😄 开心</button>
-      <button type="button" data-mood="🙂">🙂 一般</button>
-      <button type="button" data-mood="😪">😪 疲惫</button>
-      <button type="button" data-mood="😢">😢 难过</button>
+      <button type="button" data-mood="😄" aria-pressed="false"><span class="mood-ico">😄</span><span class="mood-txt">开心</span></button>
+      <button type="button" data-mood="🙂" aria-pressed="false"><span class="mood-ico">🙂</span><span class="mood-txt">一般</span></button>
+      <button type="button" data-mood="😪" aria-pressed="false"><span class="mood-ico">😪</span><span class="mood-txt">疲惫</span></button>
+      <button type="button" data-mood="😢" aria-pressed="false"><span class="mood-ico">😢</span><span class="mood-txt">难过</span></button>
     </div>
     <textarea id="reviewText" placeholder="今天感觉如何？记一句…"></textarea>
     <div class="actions-row">
@@ -2749,6 +2879,19 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         empty.appendChild(show);
       } else {
         empty.appendChild(el("div", "art", "这一页还空着"));
+        var example = el("button", "", "试试示例任务");
+        example.type = "button";
+        example.addEventListener("click", function () {
+          var chain = Promise.resolve();
+          [["写今天的三个小目标", "3"], ["睡前读十分钟", "2"], ["周末整理桌面", "1"]].forEach(function (item) {
+            chain = chain.then(function () {
+              return api("/api/add?title=" + encodeURIComponent(item[0]) + "&priority=" + item[1]);
+            });
+          });
+          chain.then(function () { return refresh(); })
+            .catch(function (err) { setStatus(err.message, "err"); });
+        });
+        empty.appendChild(example);
       }
       tasksEl.appendChild(empty);
       return;
@@ -3041,6 +3184,45 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     $("drawer").setAttribute("aria-hidden", "false");
   }
 
+  var drawerDirty = false;
+  function markDirty() {
+    drawerDirty = true;
+    $("saveNotes").disabled = false;
+  }
+  function drawerChips() {
+    if (!drawerTask) return;
+    var q = "?id=" + drawerTask.id;
+    api("/api/update" + q + "&title=" + encodeURIComponent($("drawerTitleInput").value))
+      .then(function () { return refresh(); })
+      .catch(function (err) { setDrawerStatus(err.message); });
+  }
+  function renderDrawerAttrs(task) {
+    var p = task.priority === 3 ? "高" : task.priority === 1 ? "低" : "中";
+    $("drawerPriority").textContent = "🚩 " + p;
+    $("drawerDue").textContent = task.due ? "📅 " + task.due : "📅 未设日期";
+    var rep = task.repeat === "daily" ? "每天" : task.repeat === "weekly" ? "每周" :
+              task.repeat === "monthly" ? "每月" : "不重复";
+    $("drawerRepeat").textContent = "🔄 " + rep;
+    $("drawerTags").textContent = "🏷 " + ((task.tags || []).join(" ") || "无标签");
+  }
+  function renderStickerRow() {
+    var row = $("stickerRow");
+    if (!row) return;
+    row.innerHTML = "";
+    ["❤️", "⭐", "🔥", "🌱", "☕", "🎯"].forEach(function (emoji) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = emoji;
+      b.title = "贴上 " + emoji;
+      b.addEventListener("click", function () {
+        if (!drawerTask) return;
+        api("/api/sticker?id=" + drawerTask.id + "&sticker=" + encodeURIComponent(emoji))
+          .then(function () { return reloadDrawer(); })
+          .catch(function (err) { setDrawerStatus(err.message); });
+      });
+      row.appendChild(b);
+    });
+  }
   function closeDrawer() {
     drawerTask = null;
     $("drawer").classList.remove("show");
@@ -3070,6 +3252,8 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     if (!drawerTask) return;
     api("/api/notes?id=" + drawerTask.id + "&notes=" + encodeURIComponent($("notes").value))
       .then(function () {
+        drawerDirty = false;
+        $("saveNotes").disabled = true;
         setDrawerStatus("已保存");
         return refresh();
       })
@@ -3856,7 +4040,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     api("/api/stats").then(function (stats) {
       lastStats = stats;
       var doneToday = stats.days.length ? stats.days[stats.days.length - 1].count : 0;
-      $("reviewStat").textContent = "今天完成 " + doneToday + " 项 · 累计 " + stats.done + "/" + stats.total;
+      $("reviewStat").textContent = "今天完成 " + doneToday + " 项 · 本周已复盘 " + weekReviewDays + " 天";
       $("reviewText").value = "";
       setMood("");
       $("reviewModal").classList.add("show");
@@ -4522,6 +4706,10 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   });
   $("pwdForm").addEventListener("submit", function (event) {
     event.preventDefault();
+    if ($("newPass").value !== $("newPass2").value) {
+      $("pwdMsg").textContent = "两次输入的新密码不一致";
+      return;
+    }
     var body = "old=" + encodeURIComponent($("oldPass").value) +
                "&new=" + encodeURIComponent($("newPass").value);
     fetch("/api/password", { method: "POST", headers: { "X-CSRF": csrfToken() }, body: body })
@@ -4552,19 +4740,36 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 
   /* ---------- 首次引导 ---------- */
   var GUIDE_STEPS = [
-    { title: "欢迎来到手账", text: "在输入框写一句话，点「记下」就是一条任务；「明天开会 ！高」这种写法会自动识别时间和优先级。" },
-    { title: "找人一起坚持", text: "右上角「集邮」里输入对方账号互加搭子，可以互相盖章；「手账桌」能看到今天谁在写。" },
-    { title: "别把心事写在聊天框", text: "「信箱」可以寄明信片；「共写」能建联名清单，把任务分给搭子。" }
+    { title: "先写一条任务", text: "在输入框写一句话，点「记下」就是一条任务；「明天开会 ！高」这种写法会自动识别时间和优先级。", target: "#title" },
+    { title: "找人一起坚持", text: "右上角「集邮」里输入对方账号互加搭子，可以互相盖章；「手账桌」能看到今天谁在写。", target: "#openBuddies" },
+    { title: "写信，不是聊天", text: "「信箱」可以寄明信片；「共写」能建联名清单，把任务分给搭子。", target: "#openLetters" }
   ];
   var guideIndex = 0;
   function showGuideStep() {
-    $("guideTitle").textContent = GUIDE_STEPS[guideIndex].title;
-    $("guideText").textContent = GUIDE_STEPS[guideIndex].text;
+    var step = GUIDE_STEPS[guideIndex];
+    $("guideTitle").textContent = step.title;
+    $("guideText").textContent = step.text;
+    $("guideStep").textContent = "STEP " + (guideIndex + 1) + " / " + GUIDE_STEPS.length;
     $("guideNext").textContent = guideIndex === GUIDE_STEPS.length - 1 ? "开始写" : "下一步";
+    var dots = $("guideDots").children;
+    for (var i = 0; i < dots.length; i++) dots[i].classList.toggle("on", i === guideIndex);
+    var spot = $("guideSpot");
+    var el = step.target ? document.querySelector(step.target) : null;
+    if (el) {
+      var box = el.getBoundingClientRect();
+      spot.hidden = false;
+      spot.style.left = Math.max(4, box.left - 6) + "px";
+      spot.style.top = Math.max(4, box.top - 6) + "px";
+      spot.style.width = (box.width + 12) + "px";
+      spot.style.height = (box.height + 12) + "px";
+    } else {
+      spot.hidden = true;
+    }
   }
   function closeGuide() {
     localStorage.setItem("tj_guide_seen", "1");
     $("guide").hidden = true;
+    $("guideSpot").hidden = true;
   }
   $("guideSkip").addEventListener("click", closeGuide);
   $("guideNext").addEventListener("click", function () {
@@ -4576,6 +4781,57 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     guideIndex = 0;
     showGuideStep();
     $("guide").hidden = false;
+  }
+  // 抽屉：标题/备注脏状态、属性快捷修改、拖放上传
+  if ($("drawerTitleInput")) {
+    $("drawerTitleInput").addEventListener("input", markDirty);
+    $("notes").addEventListener("input", markDirty);
+    $("drawerTitleInput").addEventListener("blur", function () {
+      if (!drawerTask) return;
+      api("/api/update?id=" + drawerTask.id + "&title=" + encodeURIComponent(this.value))
+        .then(function () {
+          drawerTask.title = $("drawerTitleInput").value;
+          $("drawerTitle").textContent = drawerTask.title;
+          setDrawerStatus("标题已更新");
+          return refresh();
+        }).catch(function (err) { setDrawerStatus(err.message); });
+    });
+    $("drawerPriority").addEventListener("click", function () {
+      if (!drawerTask) return;
+      var next = drawerTask.priority === 3 ? 1 : drawerTask.priority + 1;
+      api("/api/update?id=" + drawerTask.id + "&priority=" + next)
+        .then(function () { return reloadDrawer(); });
+    });
+    $("drawerDue").addEventListener("click", function () {
+      if (!drawerTask) return;
+      var value = window.prompt("截止日期（YYYY-MM-DD，留空表示清除）", drawerTask.due || "");
+      if (value === null) return;
+      var v = value.trim() || "-";
+      api("/api/update?id=" + drawerTask.id + "&due=" + encodeURIComponent(v))
+        .then(function () { return reloadDrawer(); })
+        .catch(function (err) { setDrawerStatus(err.message); });
+    });
+    $("drawerRepeat").addEventListener("click", function () {
+      if (!drawerTask) return;
+      var order = ["", "daily", "weekly", "monthly"];
+      var idx = order.indexOf(drawerTask.repeat || "");
+      var next = order[(idx + 1) % order.length];
+      api("/api/update?id=" + drawerTask.id + "&repeat=" + encodeURIComponent(next))
+        .then(function () { return reloadDrawer(); });
+    });
+    $("dropzone").addEventListener("click", function () { $("fileInput").click(); });
+    ["dragover", "dragenter"].forEach(function (name) {
+      $("dropzone").addEventListener(name, function (event) {
+        event.preventDefault();
+        this.style.borderColor = "var(--red)";
+      });
+    });
+    ["dragleave", "drop"].forEach(function (name) {
+      $("dropzone").addEventListener(name, function (event) {
+        event.preventDefault();
+        this.style.borderColor = "";
+      });
+    });
   }
   /* ---------- 声音 ---------- */
   var sound = {
