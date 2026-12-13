@@ -2068,6 +2068,54 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .btn-seal.seal-with-text .seal-txt { white-space: nowrap; }
   .btn-seal.seal-with-text:hover { transform: scale(1.03); }
   .btn-seal.seal-with-text:active { transform: scale(.96); }
+  /* 共享清单：去红砖化 */
+  .sticky-note {
+    background: linear-gradient(180deg, #fff8d9, #f7edc4);
+    padding: 9px 12px; margin: 2px 0 12px; font-size: 12.5px; line-height: 1.75;
+    color: #6f6249; transform: rotate(-1deg); box-shadow: var(--shadow-1);
+    border-radius: 2px;
+  }
+  .inline-form {
+    display: flex; align-items: center; gap: 6px; margin: 0 0 10px;
+  }
+  .inline-form input {
+    flex: 1 1 auto; min-width: 0; font: inherit; font-size: 14px; color: var(--ink);
+    background: transparent; border: 0; border-bottom: 1px dashed rgba(205, 193, 165, .9);
+    padding: 5px 2px; outline: none;
+  }
+  .inline-form input:focus { border-bottom: 1.5px solid var(--red); }
+  .dashed-create input { border-bottom-style: dashed; }
+  .inline-icon-btn {
+    flex: 0 0 auto; font: inherit; font-size: 12px; line-height: 1; white-space: nowrap;
+    color: var(--red); background: #fffdf4; cursor: pointer;
+    border: 1px solid rgba(158, 66, 50, .45); border-radius: var(--radius-pill);
+    padding: 5px 9px; transition: background .15s, transform .15s;
+  }
+  .inline-icon-btn:hover { background: var(--red-wash); transform: translateY(-1px); }
+  .inline-feedback { font-size: 12.5px; color: #3f6140; margin: -4px 0 8px; }
+  .back-link {
+    font: inherit; font-size: 12.5px; color: var(--ink-soft); background: transparent;
+    border: 0; padding: 0 0 6px; cursor: pointer; letter-spacing: .04em;
+  }
+  .back-link:hover { color: var(--red); }
+  .shared-title {
+    display: block; font-size: 17px; color: var(--ink); margin: 0 0 10px;
+    border-bottom: 2px solid rgba(43, 42, 38, .18); padding-bottom: 4px;
+  }
+  .shared-item { display: flex; align-items: center; gap: 8px; padding: 10px 2px; }
+  .shared-item .fold-icon { font-size: 13px; color: var(--red); opacity: .8; }
+  .shared-item .name { font-size: 14.5px; font-weight: 600; }
+  .shared-item .meta {
+    margin-left: auto; font-size: 11px; color: var(--ink-muted);
+    display: flex; gap: 6px; align-items: center;
+  }
+  .shared-item .meta i { font-style: normal; }
+  .shared-item .mine-tag { color: var(--red); }
+  .shared-task .by-text { font-size: 11.5px; color: #7a5b46; margin-left: 4px; }
+
+  /* 抽屉打开时主界面后退 */
+  .wrap { transition: transform .3s ease, filter .3s ease; }
+  body.drawer-open .wrap { transform: scale(.986); filter: blur(1.6px) brightness(.97); }
 </style>
 </head>
 <body>
@@ -2404,27 +2452,27 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <button class="close" id="sharedClose" type="button" aria-label="关闭">×</button>
   </div>
   <div class="drawer-body">
-    <form class="letter-form" id="sharedCreate">
-      <p class="drawer-hint">联名清单：和搭子共用一份待办，谁完成都记在清单上。</p>
-      <input type="text" id="sharedName" placeholder="新清单名，比如「周末大扫除」" maxlength="24" required>
-      <button type="submit" class="btn-paper">新建联名清单</button>
-    </form>
-    <ul class="shared-list" id="sharedList"></ul>
+    <div id="sharedListView">
+      <div class="sticky-note">联名清单：和搭子共用一份待办，谁完成都记在清单上。</div>
+      <form class="inline-form dashed-create" id="sharedCreate">
+        <input type="text" id="sharedName" placeholder="新清单名，比如「周末大扫除」" maxlength="24" required>
+        <button type="submit" class="inline-icon-btn" title="新建联名清单" aria-label="新建联名清单">＋建</button>
+      </form>
+      <ul class="shared-list" id="sharedList"></ul>
+    </div>
     <div class="shared-detail" id="sharedDetail" hidden>
-      <div class="shared-head">
-        <strong id="sharedTitle">清单</strong>
-        <button type="button" class="buddy-remove" id="sharedBackBtn">返回列表</button>
-      </div>
-      <form class="letter-form" id="sharedAddForm">
-        <input type="text" id="sharedTaskTitle" placeholder="往清单里加一条" maxlength="120" required>
-        <button type="submit" class="btn-paper">写上去</button>
-      </form>
-      <form class="letter-form" id="sharedInviteForm">
-        <input type="text" id="sharedInviteName" placeholder="邀请搭子（账号）" maxlength="20">
-        <button type="submit" class="btn-paper">递邀请</button>
-      </form>
+      <button type="button" class="back-link" id="sharedBackBtn">‹ 返回列表</button>
+      <strong class="shared-title" id="sharedTitle">清单</strong>
       <ul class="shared-tasks" id="sharedTasks"></ul>
-      <div class="letter-sub">便利贴</div>
+      <form class="inline-form" id="sharedAddForm">
+        <input type="text" id="sharedTaskTitle" placeholder="往清单里加一条…" maxlength="120" required>
+        <button type="submit" class="inline-icon-btn" title="添加任务" aria-label="添加任务">✈</button>
+      </form>
+      <form class="inline-form" id="sharedInviteForm">
+        <input type="text" id="sharedInviteName" placeholder="输入搭子的账号…" maxlength="20">
+        <button type="submit" class="inline-icon-btn" title="邀请搭子" aria-label="邀请搭子">✉</button>
+      </form>
+      <div class="inline-feedback" id="sharedInviteMsg" hidden></div>
       <ul class="shared-notes" id="sharedNotes"></ul>
     </div>
   </div>
@@ -3773,6 +3821,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 
   function openBuddies() {
     setTabActive("openBuddies");
+    document.body.classList.add("drawer-open");
     $("buddyBack").classList.add("show");
     $("buddyDrawer").classList.add("show");
     $("buddyDrawer").setAttribute("aria-hidden", "false");
@@ -3781,6 +3830,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
   function closeBuddies() {
     setTabActive("");
+    document.body.classList.remove("drawer-open");
     $("buddyBack").classList.remove("show");
     $("buddyDrawer").classList.remove("show");
     $("buddyDrawer").setAttribute("aria-hidden", "true");
@@ -4005,6 +4055,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 
   function openShared() {
     setTabActive("openShared");
+    document.body.classList.add("drawer-open");
     $("sharedBack").classList.add("show");
     $("sharedDrawer").classList.add("show");
     $("sharedDrawer").setAttribute("aria-hidden", "false");
@@ -4013,6 +4064,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
   function closeShared() {
     setTabActive("");
+    document.body.classList.remove("drawer-open");
     $("sharedBack").classList.remove("show");
     $("sharedDrawer").classList.remove("show");
     $("sharedDrawer").setAttribute("aria-hidden", "true");
@@ -4022,7 +4074,9 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   $("sharedBack").addEventListener("click", closeShared);
   $("sharedBackBtn").addEventListener("click", function () {
     $("sharedDetail").hidden = true;
+    $("sharedListView").hidden = false;
     currentShared = null;
+    loadSharedLists();
   });
 
   function loadSharedLists() {
@@ -4039,9 +4093,13 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       data.items.forEach(function (item) {
         var li = document.createElement("li");
         li.className = "shared-item";
+        li.appendChild(el("span", "fold-icon", "▤"));
         li.appendChild(el("span", "name", item.name));
-        li.appendChild(el("span", "meta", (item.mine ? "我建的" : "来自 " + item.owner) +
-          " · " + item.done + "/" + item.total + " · " + item.members + " 人"));
+        var meta = el("span", "meta", "");
+        meta.appendChild(el("i", "", item.done + "/" + item.total));
+        meta.appendChild(el("i", "", item.members + "人"));
+        if (item.mine) meta.appendChild(el("i", "mine-tag", "我建的"));
+        li.appendChild(meta);
         li.addEventListener("click", function () { openSharedDetail(item); });
         list.appendChild(li);
       });
@@ -4051,7 +4109,9 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   function openSharedDetail(item) {
     currentShared = item;
     $("sharedTitle").textContent = item.name;
+    $("sharedListView").hidden = true;
     $("sharedDetail").hidden = false;
+    $("sharedInviteMsg").hidden = true;
     loadSharedTasks();
   }
 
@@ -4083,6 +4143,10 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         });
         li.appendChild(check);
         li.appendChild(title);
+        var byTag = (task.tags || []).filter(function (tag) { return tag.indexOf("by:") === 0; })[0];
+        if (task.done && byTag) {
+          li.appendChild(el("span", "by-text", (byTag.slice(3) || "") + " 完成"));
+        }
         li.appendChild(noteBtn);
         list.appendChild(li);
       });
@@ -4128,14 +4192,22 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     if (!who || !currentShared) return;
     var q = "?owner=" + encodeURIComponent(currentShared.owner) + "&id=" + encodeURIComponent(currentShared.id);
     api("/api/shared/invite" + q + "&user=" + encodeURIComponent(who)).then(function () {
-      $("sharedInviteName").value = "";
-      setStatus("已邀请 " + who, "ok");
-      return loadSharedLists();
-    }).catch(function (err) { setStatus(err.message, "err"); });
+      var msg = $("sharedInviteMsg");
+      msg.hidden = false;
+      msg.textContent = "✅ 邀请已发送给 " + who + "，等搭子打开清单确认";
+      flyDove();
+      return loadSharedLists().then(function () { loadSharedTasks(); });
+    }).catch(function (err) {
+      var msg = $("sharedInviteMsg");
+      msg.hidden = false;
+      msg.style.color = "#b5534a";
+      msg.textContent = err.message;
+    });
   });
   /* ---------- 信箱 ---------- */
   function openLetters() {
     setTabActive("openLetters");
+    document.body.classList.add("drawer-open");
     $("letterBack").classList.add("show");
     $("letterDrawer").classList.add("show");
     $("letterDrawer").setAttribute("aria-hidden", "false");
@@ -4147,6 +4219,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
   function closeLetters() {
     setTabActive("");
+    document.body.classList.remove("drawer-open");
     $("letterBack").classList.remove("show");
     $("letterDrawer").classList.remove("show");
     $("letterDrawer").setAttribute("aria-hidden", "true");

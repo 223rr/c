@@ -231,6 +231,13 @@ bool TaskManager::markDone(int id) {
     return false;
 }
 
+bool TaskManager::isDone(int id) const {
+    for (const Task& task : tasks) {
+        if (task.id == id) return task.done;
+    }
+    return false;
+}
+
 bool TaskManager::markUndone(int id) {
     for (auto& task : tasks) {
         if (task.id == id) {

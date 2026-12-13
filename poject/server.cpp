@@ -1903,8 +1903,12 @@ int main(int argc, char* argv[]) {
             } else if (path == "/api/shared/done") {
                 int taskId = 0;
                 parseInt(queryValue(query, "task"), taskId);
-                const bool ok = sharedTasks.markDone(taskId);
+                const bool wasDone = sharedTasks.isDone(taskId);
+                const bool ok = wasDone ? sharedTasks.markUndone(taskId) : sharedTasks.markDone(taskId);
                 if (ok) {
+                    // 记录是谁完成的，联名清单里显示「某某完成」
+                    sharedTasks.removeTag(taskId, "by:" + currentUser);
+                    if (!wasDone) sharedTasks.addTag(taskId, "by:" + currentUser);
                     ScopedFileLock lock(tasksPath);
                     sharedTasks.save(tasksPath);
                 }
