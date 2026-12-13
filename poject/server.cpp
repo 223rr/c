@@ -1399,8 +1399,19 @@ int main(int argc, char* argv[]) {
                         "{\"ok\":true,\"id\":" + std::to_string(newId) + "}");
             }
         } else if (path == "/api/stats") {
+            // 前端可传本地日期；服务器与用户跨时区时按 ±1 天对齐，避免跨日归属错误
+            std::string clientToday = trim(queryValue(query, "today"));
+            bool todayOk = clientToday.size() == 10 && clientToday[4] == '-' && clientToday[7] == '-';
+            for (int i = 0; todayOk && i < 10; ++i) {
+                if (i == 4 || i == 7) continue;
+                if (!std::isdigit(static_cast<unsigned char>(clientToday[i]))) todayOk = false;
+            }
+            const std::string serverToday = localDateString();
+            if (!todayOk) clientToday = serverToday;
+            int dayShift = 0;
+            if (clientToday != serverToday) dayShift = clientToday > serverToday ? 1 : -1;
             std::vector<std::pair<std::string, int>> days;
-            for (int i = 83; i >= 0; --i) days.emplace_back(localDateString(-i), 0);
+            for (int i = 83; i >= 0; --i) days.emplace_back(localDateString(-i + dayShift), 0);
 
             std::size_t totalDone = 0;
             std::size_t total = 0;
@@ -1416,7 +1427,7 @@ int main(int argc, char* argv[]) {
             }
 
             std::ostringstream out;
-            out << "{\"today\":\"" << localDateString() << "\",\"done\":" << totalDone
+            out << "{\"today\":\"" << clientToday << "\",\"done\":" << totalDone
                 << ",\"total\":" << total << ",\"focus\":" << (focusSeconds / 60) << ",\"days\":[";
             for (std::size_t i = 0; i < days.size(); ++i) {
                 if (i) out << ',';

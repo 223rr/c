@@ -2014,6 +2014,18 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     .more-menu { right: 8px; max-width: calc(100vw - 16px); }
     .rail { display: none; }
   }
+  /* 抽屉/弹窗按钮不换行、内容不横向溢出 */
+  .drawer, .drawer-body, .modal, .modal-body { overflow-x: hidden; }
+  .drawer .letter-form button, .drawer button, .modal button,
+  .buddy-add button, .drawer .row button {
+    white-space: nowrap; flex: 0 0 auto;
+  }
+  .buddy-add button, .drawer .letter-form button[type=submit] {
+    min-width: 76px; padding-left: 12px; padding-right: 12px;
+  }
+  .set-row .set-label, .buddy-privacy label { line-height: 1.7; }
+  .set-row { align-items: stretch; }
+  .drawer .set-row { flex-direction: column; }
 </style>
 </head>
 <body>
@@ -2041,16 +2053,30 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <button type="button" id="openShared" class="icon-btn tab-btn" title="共享清单" aria-label="共享清单"><span class="ti">🤝</span>共写</button>
     <button type="button" id="moreBtn" class="icon-btn tab-btn" title="更多" aria-label="更多">⋯</button>
     <div class="more-menu" id="moreMenu" hidden>
-      <button type="button" id="openTrash">回收站</button>
-      <button type="button" id="openImport">导入任务</button>
-      <a href="/api/export.md">导出 Markdown</a>
-      <a href="/api/export.json">导出备份 JSON</a>
-      <a href="/api/backup.txt">下载每日快照</a>
-      <button type="button" id="openAccount">账号设置</button>
-      <button type="button" id="openSound">声音</button>
-      <button type="button" id="openRecovery" hidden>密保</button>
-      <button type="button" id="logoutBtn" hidden>退出登录</button>
-      <button type="button" id="deleteAccount" hidden>删除账号</button>
+      <div class="menu-group">
+        <span class="grp-title">数据</span>
+        <button type="button" id="openTrash"><span class="ico">🗑</span>回收站</button>
+        <button type="button" id="openImport"><span class="ico">📥</span>导入任务</button>
+        <a href="/api/export.md"><span class="ico">📄</span>导出 Markdown</a>
+        <a href="/api/export.json"><span class="ico">💾</span>导出备份 JSON</a>
+        <a href="/api/backup.txt"><span class="ico">🕰</span>下载每日快照</a>
+      </div>
+      <div class="menu-group mobile-only">
+        <span class="grp-title">页面</span>
+        <button type="button" id="menuStats"><span class="ico">📍</span>进度足迹</button>
+        <button type="button" id="menuBuddies"><span class="ico">👥</span>集邮册</button>
+        <button type="button" id="menuShared"><span class="ico">🤝</span>共写清单</button>
+      </div>
+      <div class="menu-group">
+        <span class="grp-title">账号</span>
+        <button type="button" id="openAccount"><span class="ico">👤</span>账号设置</button>
+        <button type="button" id="openSound"><span class="ico">🔔</span>声音</button>
+        <button type="button" id="openRecovery" hidden><span class="ico">🔑</span>密保</button>
+        <button type="button" id="logoutBtn" hidden><span class="ico">🚪</span>退出登录</button>
+      </div>
+      <div class="menu-group">
+        <button type="button" id="deleteAccount" class="danger-item" hidden><span class="ico">⚠</span>删除账号</button>
+      </div>
     </div>
   </div>
   <aside class="rail" id="railLeft">
@@ -3108,6 +3134,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         if (state.dir === "desc") list = list.slice().reverse();
         render(list, freshId);
         updateFilterLine();
+        if (typeof loadRails === "function") loadRails();
         setStatus(q ? "找到 " + list.length + " 条" : "");
         if (!q) maybeRemind(data.tasks);
 
@@ -4211,7 +4238,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   });
 
   function openReview() {
-    api("/api/stats").then(function (stats) {
+    api("/api/stats?today=" + localTodayISO()).then(function (stats) {
       lastStats = stats;
       var doneToday = stats.days.length ? stats.days[stats.days.length - 1].count : 0;
       $("reviewStat").textContent = "今天完成 " + doneToday + " 项 · 本周已复盘 " + weekReviewDays + " 天";
@@ -4287,7 +4314,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
 
   function openStats() {
-    api("/api/stats").then(function (stats) {
+    api("/api/stats?today=" + localTodayISO()).then(function (stats) {
       lastStats = stats;
       var heat = $("heat");
       heat.innerHTML = "";
@@ -4872,9 +4899,23 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     });
   });
   /* ---------- 宽屏侧栏 ---------- */
+  function localTodayISO() {
+    var d = new Date();
+    var m = String(d.getMonth() + 1).padStart(2, "0");
+    var day = String(d.getDate()).padStart(2, "0");
+    return d.getFullYear() + "-" + m + "-" + day;
+  }
+
+  function localTodayISO() {
+    var d = new Date();
+    var m = String(d.getMonth() + 1).padStart(2, "0");
+    var day = String(d.getDate()).padStart(2, "0");
+    return d.getFullYear() + "-" + m + "-" + day;
+  }
+
   function loadRails() {
     if (!$("railDone")) return;
-    api("/api/stats").then(function (stats) {
+    api("/api/stats?today=" + localTodayISO()).then(function (stats) {
       var today = stats.days && stats.days.length ? stats.days[stats.days.length - 1].count : 0;
       $("railDone").textContent = String(today);
       var streak = 0;
