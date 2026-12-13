@@ -2118,6 +2118,47 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     background: rgba(40, 32, 20, .34);
     backdrop-filter: blur(2px);
   }
+  /* 足迹点阵：小方点、居中、不拉伸成胶囊 */
+  .heat-box { width: 100%; }
+  .heat {
+    display: grid; grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(7, auto);
+    gap: 6px; width: 100%; max-width: 336px; margin: 4px auto 0;
+    justify-content: center; align-items: center; overflow: visible; padding: 4px 0 10px;
+  }
+  .heat i {
+    width: 100% !important; height: auto !important;
+    max-width: 18px; max-height: 18px; aspect-ratio: 1 / 1;
+    justify-self: center; border-radius: 50%;
+  }
+
+  /* 印记选择器：统一小圆点按钮，未选中纸色、选中砖红 */
+  .marks-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  .mark-btn {
+    width: 30px; height: 30px; min-width: 30px; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 1px solid rgba(206, 192, 162, .9); border-radius: 50%;
+    background: #fffdf4; color: var(--ink-soft);
+    font-size: 13px; line-height: 1; cursor: pointer; opacity: 1;
+    transition: background .15s, color .15s, border-color .15s, transform .15s;
+  }
+  .mark-btn:hover { color: var(--red); border-color: var(--red); transform: scale(1.06); }
+  .mark-btn[aria-pressed="true"] {
+    background: var(--red); border-color: var(--red); color: #fff6e6;
+  }
+
+  /* 弹窗关闭按钮统一尺寸 */
+  .modal > .close, .modal .stats-close {
+    position: absolute; top: 10px; right: 12px; z-index: 3;
+    width: 30px; height: 30px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 18px; color: var(--ink-soft);
+    background: rgba(255, 253, 244, .9); border: 1px solid rgba(206, 192, 162, .8);
+  }
+  .modal > .close:hover, .modal .stats-close:hover {
+    color: var(--red); border-color: var(--red);
+  }
 </style>
 </head>
 <body>
@@ -2667,7 +2708,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <div class="milestone" id="milestone"><div><b>连续 7 天</b>好习惯纪念印</div></div>
 
     <div class="actions-row center" style="margin-top:18px">
-      <button type="button" class="seal-btn" id="statsClose" title="知道了">阅</button>
+      <button type="button" class="tape-btn" id="statsClose">完成</button>
     </div>
   </div>
 </div>
