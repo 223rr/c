@@ -2114,8 +2114,10 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .shared-task .by-text { font-size: 11.5px; color: #7a5b46; margin-left: 4px; }
 
   /* 抽屉打开时主界面后退 */
-  .wrap { transition: transform .3s ease, filter .3s ease; }
-  body.drawer-open .wrap { transform: scale(.986); filter: blur(1.6px) brightness(.97); }
+  .drawer-backdrop.show {
+    background: rgba(40, 32, 20, .34);
+    backdrop-filter: blur(2px);
+  }
 </style>
 </head>
 <body>
@@ -4055,11 +4057,14 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 
   function openShared() {
     setTabActive("openShared");
-    document.body.classList.add("drawer-open");
+    $("sharedListView").hidden = false;
+    $("sharedDetail").hidden = true;
+    currentShared = null;
     $("sharedBack").classList.add("show");
     $("sharedDrawer").classList.add("show");
     $("sharedDrawer").setAttribute("aria-hidden", "false");
     $("sharedDetail").hidden = true;
+    $("sharedListView").hidden = false;
     loadSharedLists();
   }
   function closeShared() {
