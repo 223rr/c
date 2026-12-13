@@ -8,6 +8,38 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>任务手账</title>
 <style>
+:root {
+    /* 纸与墨 */
+    --desk: #e8dcc4;
+    --paper: #fffdf4;
+    --paper-2: #fdf8e8;
+    --ink: #2b2a26;
+    --ink-soft: #6d6656;
+    --ink-muted: #8a7f68;
+    --rule: #e7ddc6;
+    --line: #e3d8bd;
+    /* 主色：砖红 */
+    --red: #9e4232;
+    --red-deep: #8b3a2b;
+    --red-wash: rgba(158, 66, 50, .10);
+    --tape: rgba(238, 219, 148, .72);
+    /* 圆角与阴影 */
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --radius-lg: 10px;
+    --radius-pill: 999px;
+    --shadow-1: 0 6px 12px -10px rgba(90, 74, 40, .7);
+    --shadow-2: 0 18px 34px -22px rgba(90, 74, 40, .6);
+    --shadow-3: 0 26px 50px -26px rgba(30, 22, 10, .9);
+    /* 间距与字号 */
+    --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px;
+    --fs-xs: 11px; --fs-sm: 12.5px; --fs-md: 14px; --fs-lg: 16px; --fs-xl: 20px;
+    /* 优先级色 */
+    --p3-bg: #f1d9d4; --p3-fg: #8f3b30;
+    --p2-bg: #efe3c6; --p2-fg: #806025;
+    --p1-bg: #dbe6d7; --p1-fg: #3f6140;
+    color-scheme: light;
+  }
   :root {
     --desk: #e8dcc4;
     --paper: #fffdf4;
@@ -1449,6 +1481,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     border: 1px solid rgba(158, 66, 50, .45);
     border-radius: 999px; padding: 1px 10px; cursor: pointer;
   }
+  .filterline[hidden] { display: none; }
   .filterline { font-size: 12.5px; color: var(--ink-soft); padding-top: 10px; display: flex; align-items: center; gap: 6px; }
   .taglist { list-style: none; margin: 0; padding: 0; }
   .taglist li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px dashed var(--rule); }
@@ -1856,6 +1889,131 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     .icon-btn.tab-btn .ti { display: none; }
     .modal { max-height: 92vh; }
   }
+  /* 组件规范：按钮变体 */
+  .btn-primary {
+    font: inherit; font-size: var(--fs-md); letter-spacing: .1em; cursor: pointer;
+    background: var(--red); color: #fff6e6; border: 1px solid var(--red);
+    border-radius: var(--radius-sm); padding: 8px 18px; box-shadow: var(--shadow-1);
+  }
+  .btn-primary:hover { background: var(--red-deep); }
+  .btn-primary:disabled { opacity: .55; cursor: default; }
+  .btn-outline {
+    font: inherit; font-size: var(--fs-sm); cursor: pointer; color: var(--red);
+    background: transparent; border: 1px solid rgba(158, 66, 50, .5);
+    border-radius: var(--radius-sm); padding: 6px 14px;
+  }
+  .btn-outline:hover { background: var(--red-wash); }
+  .btn-link {
+    font: inherit; font-size: var(--fs-sm); cursor: pointer; color: var(--red);
+    background: transparent; border: 0; padding: 0; text-decoration: none;
+  }
+  .btn-link:hover { text-decoration: underline; }
+
+  /* 纸纹：弹窗 / 菜单 / 抽屉同一世界 */
+  .modal, .more-menu, .drawer, .rail-card {
+    background-image: repeating-linear-gradient(92deg, rgba(160, 140, 100, .035) 0 1px, transparent 1px 6px);
+  }
+  .modal { border-radius: var(--radius-md); box-shadow: var(--shadow-3); }
+  .more-menu {
+    border-radius: var(--radius-md); box-shadow: 0 16px 28px -18px rgba(60, 48, 30, .75);
+    border: 1px solid var(--line); background-color: var(--paper);
+  }
+  .more-menu .menu-group button, .more-menu .menu-group a { border-radius: var(--radius-sm); }
+  .modal::before {
+    content: ""; position: absolute; top: -7px; left: 50%; width: 56px; height: 14px;
+    transform: translateX(-50%) rotate(-2deg); background: var(--tape);
+  }
+  .sound-modal { position: relative; }
+
+  /* 同步徽标 */
+  .sync-badge {
+    width: auto; height: 22px; border-radius: var(--radius-pill);
+    padding: 0 9px; gap: 4px; font-size: var(--fs-xs);
+    font-family: "Segoe UI", system-ui, sans-serif; letter-spacing: .04em;
+    transition: background .2s, color .2s, box-shadow .2s;
+  }
+  .sync-badge .sync-text { display: inline; }
+  .sync-badge:hover { background: rgba(111, 143, 92, .18); box-shadow: var(--shadow-1); }
+  .sync-badge.bad { color: #b04a3a; }
+  .sync-badge.busy { animation: syncPulse 1.2s ease-in-out infinite; }
+  @keyframes syncPulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+
+  /* Toast */
+  .toast {
+    position: fixed; left: 50%; bottom: 28px; z-index: 95;
+    transform: translate(-50%, 16px); opacity: 0; pointer-events: none;
+    background: rgba(43, 42, 38, .92); color: #fff6e6;
+    border-radius: var(--radius-pill); padding: 8px 18px;
+    font-size: var(--fs-sm); letter-spacing: .04em; box-shadow: var(--shadow-2);
+    transition: opacity .2s, transform .2s;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast.ok { background: rgba(63, 97, 64, .95); }
+  .toast.err { background: rgba(158, 66, 50, .95); }
+
+  /* 骨架屏与失败态 */
+  .skeleton-row { padding: 14px 6px; border-bottom: 1px dashed var(--rule); }
+  .skeleton-line {
+    height: 11px; border-radius: 4px; margin: 6px 0;
+    background: linear-gradient(90deg, #efe6cf 0%, #f8f0da 50%, #efe6cf 100%);
+    background-size: 200% 100%; animation: shimmer 1.3s linear infinite;
+  }
+  .skeleton-line.w60 { width: 60%; }
+  .skeleton-line.w30 { width: 30%; }
+  @keyframes shimmer { 0% { background-position: 0 0; } 100% { background-position: -200% 0; } }
+  .load-error { text-align: center; padding: 34px 10px; }
+  .load-error .art { color: var(--ink-soft); margin-bottom: 10px; }
+  .load-error button {
+    font: inherit; font-size: var(--fs-sm); color: var(--red);
+    background: transparent; border: 1px solid rgba(158, 66, 50, .5);
+    border-radius: var(--radius-sm); padding: 5px 14px; cursor: pointer;
+  }
+
+  /* 移动端：顶部索引贴横向滚动、属性胶囊换行 */
+  @media (max-width: 640px) {
+    html, body { overflow-x: hidden; }
+    .wrap { padding-left: 14px; padding-right: 14px; }
+    .sheet { width: 100%; max-width: 100%; }
+    #openStats, #openBuddies, #openShared { display: none; }
+    .more-menu .mobile-only { display: flex; }
+    .composer form { flex-wrap: wrap; }
+    .composer form button[type=submit] { flex: 1 0 100%; margin-top: 6px; }
+    .attribs { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; }
+  }
+  .more-menu .mobile-only { display: none; }
+  @media (max-width: 900px) {
+    .corner-tools {
+      max-width: calc(100vw - 28px); overflow-x: auto; overflow-y: hidden;
+      justify-content: flex-end; scrollbar-width: none; padding-bottom: 2px;
+    }
+    .corner-tools::-webkit-scrollbar { display: none; }
+    .composer-attrs, .chips { flex-wrap: wrap; }
+  }
+  @media (max-width: 640px) {
+    html, body { overflow-x: hidden; max-width: 100vw; }
+    .wrap { padding: 0 10px; }
+    .sheet { padding: 20px 14px 18px 28px; }
+    .corner-tools {
+      position: static; max-width: 100%; margin: 0 0 6px;
+      overflow-x: auto; overflow-y: hidden; justify-content: flex-end;
+      padding: 2px 0; scrollbar-width: none;
+    }
+    .corner-tools::-webkit-scrollbar { display: none; }
+    #openStats, #openBuddies, #openShared { display: none; }
+    .composer, .quickrow, .quickrow .field, .quickrow form { max-width: 100%; min-width: 0; }
+    .quickrow .field { flex: 1 0 100%; }
+    .composer input, .composer textarea, #title { min-width: 0; width: 100%; }
+    .composer form button[type=submit], .quickrow button[type=submit] {
+      flex: 1 0 100%; margin: 6px 0 0; width: 100%;
+    }
+    .top, .masthead, .head, .titlebar { flex-wrap: wrap; }
+    .moods { gap: 6px; }
+    .moods button { flex: 1 1 calc(50% - 6px); justify-content: center; }
+    .modal { width: calc(100vw - 20px); max-height: 88vh; overflow-y: auto; }
+    .drawer { width: 100vw; height: 90vh; top: auto; bottom: 0; border-radius: 14px 14px 0 0; }
+    .more-menu { right: 8px; max-width: calc(100vw - 16px); }
+    .rail { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -2044,6 +2202,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 <div class="curtain" id="curtain"><span></span><span></span></div>
 <div class="curtain-label" id="curtainLabel">已隐身</div>
 
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="lightbox" id="lightbox" aria-hidden="true"><img id="lightboxImg" alt="照片"></div>
 
 <div class="toast" id="toast">
@@ -2058,19 +2217,26 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <button class="close" id="drawerClose" type="button" aria-label="关闭">×</button>
   </div>
   <div class="drawer-body">
+    <input class="drawer-title-input" id="drawerTitleInput" maxlength="200" aria-label="任务标题">
+    <div class="drawer-attrs">
+      <button type="button" class="chip" id="drawerPriority">优先级</button>
+      <button type="button" class="chip" id="drawerDue">日期</button>
+      <button type="button" class="chip" id="drawerRepeat">重复</button>
+      <button type="button" class="chip" id="drawerTags">标签</button>
+    </div>
     <span class="field-label">备注</span>
     <textarea id="notes" placeholder="写点细节、贴个链接…"></textarea>
     <div class="links" id="links"></div>
 
-    <span class="field-label" style="display:block;margin-top:14px">照片</span>
+    <span class="field-label" style="display:block;margin-top:14px">照片 / 附件</span>
+    <div class="dropzone" id="dropzone">📎 点这里或把文件拖进来（图片、PDF、文本、音频）</div>
     <div class="photos large" id="photos"></div>
+    <ul class="files" id="files"></ul>
+    <input type="file" id="fileInput" multiple hidden>
 
     <span class="field-label" style="display:block;margin-top:14px">贴纸</span>
+    <div class="sticker-row" id="stickerRow"></div>
     <div class="stickers" id="stickers"></div>
-
-    <span class="field-label" style="display:block;margin-top:14px">附件</span>
-    <ul class="files" id="files"></ul>
-    <label class="upload">＋ 添加附件<input type="file" id="fileInput" multiple hidden></label>
 
     <div class="drawer-tools">
       <button class="stamp-btn small" id="startFocus" type="button">开始专注</button>
@@ -2446,6 +2612,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
             throw new Error(data.error || "请求失败");
           }
           syncState("ok");
+        toast("已保存", "ok");
           return data;
         });
       })
@@ -2462,6 +2629,8 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     badge.classList.toggle("bad", mode === "bad");
     badge.classList.toggle("busy", mode === "busy");
     badge.title = text || (mode === "bad" ? "同步失败" : mode === "busy" ? "同步中…" : "已同步到本机手账");
+    var label = $("syncText");
+    if (label) label.textContent = text || (mode === "bad" ? "同步失败" : mode === "busy" ? "同步中" : "已同步");
   }
 
   function setStatus(text, kind) {
@@ -3255,6 +3424,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         drawerDirty = false;
         $("saveNotes").disabled = true;
         setDrawerStatus("已保存");
+        toast("备注已保存", "ok");
         return refresh();
       })
       .catch(function (err) { setDrawerStatus(err.message, true); });
@@ -3283,8 +3453,12 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     chain.then(function () {
       $("fileInput").value = "";
       setDrawerStatus("上传完成");
+      toast("附件已上传", "ok");
       return reloadDrawer();
-    }).catch(function (err) { setDrawerStatus(err.message, true); });
+    }).catch(function (err) {
+      setDrawerStatus(err.message, true);
+      toast(err.message || "上传失败", "err");
+    });
   });
 
   // 直接粘贴截图：抽屉打开时把剪贴板里的图片存成任务照片
@@ -4656,6 +4830,47 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     makeDraggable(box.querySelector(".modal") || box.querySelector(".pomo-card"));
   });
 
+  /* ---------- 列表状态：骨架屏 / 失败重试 / Toast ---------- */
+  function showSkeleton() {
+    tasksEl.innerHTML = "";
+    for (var i = 0; i < 3; i++) {
+      var sk = el("div", "skeleton-row");
+      sk.appendChild(el("div", "skeleton-line w60"));
+      sk.appendChild(el("div", "skeleton-line w30"));
+      tasksEl.appendChild(sk);
+    }
+  }
+
+  function showLoadError(message) {
+    tasksEl.innerHTML = "";
+    var box = el("div", "load-error");
+    box.appendChild(el("div", "art", "手账没翻开：" + (message || "网络开了小差")));
+    var retry = el("button", "", "再试一次");
+    retry.type = "button";
+    retry.addEventListener("click", function () { refresh().catch(function () {}); });
+    box.appendChild(retry);
+    tasksEl.appendChild(box);
+  }
+
+  var toastTimer = null;
+  function toast(text, kind) {
+    var node = $("toast");
+    if (!node) return;
+    node.textContent = text;
+    node.className = "toast show" + (kind ? " " + kind : "");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { node.className = "toast"; }, 2400);
+  }
+  // 移动端「更多」里的页面入口
+  [["menuStats", "openStats"], ["menuBuddies", "openBuddies"], ["menuShared", "openShared"]].forEach(function (pair) {
+    var trigger = $(pair[0]);
+    if (!trigger) return;
+    trigger.addEventListener("click", function () {
+      var menu = $("moreMenu");
+      if (menu) menu.hidden = true;
+      $(pair[1]).click();
+    });
+  });
   /* ---------- 宽屏侧栏 ---------- */
   function loadRails() {
     if (!$("railDone")) return;
