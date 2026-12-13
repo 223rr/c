@@ -231,14 +231,16 @@ const char kRegisterHtml[] = R"HTML(<!DOCTYPE html>
 <body>
 <div class="card">
   <h1>注册账号</h1>
-  <div class="sub">账号 3-20 位字母、数字或下划线；密码至少 4 位</div>
+  <div class="sub">账号 3-20 位字母、数字或下划线；密码至少 8 位，别用常见弱密码</div>
   <form id="form">
     <label>账号</label>
     <input id="user" autocomplete="username" maxlength="32" required>
     <label>密码</label>
-    <input id="pass" type="password" autocomplete="new-password" maxlength="64" required>
+    <input id="pass" type="password" autocomplete="new-password" minlength="8" maxlength="64" required>
+    <label id="inviteLabel">邀请码（站点开启邀请制时才需要）</label>
+    <input id="invite" maxlength="32" placeholder="没有就留空">
     <label>确认密码</label>
-    <input id="pass2" type="password" autocomplete="new-password" maxlength="64" required>
+    <input id="pass2" type="password" autocomplete="new-password" minlength="8" maxlength="64" required>
     <label>密保问题（可选，用于找回密码）</label>
     <input id="question" maxlength="40" placeholder="例如：我小学的名字">
     <label>密保答案</label>
@@ -260,8 +262,11 @@ const char kRegisterHtml[] = R"HTML(<!DOCTYPE html>
     var question = document.getElementById("question").value.trim();
     var answer = document.getElementById("answer").value.trim();
     if (pass !== pass2) { msg.textContent = "两次输入的密码不一致"; return; }
+    if (pass.length < 8) { msg.textContent = "密码至少 8 位"; return; }
     if (question && !answer) { msg.textContent = "填了密保问题就要填答案"; return; }
-    var body = "user=" + encodeURIComponent(user) + "&pass=" + encodeURIComponent(pass);
+    var invite = document.getElementById("invite") ? document.getElementById("invite").value.trim() : "";
+    var body = "user=" + encodeURIComponent(user) + "&pass=" + encodeURIComponent(pass) +
+               (invite ? "&invite=" + encodeURIComponent(invite) : "");
     if (question && answer) {
       body += "&question=" + encodeURIComponent(question) + "&answer=" + encodeURIComponent(answer);
     }
@@ -348,9 +353,9 @@ const char kRecoverHtml[] = R"HTML(<!DOCTYPE html>
       <label>密保答案</label>
       <input id="answer" autocomplete="off" maxlength="64" required>
       <label>新密码</label>
-      <input id="pass" type="password" autocomplete="new-password" maxlength="64" required>
+      <input id="pass" type="password" autocomplete="new-password" minlength="8" maxlength="64" required>
       <label>确认新密码</label>
-      <input id="pass2" type="password" autocomplete="new-password" maxlength="64" required>
+      <input id="pass2" type="password" autocomplete="new-password" minlength="8" maxlength="64" required>
       <div><button type="submit">重设密码</button></div>
     </form>
     <div class="msg" id="msg2"></div>
@@ -408,6 +413,71 @@ const char kRecoverHtml[] = R"HTML(<!DOCTYPE html>
 </html>
 )HTML";
 
+// ---------------- 输入校验 ----------------
+bool strongEnoughPassword(const std::string& pass) {
+    if (pass.size() < 8) return false;
+    std::string lower;
+    for (char c : pass) lower.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(c))));
+    static const char* weak[] = {"12345678", "123456789", "password", "password1", "qwertyui",
+                                 "11111111", "00000000", "abc12345", "iloveyou", "admin123",
+                                 "1234abcd", "aaaaaaaa", "88888888"};
+    for (const char* item : weak) {
+        if (lower == item) return false;
+    }
+    bool allSame = true;
+    for (char c : pass) {
+        if (c != pass[0]) { allSame = false; break; }
+    }
+    return !allSame;
+}
+
+std::string extensionOf(const std::string& name) {
+    const std::size_t dot = name.find_last_of('.');
+    if (dot == std::string::npos) return "";
+    std::string ext = name.substr(dot);
+    for (char& c : ext) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return ext;
+}
+
+bool isImageExtension(const std::string& ext) {
+    return ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".gif" || ext == ".webp";
+}
+
+// 允许上传的扩展名白名单（不含 html/svg 等可执行脚本的类型）
+bool isAllowedUploadExtension(const std::string& ext) {
+    static const char* allowed[] = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".pdf",
+                                    ".txt", ".md", ".mp3", ".wav", ".ogg", ".m4a", ".flac"};
+    for (const char* item : allowed) {
+        if (ext == item) return true;
+    }
+    return false;
+}
+
+// 用魔数粗校验，防止改扩展名上传脚本
+bool magicMatchesExtension(const std::string& ext, const std::string& data) {
+    const unsigned char* p = reinterpret_cast<const unsigned char*>(data.data());
+    const std::size_t n = data.size();
+    if (ext == ".png") return n >= 8 && p[0] == 0x89 && p[1] == 'P' && p[2] == 'N' && p[3] == 'G';
+    if (ext == ".jpg" || ext == ".jpeg") return n >= 3 && p[0] == 0xFF && p[1] == 0xD8 && p[2] == 0xFF;
+    if (ext == ".gif") return n >= 4 && std::memcmp(p, "GIF8", 4) == 0;
+    if (ext == ".webp") return n >= 12 && std::memcmp(p, "RIFF", 4) == 0 && std::memcmp(p + 8, "WEBP", 4) == 0;
+    if (ext == ".pdf") return n >= 4 && std::memcmp(p, "%PDF", 4) == 0;
+    if (ext == ".wav") return n >= 12 && std::memcmp(p, "RIFF", 4) == 0 && std::memcmp(p + 8, "WAVE", 4) == 0;
+    if (ext == ".ogg") return n >= 4 && std::memcmp(p, "OggS", 4) == 0;
+    if (ext == ".mp3") return (n >= 3 && std::memcmp(p, "ID3", 3) == 0) || (n >= 2 && p[0] == 0xFF && (p[1] & 0xE0) == 0xE0);
+    if (ext == ".m4a") return n >= 12 && std::memcmp(p + 4, "ftyp", 4) == 0;
+    if (ext == ".flac") return n >= 4 && std::memcmp(p, "fLaC", 4) == 0;
+    return true; // txt / md 只看扩展名
+}
+
+std::string mediaHeaders(const std::string& ext, const std::string& name, bool forceDownload) {
+    std::string headers;
+    const bool inlineOk = isImageExtension(ext) && !forceDownload;
+    headers += "X-Content-Type-Options: nosniff\r\n";
+    headers += std::string("Content-Disposition: ") + (inlineOk ? "inline" : "attachment") +
+               "; filename=\"" + name + "\"\r\n";
+    return headers;
+}
 // ---------------- 手账搭子 ----------------
 std::string buddyListFile(const std::string& dataPath) { return dirOf(dataPath) + TJ_SEP + "buddies.txt"; }
 std::string stampFile(const std::string& dataPath) { return dirOf(dataPath) + TJ_SEP + "stamps.txt"; }
@@ -832,12 +902,12 @@ int main(int argc, char* argv[]) {
         const bool secureCookie = headerValue(request, "X-Forwarded-Proto:") == "https" ||
                                   std::getenv("TJ_SECURE") != nullptr;
 
-        // 登录 / 注册 / 找回：同一 IP 5 分钟内最多 12 次
+        // 登录 / 注册 / 找回：同一 IP 每分钟最多 5 次
         const bool limitedPath = (path == "/api/login" || path == "/api/register" ||
                                   path == "/api/recover");
-        if (limitedPath && !gRateLimiter.allow(clientAddress(request) + path, 12, 300)) {
+        if (limitedPath && !gRateLimiter.allow(clientAddress(request) + path, 5, 60)) {
             respond(client, 429, "Too Many Requests", "application/json",
-                    errorJson("尝试太频繁了，请 5 分钟后再试"));
+                    errorJson("尝试太频繁了，请 1 分钟后再试"));
             shutdown(client, SD_SEND);
             closesocket(client);
             return;
@@ -890,8 +960,11 @@ int main(int argc, char* argv[]) {
             if (!validAccountName(key)) {
                 respond(client, 400, "Bad Request", "application/json",
                         errorJson("账号需为 3-20 位字母、数字或下划线"));
-            } else if (pass.size() < 4) {
-                respond(client, 400, "Bad Request", "application/json", errorJson("密码至少 4 位"));
+            } else if (path == "/api/register" && std::getenv("TJ_INVITE") != nullptr &&
+                       trim(queryValue(form, "invite")) != std::getenv("TJ_INVITE")) {
+                respond(client, 403, "Forbidden", "application/json", errorJson("邀请码不对"));
+            } else if (!strongEnoughPassword(pass)) {
+                respond(client, 400, "Bad Request", "application/json", errorJson("密码至少 8 位，且不能用常见弱密码"));
             } else if (path == "/api/register") {
                 if (users.find(key) != users.end()) {
                     respond(client, 409, "Conflict", "application/json", errorJson("账号已存在"));
@@ -922,7 +995,11 @@ int main(int argc, char* argv[]) {
             } else {
                 const std::map<std::string, std::pair<std::string, std::string>>::const_iterator it =
                     users.find(key);
-                if (it == users.end() || !verifyPassword(it->second.first, pass, it->second.second)) {
+                if (gRateLimiter.count("bad:" + key, 900) >= 6) {
+                    respond(client, 429, "Too Many Requests", "application/json",
+                            errorJson("失败次数过多，请 15 分钟后再试"));
+                } else if (it == users.end() || !verifyPassword(it->second.first, pass, it->second.second)) {
+                    gRateLimiter.note("bad:" + key);
                     respond(client, 401, "Unauthorized", "application/json", errorJson("账号或密码不对"));
                 } else {
                     // 老格式哈希顺手升级成多轮拉伸
@@ -980,10 +1057,17 @@ int main(int argc, char* argv[]) {
             } else if (it == items.end()) {
                 respond(client, 400, "Bad Request", "application/json",
                         errorJson("该账号没有设置密保问题，请找管理员重置"));
+            } else if (gRateLimiter.count("rec:" + key, 900) >= 6) {
+                respond(client, 429, "Too Many Requests", "application/json",
+                        errorJson("尝试次数过多，请 15 分钟后再试"));
             } else if (!verifyPassword(it->second.salt, answer, it->second.hash)) {
+                gRateLimiter.note("rec:" + key);
                 respond(client, 400, "Bad Request", "application/json", errorJson("密保答案不对"));
-            } else if (pass.size() < 4) {
-                respond(client, 400, "Bad Request", "application/json", errorJson("新密码至少 4 位"));
+            } else if (path == "/api/register" && std::getenv("TJ_INVITE") != nullptr &&
+                       trim(queryValue(form, "invite")) != std::getenv("TJ_INVITE")) {
+                respond(client, 403, "Forbidden", "application/json", errorJson("邀请码不对"));
+            } else if (!strongEnoughPassword(pass)) {
+                respond(client, 400, "Bad Request", "application/json", errorJson("新密码至少 8 位，且不能用常见弱密码"));
             } else {
                 const std::string salt = randomToken().substr(0, 16);
                 const std::string hash = stretchHash(salt, pass);
@@ -2107,7 +2191,7 @@ int main(int argc, char* argv[]) {
                 respond(client, 404, "Not Found", "application/json", errorJson("no such file"));
             } else {
                 respond(client, 200, "OK", mimeOf(name), data,
-                        "Content-Disposition: inline; filename=\"" + name + "\"\r\n");
+                        mediaHeaders(extensionOf(name), name, false));
             }
         } else if (path == "/api/attach") {
             int id = 0;
@@ -2117,13 +2201,23 @@ int main(int argc, char* argv[]) {
                 respond(client, 404, "Not Found", "application/json", errorJson("task not found"));
             } else {
                 const std::string body = readBody(client, request, contentLengthOf(request));
+                const std::string originalName = queryValue(query, "name", "file");
+                const std::string ext = extensionOf(originalName);
                 if (body.empty()) {
                     respond(client, 400, "Bad Request", "application/json", errorJson("empty file"));
+                } else if (body.size() > 20u * 1024u * 1024u) {
+                    respond(client, 413, "Payload Too Large", "application/json", errorJson("文件超过 20MB"));
+                } else if (!isAllowedUploadExtension(ext)) {
+                    respond(client, 415, "Unsupported Media Type", "application/json",
+                            errorJson("只支持图片、PDF、文本和音频"));
+                } else if (!magicMatchesExtension(ext, body)) {
+                    respond(client, 415, "Unsupported Media Type", "application/json",
+                            errorJson("文件内容和扩展名不符"));
                 } else {
                     const std::string dir = attachmentsDir(dataPath);
                     ensureDir(dir);
-                    const std::string stored = std::to_string(id) + "_" +
-                                               sanitizeName(queryValue(query, "name", "file"));
+                    // 随机存储名，只保留扩展名；原始文件名不参与路径
+                    const std::string stored = std::to_string(id) + "_" + randomToken().substr(0, 10) + ext;
                     if (!writeFileBytes(dir + TJ_SEP + stored, body)) {
                         respond(client, 500, "Internal Server Error", "application/json",
                                 errorJson("cannot write attachment"));
@@ -2142,7 +2236,7 @@ int main(int argc, char* argv[]) {
                 respond(client, 404, "Not Found", "application/json", errorJson("no such file"));
             } else {
                 respond(client, 200, "OK", mimeOf(name), data,
-                        "Content-Disposition: inline; filename=\"" + name + "\"\r\n");
+                        mediaHeaders(extensionOf(name), name, false));
             }
         } else if (path == "/api/subadd" || path == "/api/subtoggle" || path == "/api/subremove") {            int id = 0;
             int index = 0;

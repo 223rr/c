@@ -29,6 +29,19 @@ struct RateLimiter {
     std::mutex mutex;
     std::map<std::string, std::deque<std::int64_t>> hits;
 
+    void note(const std::string& key) {
+        std::lock_guard<std::mutex> guard(mutex);
+        hits[key].push_back(nowSeconds());
+    }
+
+    std::size_t count(const std::string& key, std::int64_t windowSeconds) {
+        std::lock_guard<std::mutex> guard(mutex);
+        std::deque<std::int64_t>& queue = hits[key];
+        const std::int64_t now = nowSeconds();
+        while (!queue.empty() && now - queue.front() > windowSeconds) queue.pop_front();
+        return queue.size();
+    }
+
     bool allow(const std::string& key, std::size_t limit, std::int64_t windowSeconds) {
         std::lock_guard<std::mutex> guard(mutex);
         std::deque<std::int64_t>& queue = hits[key];
