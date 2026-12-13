@@ -162,6 +162,10 @@ const char kLoginHtml[] = R"HTML(<!DOCTYPE html>
     <input id="user" autocomplete="username" maxlength="32" required>
     <label>密码<span class="req">*</span></label>
     <input id="pass" type="password" autocomplete="current-password" maxlength="64" required>
+    <div class="rowline">
+      <label><input type="checkbox" id="remember"> 记住账号</label>
+      <button type="button" class="showpass" id="showpass">显示密码</button>
+    </div>
     <div>
       <button type="submit" id="loginBtn">登录</button>
     </div>
@@ -173,28 +177,15 @@ const char kLoginHtml[] = R"HTML(<!DOCTYPE html>
 <script>
 (function () {
   var msg = document.getElementById("msg");
-  fetch("/api/config").then(function (r) { return r.json(); }).then(function (data) {
-    if (data && data.inviteRequired) document.getElementById("inviteRow").hidden = false;
-  }).catch(function () {});
-  var passInput = document.getElementById("pass");
-  passInput.addEventListener("input", function () {
-    var v = this.value, score = 0;
-    if (v.length >= 8) score += 1;
-    if (v.length >= 12) score += 1;
-    if (/[A-Za-z]/.test(v) && /[0-9]/.test(v)) score += 1;
-    if (/[^A-Za-z0-9]/.test(v)) score += 1;
-    var bar = document.getElementById("strengthBar");
-    bar.style.width = (score * 25) + "%";
-    bar.style.background = score <= 1 ? "#b5534a" : score === 2 ? "#b39143" : "#6f8f5c";
-  });
   if (location.search.indexOf("registered") >= 0) {
     msg.style.color = "#3f6140";
     msg.textContent = "注册成功，请用新账号登录";
   }
   var remember = document.getElementById("remember");
   var saved = localStorage.getItem("tj_last_user");
-  if (saved) { document.getElementById("user").value = saved; remember.checked = true; }
-  document.getElementById("showpass").addEventListener("click", function () {
+  if (saved && remember) { document.getElementById("user").value = saved; remember.checked = true; }
+  var showBtn = document.getElementById("showpass");
+  if (showBtn) showBtn.addEventListener("click", function () {
     var pass = document.getElementById("pass");
     var show = pass.type === "password";
     pass.type = show ? "text" : "password";
@@ -208,7 +199,7 @@ const char kLoginHtml[] = R"HTML(<!DOCTYPE html>
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
       .then(function (res) {
         if (!res.ok) { msg.style.color = "#9e4232"; msg.textContent = res.data.error || "登录失败"; return; }
-        if (remember.checked) localStorage.setItem("tj_last_user", document.getElementById("user").value);
+        if (remember && remember.checked) localStorage.setItem("tj_last_user", document.getElementById("user").value);
         location.href = "/";
       })
       .catch(function () { msg.textContent = "连接失败，请稍后再试"; });
@@ -302,15 +293,6 @@ const char kRegisterHtml[] = R"HTML(<!DOCTYPE html>
     var bar = document.getElementById("strengthBar");
     bar.style.width = (score * 25) + "%";
     bar.style.background = score <= 1 ? "#b5534a" : score === 2 ? "#b39143" : "#6f8f5c";
-  });
-  var remember = document.getElementById("remember");
-  var saved = localStorage.getItem("tj_last_user");
-  if (saved) { document.getElementById("user").value = saved; remember.checked = true; }
-  document.getElementById("showpass").addEventListener("click", function () {
-    var pass = document.getElementById("pass");
-    var show = pass.type === "password";
-    pass.type = show ? "text" : "password";
-    this.textContent = show ? "隐藏密码" : "显示密码";
   });
   document.getElementById("form").addEventListener("submit", function (e) {
     e.preventDefault();
