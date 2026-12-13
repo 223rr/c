@@ -61,7 +61,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     min-height: 100vh;
     padding: 44px 18px 90px;
     color: var(--ink);
-    font: 16px/1.85 "KaiTi", "STKaiti", "楷体", "Kaiti SC", Georgia, serif;
+    font: 16px/1.85 var(--font-main, "KaiTi", "STKaiti", "楷体", Georgia, serif);
     background-color: var(--desk);
     background-image:
       radial-gradient(circle at 18% 12%, rgba(255,255,255,.5), transparent 45%),
@@ -2194,6 +2194,74 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     box-shadow: 0 3px 6px -5px rgba(90, 74, 40, .8);
   }
   .drawer-attrs .chip:hover { border-color: var(--red); color: var(--red); background: #fff6d6; }
+  /* 高优 + 今日到期：克制提醒 */
+  li.urgent .t { color: #a33a2b; }
+  li.urgent .prio-bar {
+    animation: urgentPulse 2.8s ease-in-out infinite;
+  }
+  @keyframes urgentPulse {
+    0%, 100% { opacity: 1; box-shadow: 0 0 0 rgba(158, 66, 50, 0); }
+    50% { opacity: .55; box-shadow: 0 0 6px rgba(158, 66, 50, .55); }
+  }
+
+  /* 页脚：手写语录 + 清空金印 */
+  footer {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    gap: 10px; padding-top: 14px;
+  }
+  .footquote {
+    font-size: 13.5px; color: #8a6a4a; letter-spacing: .06em;
+    transform: rotate(-.8deg);
+  }
+  .footmeta { font-size: 11.5px; color: #7f745c; }
+  .today-clear {
+    font-size: 11.5px; color: #7a5a1e; letter-spacing: .18em;
+    border: 1.5px solid rgba(154, 112, 34, .55); border-radius: 999px;
+    padding: 2px 10px; background: rgba(247, 224, 150, .55);
+    transform: rotate(-2deg); animation: clearStamp .5s ease;
+  }
+  .today-clear[hidden] { display: none; }
+  @keyframes clearStamp {
+    0% { transform: rotate(-2deg) scale(1.6); opacity: 0; }
+    60% { transform: rotate(-2deg) scale(.94); opacity: 1; }
+    100% { transform: rotate(-2deg) scale(1); }
+  }
+
+  /* 专注模式 */
+  .focus-timer {
+    position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+    z-index: 99; display: none; align-items: center; gap: 12px;
+    background: rgba(43, 42, 38, .92); color: #fff6e6;
+    border-radius: 999px; padding: 8px 16px; box-shadow: var(--shadow-2);
+    font-size: 15px; letter-spacing: .12em;
+  }
+  body.focus-mode .focus-timer { display: inline-flex; }
+  body.focus-mode .corner-tools,
+  body.focus-mode .rail,
+  body.focus-mode .decor-fab,
+  body.focus-mode .paper-menu,
+  body.focus-mode .filterline,
+  body.focus-mode .quickrow,
+  body.focus-mode li.done,
+  body.focus-mode .decor-layer,
+  body.focus-mode .footquote { display: none !important; }
+  body.focus-mode { background-image: none; background-color: #2f2a22; }
+  body.focus-mode .wrap { max-width: 760px; }
+  body.focus-mode .sheet {
+    box-shadow: 0 30px 60px -30px rgba(0, 0, 0, .9);
+    border-color: #4a4136;
+  }
+  .focus-exit {
+    font: inherit; font-size: 12.5px; color: #fff6e6; cursor: pointer;
+    background: transparent; border: 1px solid rgba(255, 246, 230, .5);
+    border-radius: 999px; padding: 3px 10px;
+  }
+  .focus-exit:hover { background: rgba(255, 246, 230, .16); }
+  .mini-select {
+    font: inherit; font-size: 13px; color: var(--ink);
+    background: transparent; border: 1px solid rgba(206, 192, 162, .8);
+    border-radius: var(--radius-sm); padding: 3px 8px;
+  }
 </style>
 </head>
 <body>
@@ -2238,6 +2306,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       <div class="menu-group">
         <span class="grp-title">账号</span>
         <button type="button" id="openAccount"><span class="ico">👤</span>账号设置</button>
+        <button type="button" id="focusBtn"><span class="ico">🕯</span>专注模式</button>
         <button type="button" id="openSound"><span class="ico">🔔</span>声音</button>
         <button type="button" id="openRecovery" hidden><span class="ico">🔑</span>密保</button>
         <button type="button" id="logoutBtn" hidden><span class="ico">🚪</span>退出登录</button>
@@ -2368,7 +2437,11 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <div class="status" id="status"></div>
     <input type="file" id="decorInput" accept="image/*" multiple hidden>
 
-    <footer>— 数据保存在服务器，仅本人可见 —</footer>
+    <footer>
+      <span class="footquote" id="footQuote">慢慢来，比较快</span>
+      <span class="footmeta">— 数据保存在服务器，仅本人可见 —</span>
+      <span class="today-clear" id="todayClear" hidden>今日已清空</span>
+    </footer>
   </section>
     <aside class="rail" id="railRight">
       <div class="rail-card">
@@ -2397,6 +2470,10 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 <div class="curtain" id="curtain"><span></span><span></span></div>
 <div class="curtain-label" id="curtainLabel">已隐身</div>
 
+<div class="focus-timer" id="focusTimer" role="timer" aria-live="off">
+  <span>专注中</span><strong id="focusClock">25:00</strong>
+  <button type="button" class="focus-exit" id="focusExit">收工</button>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="context-menu" id="contextMenu" hidden>
   <button type="button" data-act="due"><span class="ico">📅</span>修改日期</button>
@@ -2635,6 +2712,15 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   <div class="modal sound-modal">
     <h2 id="soundTitle">声音</h2>
     <p class="hint">按钮音效与背景音乐都可以换成自己的音频文件</p>
+
+    <div class="set-row">
+      <span class="set-label">字体</span>
+      <select id="fontSel" class="mini-select" aria-label="字体">
+        <option value="hand">手写体</option>
+        <option value="print">印刷体</option>
+        <option value="round">圆体</option>
+      </select>
+    </div>
 
     <div class="set-row">
       <span class="set-label">按钮音效</span>
@@ -3323,7 +3409,8 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         // 全部勾完时，自动弹出今日复盘
         var allDone = list.length > 0 && list.every(function (task) { return task.done; });
         if (lastAllDone === false && allDone) {
-          setTimeout(openReview, 450);
+          celebrateClear();
+          setTimeout(openReview, 900);
         }
         lastAllDone = allDone;
       });
@@ -4707,6 +4794,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       body.appendChild(title);
       body.appendChild(when);
       li.appendChild(check);
+      if (task.priority === 3 && task.due && task.due === today()) li.className += " urgent";
       li.appendChild(body);
       li.addEventListener("click", function (event) {
         if (event.target.closest(".remind-check")) return;
@@ -5263,6 +5351,114 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         .then(function () { return refresh(); })
         .catch(function (err) { setStatus(err.message, "err"); });
     }
+  });
+  /* ---------- 小确幸 / 字体 / 专注模式 ---------- */
+  var QUOTES = [
+    "今天也要好好吃饭呀",
+    "慢慢来，比较快",
+    "先完成，再完美",
+    "把大事拆小，就轻盈了",
+    "今天的一小步，也算数",
+    "累了就歇一会儿，本子会等你",
+    "写下来，就放下了",
+    "一杯茶的时间，也能做成一件事"
+  ];
+
+  function refreshQuote() {
+    var node = $("footQuote");
+    if (!node) return;
+    var day = new Date();
+    var seed = day.getFullYear() * 372 + (day.getMonth() + 1) * 31 + day.getDate();
+    node.textContent = QUOTES[seed % QUOTES.length];
+  }
+  refreshQuote();
+
+  function todayKey() {
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  function celebrateClear() {
+    var key = "tj_clear_" + todayKey();
+    if (localStorage.getItem(key)) return;
+    localStorage.setItem(key, "1");
+    spawnConfetti();
+    var seal = $("todayClear");
+    if (seal) seal.hidden = false;
+    toast("今天的任务全部清空了 ✨", "ok");
+  }
+
+  function restoreClearSeal() {
+    var seal = $("todayClear");
+    if (seal) seal.hidden = !localStorage.getItem("tj_clear_" + todayKey());
+  }
+  restoreClearSeal();
+
+  // 字体
+  var FONT_STACKS = {
+    hand: '"KaiTi","STKaiti","楷体","Kaiti SC",Georgia,serif',
+    print: 'Georgia,"Songti SC","思源宋体","Noto Serif SC",serif',
+    round: '"ZCOOL KuaiLe","STHupo","YouYuan","幼圆","KaiTi",sans-serif'
+  };
+  function applyFont(name) {
+    var stack = FONT_STACKS[name] || FONT_STACKS.hand;
+    document.documentElement.style.setProperty("--font-main", stack);
+    if ($("fontSel")) $("fontSel").value = name;
+    localStorage.setItem("tj_font", name);
+  }
+  applyFont(localStorage.getItem("tj_font") || "hand");
+  if ($("fontSel")) {
+    $("fontSel").addEventListener("change", function () { applyFont(this.value); });
+  }
+
+  // 专注模式
+  var focusTimer = null;
+  var focusLeft = 25 * 60;
+  function renderFocusClock() {
+    var m = Math.floor(focusLeft / 60);
+    var s = focusLeft % 60;
+    if ($("focusClock")) $("focusClock").textContent = m + ":" + String(s).padStart(2, "0");
+  }
+  function enterFocus() {
+    document.body.classList.add("focus-mode");
+    closeAllDrawers();
+    focusLeft = 25 * 60;
+    renderFocusClock();
+    clearInterval(focusTimer);
+    focusTimer = setInterval(function () {
+      focusLeft -= 1;
+      if (focusLeft <= 0) {
+        clearInterval(focusTimer);
+        focusLeft = 0;
+        renderFocusClock();
+        toast("25 分钟到了，起身活动一下", "ok");
+        return;
+      }
+      renderFocusClock();
+    }, 1000);
+  }
+  function exitFocus() {
+    document.body.classList.remove("focus-mode");
+    clearInterval(focusTimer);
+    focusTimer = null;
+  }
+  function closeAllDrawers() {
+    ["buddiesDrawer", "lettersDrawer", "sharedDrawer", "tagDrawer", "trashDrawer"].forEach(function (id) {
+      var node = $(id);
+      if (node) node.classList.remove("show");
+    });
+    ["buddiesBack", "letterBack", "sharedBack", "tagBack", "trashBack"].forEach(function (id) {
+      var node = $(id);
+      if (node) node.classList.remove("show");
+    });
+  }
+  if ($("focusBtn")) $("focusBtn").addEventListener("click", function () {
+    $("moreMenu").hidden = true;
+    enterFocus();
+  });
+  if ($("focusExit")) $("focusExit").addEventListener("click", exitFocus);
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && document.body.classList.contains("focus-mode")) exitFocus();
   });
   /* ---------- 宽屏侧栏 ---------- */
   function localTodayISO() {
