@@ -520,6 +520,65 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
   .buddy-remove:hover { color: var(--red); }
   .buddy-hint { font-size: 12px; color: #a89c80; margin-top: 14px; line-height: 1.6; }
+  /* 今日手账桌 */
+  .desk-modal { max-width: 560px; }
+  .desk-surface {
+    position: relative; min-height: 220px; margin: 12px 0 4px;
+    padding: 18px 16px 22px; border-radius: 8px;
+    background:
+      repeating-linear-gradient(90deg, rgba(90, 60, 30, .05) 0 1px, transparent 1px 26px),
+      linear-gradient(180deg, #c99f6b, #b98d59 60%, #ac7f4d);
+    box-shadow: inset 0 0 26px rgba(60, 38, 18, .35), 0 10px 18px -14px rgba(50, 30, 10, .9);
+    display: flex; flex-wrap: wrap; gap: 12px; align-content: flex-start;
+  }
+  .desk-note {
+    width: 116px; padding: 10px 10px 12px; font-size: 12.5px; line-height: 1.5;
+    color: #3f3324; border-radius: 2px; position: relative;
+    box-shadow: 0 8px 12px -9px rgba(40, 25, 10, .9);
+    transform: rotate(-2deg);
+  }
+  .desk-note:nth-child(even) { transform: rotate(1.6deg); }
+  .desk-note .who { display: block; font-weight: 700; font-size: 13.5px; margin-bottom: 3px; }
+  .desk-note.mine { background: linear-gradient(180deg, #fff6cd, #f7e6a8); }
+  .desk-note.active { background: linear-gradient(180deg, #ffe9b8, #f3d68f); }
+  .desk-note.idle { background: linear-gradient(180deg, #f1e7cf, #e6d8b8); opacity: .85; }
+  .desk-note.hidden-note { background: linear-gradient(180deg, #e8e0cf, #dcd2bd); color: #6f6652; }
+  .desk-note::before {
+    content: ""; position: absolute; top: -6px; left: 50%; width: 34px; height: 11px;
+    transform: translateX(-50%) rotate(-3deg);
+    background: rgba(238, 219, 148, .8);
+  }
+
+  /* 拍立得视图 */
+  #buddyList.polaroid { gap: 14px; }
+  #buddyList.polaroid .buddy-item.stamp {
+    width: 138px; padding: 8px 8px 26px; border-radius: 3px;
+    background: #fffdf6; transform: rotate(-1.2deg);
+    border: 0; box-shadow: 0 10px 16px -12px rgba(60, 44, 24, .9);
+  }
+  #buddyList.polaroid .buddy-item.stamp:nth-child(even) { transform: rotate(1.6deg); }
+  #buddyList.polaroid .stamp-face {
+    height: 96px; font-size: 40px; border: 0;
+    background: linear-gradient(180deg, #e9dcc0, #d9c9a4);
+  }
+  #buddyList.polaroid .buddy-name {
+    position: absolute; left: 10px; right: 10px; bottom: 6px; margin: 0;
+    font-size: 13px; font-weight: 600;
+  }
+  #buddyList.polaroid .buddy-meta { display: none; }
+  #buddyList.polaroid .buddy-stamps { position: absolute; right: 6px; top: 4px; }
+
+  /* 折纸小鸟 */
+  .dove {
+    position: fixed; z-index: 80; font-size: 26px; pointer-events: none;
+    animation: doveFly 1.6s cubic-bezier(.3, .6, .4, 1) forwards;
+  }
+  @keyframes doveFly {
+    0% { transform: translate(-40px, 60vh) rotate(-12deg) scale(.9); opacity: 0; }
+    15% { opacity: 1; }
+    60% { transform: translate(45vw, 26vh) rotate(6deg) scale(1.05); }
+    100% { transform: translate(108vw, -8vh) rotate(-18deg) scale(.8); opacity: .9; }
+  }
   /* 邮票风格的搭子卡 */
   .buddy-list { display: flex; flex-wrap: wrap; gap: 10px; }
   .buddy-item.stamp {
@@ -1731,6 +1790,8 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 <aside class="drawer" id="buddyDrawer" aria-hidden="true" aria-label="手账搭子">
   <div class="drawer-head">
     <h2>集邮册</h2>
+    <button type="button" class="curtain-btn" id="deskBtn" title="看看今天的搭子手账桌">手账桌</button>
+    <button type="button" class="curtain-btn" id="buddyViewBtn" title="切换邮票/拍立得视图">拍立得</button>
     <button type="button" class="curtain-btn" id="curtainBtn" title="拉上窗帘：隐藏我的打卡">拉窗帘</button>
     <button class="close" id="buddyClose" type="button" aria-label="关闭">×</button>
   </div>
@@ -1751,6 +1812,16 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <p class="buddy-hint">只看得到对方今天完成几项、连续几天，看不到具体任务内容。</p>
   </div>
 </aside>
+<div class="modal-backdrop" id="deskModal" role="dialog" aria-modal="true" aria-labelledby="deskTitle">
+  <div class="modal desk-modal drop-in">
+    <h2 id="deskTitle">今日手账桌</h2>
+    <p class="hint" id="deskHint"></p>
+    <div class="desk-surface" id="deskSurface"></div>
+    <div class="actions-row center" style="margin-top:14px">
+      <button type="button" class="tape-btn" id="deskClose">收工</button>
+    </div>
+  </div>
+</div>
 <div class="drawer-backdrop" id="letterBack"></div>
 <aside class="drawer" id="letterDrawer" aria-hidden="true" aria-label="信箱">
   <div class="drawer-head">
@@ -3080,6 +3151,16 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
           $("letterTo").value = item.name;
         });
         li.appendChild(letter);
+        var dispatchBtn = el("button", "buddy-remove", "派活");
+        dispatchBtn.type = "button";
+        dispatchBtn.addEventListener("click", function () {
+          var title = window.prompt("派给 " + item.name + " 一项任务：");
+          if (!title) return;
+          api("/api/dispatch?to=" + encodeURIComponent(item.name) + "&title=" + encodeURIComponent(title))
+            .then(function () { flyDove(); setStatus("飞鸽已出发 🕊", "ok"); })
+            .catch(function (err) { setStatus(err.message, "err"); });
+        });
+        li.appendChild(dispatchBtn);
         li.appendChild(remove);
         list.appendChild(li);
       });
@@ -3116,6 +3197,66 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     }).catch(function () {});
   }
   refreshMailDot();
+  /* ---------- 今日手账桌 / 拍立得视图 / 折纸小鸟 ---------- */
+  function openDesk() {
+    api("/api/buddies").then(function (data) {
+      var surface = $("deskSurface");
+      surface.innerHTML = "";
+      var mine = el("div", "desk-note mine");
+      mine.appendChild(el("span", "who", "我"));
+      mine.appendChild(el("span", "", "正在这张桌子上写手账"));
+      surface.appendChild(mine);
+
+      data.items.forEach(function (item) {
+        var note = el("div", "desk-note");
+        if (item.today < 0) {
+          note.classList.add("hidden-note");
+          note.appendChild(el("span", "who", item.name));
+          note.appendChild(el("span", "", "拉上了窗帘"));
+        } else if (item.today > 0) {
+          note.classList.add("active");
+          note.appendChild(el("span", "who", item.name));
+          note.appendChild(el("span", "", "今天完成 " + item.today + " 项 · 坚持 " + item.streak + " 天"));
+        } else {
+          note.classList.add("idle");
+          note.appendChild(el("span", "who", item.name));
+          note.appendChild(el("span", "", "今天还没动笔"));
+        }
+        surface.appendChild(note);
+      });
+
+      $("deskHint").textContent = data.presence > 0
+        ? "今天有 " + data.presence + " 位搭子在这张桌子上"
+        : "桌子还空着，等搭子来";
+      $("deskModal").classList.add("show");
+    }).catch(function (err) { setStatus(err.message, "err"); });
+  }
+  $("deskBtn").addEventListener("click", openDesk);
+  $("deskClose").addEventListener("click", function () { $("deskModal").classList.remove("show"); });
+  $("deskModal").addEventListener("click", function (event) {
+    if (event.target === this) this.classList.remove("show");
+  });
+
+  // 邮票 / 拍立得视图切换
+  function applyBuddyView(mode) {
+    var polaroid = mode === "polaroid";
+    $("buddyList").classList.toggle("polaroid", polaroid);
+    $("buddyViewBtn").textContent = polaroid ? "邮票" : "拍立得";
+    localStorage.setItem("tj_buddyview", polaroid ? "polaroid" : "stamp");
+  }
+  applyBuddyView(localStorage.getItem("tj_buddyview") || "stamp");
+  $("buddyViewBtn").addEventListener("click", function () {
+    applyBuddyView($("buddyList").classList.contains("polaroid") ? "stamp" : "polaroid");
+  });
+
+  // 折纸小鸟：寄信 / 派活时飞出去
+  function flyDove() {
+    var bird = document.createElement("div");
+    bird.className = "dove";
+    bird.textContent = "🕊";
+    document.body.appendChild(bird);
+    setTimeout(function () { bird.remove(); }, 1800);
+  }
   /* ---------- 共享清单 ---------- */
   var currentShared = null;
 
@@ -3307,6 +3448,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
                "&text=" + encodeURIComponent(text);
     api(path).then(function () {
       $("letterText").value = "";
+      flyDove();
       setStatus("信已寄出 ✉", "ok");
       return loadLetters();
     }).catch(function (err) { setStatus(err.message, "err"); });
@@ -3561,6 +3703,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   $("openStats").addEventListener("click", openStats);
   $("statsClose").addEventListener("click", function () {
     $("statsModal").classList.remove("show");
+    $("deskModal").classList.remove("show");
   });
   $("statsModal").addEventListener("click", function (event) {
     if (event.target === this) this.classList.remove("show");
@@ -3699,6 +3842,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     closeImport();
     $("reviewModal").classList.remove("show");
     $("statsModal").classList.remove("show");
+    $("deskModal").classList.remove("show");
   });
 
   /* ---------- 日期样式 ---------- */
