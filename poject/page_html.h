@@ -2159,6 +2159,33 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .modal > .close:hover, .modal .stats-close:hover {
     color: var(--red); border-color: var(--red);
   }
+  /* 拖拽排序 */
+  li.dragging { opacity: .5; transform: scale(.99); }
+  li.drop-above { box-shadow: 0 -3px 0 -1px var(--red); }
+  li.drop-below { box-shadow: 0 3px 0 -1px var(--red); }
+  body.custom-sort li[data-id] { cursor: grab; }
+  body.custom-sort li[data-id]:active { cursor: grabbing; }
+  li.drop-anim { animation: dropSettle .28s ease; }
+  @keyframes dropSettle {
+    0% { transform: scale(1.01) rotate(.4deg); box-shadow: 0 8px 16px -10px rgba(90, 74, 40, .9); }
+    100% { transform: scale(1) rotate(0); }
+  }
+
+  /* 右键菜单 */
+  .context-menu {
+    position: fixed; z-index: 96; min-width: 168px; padding: 5px;
+    background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-md);
+    box-shadow: 0 18px 34px -20px rgba(60, 48, 30, .85); transform: rotate(-.6deg);
+    background-image: repeating-linear-gradient(92deg, rgba(160, 140, 100, .035) 0 1px, transparent 1px 6px);
+  }
+  .context-menu[hidden] { display: none; }
+  .context-menu button {
+    display: flex; align-items: center; gap: 8px; width: 100%;
+    font: inherit; font-size: 13px; color: var(--ink); background: transparent;
+    border: 0; border-radius: var(--radius-sm); padding: 7px 10px; cursor: pointer; text-align: left;
+  }
+  .context-menu button:hover { background: var(--red-wash); color: var(--red); }
+  .context-menu button.danger-item { color: #b5534a; }
 </style>
 </head>
 <body>
@@ -2313,6 +2340,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
           <button type="button" data-sort="id" aria-pressed="true">编号</button>
           <button type="button" data-sort="priority" aria-pressed="false">轻重</button>
           <button type="button" data-sort="date" aria-pressed="false">日期</button>
+          <button type="button" data-sort="custom" aria-pressed="false">自定义</button>
         </div>
       </div>
     </div>
@@ -2362,6 +2390,13 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 <div class="curtain-label" id="curtainLabel">已隐身</div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="context-menu" id="contextMenu" hidden>
+  <button type="button" data-act="due"><span class="ico">📅</span>修改日期</button>
+  <button type="button" data-act="priority"><span class="ico">🚩</span>更改优先级</button>
+  <button type="button" data-act="copy"><span class="ico">⧉</span>复制标题</button>
+  <button type="button" data-act="delete" class="danger-item"><span class="ico">🗑</span>删除</button>
+</div>
+
 <div class="lightbox" id="lightbox" aria-hidden="true"><img id="lightboxImg" alt="照片"></div>
 
 <div class="toast" id="toast">
@@ -3268,6 +3303,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         }
         if (state.dir === "desc") list = list.slice().reverse();
         render(list, freshId);
+        applyCustomMode();
         updateFilterLine();
         if (typeof loadRails === "function") loadRails();
         setStatus(q ? "找到 " + list.length + " 条" : "");
@@ -5079,6 +5115,142 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       if (menu) menu.hidden = true;
       $(pair[1]).click();
     });
+  });
+  /* ---------- 自定义排序：拖拽 ---------- */
+  var dragTaskId = 0;
+
+  function applyCustomMode() {
+    var custom = state.sort === "custom";
+    document.body.classList.toggle("custom-sort", custom);
+    Array.prototype.forEach.call(tasksEl.querySelectorAll("li[data-id]"), function (li) {
+      li.draggable = custom;
+    });
+  }
+  var applyCustomModeOrig = applyCustomMode;
+
+  tasksEl.addEventListener("dragstart", function (event) {
+    var li = event.target.closest("li[data-id]");
+    if (!li || state.sort !== "custom") return;
+    dragTaskId = Number(li.dataset.id);
+    li.classList.add("dragging");
+    event.dataTransfer.effectAllowed = "move";
+    try { event.dataTransfer.setData("text/plain", String(dragTaskId)); } catch (err) {}
+  });
+
+  tasksEl.addEventListener("dragend", function (event) {
+    var li = event.target.closest("li[data-id]");
+    if (li) li.classList.remove("dragging");
+    Array.prototype.forEach.call(tasksEl.children, function (node) {
+      node.classList.remove("drop-above", "drop-below");
+    });
+    dragTaskId = 0;
+  });
+
+  tasksEl.addEventListener("dragover", function (event) {
+    if (state.sort !== "custom" || !dragTaskId) return;
+    var li = event.target.closest("li[data-id]");
+    if (!li) return;
+    event.preventDefault();
+    var rect = li.getBoundingClientRect();
+    var above = event.clientY < rect.top + rect.height / 2;
+    Array.prototype.forEach.call(tasksEl.children, function (node) {
+      node.classList.remove("drop-above", "drop-below");
+    });
+    li.classList.add(above ? "drop-above" : "drop-below");
+  });
+
+  tasksEl.addEventListener("drop", function (event) {
+    if (state.sort !== "custom" || !dragTaskId) return;
+    var li = event.target.closest("li[data-id]");
+    if (!li) return;
+    event.preventDefault();
+    var targetId = Number(li.dataset.id);
+    if (targetId === dragTaskId) return;
+    var rect = li.getBoundingClientRect();
+    var above = event.clientY < rect.top + rect.height / 2;
+    var order = Array.prototype.map.call(tasksEl.querySelectorAll("li[data-id]"), function (node) {
+      return Number(node.dataset.id);
+    });
+    order = order.filter(function (id) { return id !== dragTaskId; });
+    var at = order.indexOf(targetId);
+    order.splice(above ? at : at + 1, 0, dragTaskId);
+    api("/api/reorder?order=" + order.join(",")).then(function () {
+      toast("顺序已调整", "ok");
+      return refresh();
+    }).then(function () {
+      setTimeout(function () {
+        var moved = tasksEl.querySelector('li[data-id="' + dragTaskId + '"]');
+        if (moved) moved.classList.add("drop-anim");
+      }, 30);
+    }).catch(function (err) { setStatus(err.message, "err"); });
+  });
+
+  /* ---------- 右键菜单 ---------- */
+  var contextTask = null;
+
+  function hideContextMenu() { $("contextMenu").hidden = true; }
+
+  tasksEl.addEventListener("contextmenu", function (event) {
+    var li = event.target.closest("li[data-id]");
+    if (!li) return;
+    event.preventDefault();
+    var id = Number(li.dataset.id);
+    var task = null;
+    for (var i = 0; i < lastList.length; i++) {
+      if (lastList[i].id === id) { task = lastList[i]; break; }
+    }
+    if (!task) return;
+    contextTask = task;
+    var menu = $("contextMenu");
+    menu.hidden = false;
+    var w = menu.offsetWidth || 170;
+    var h = menu.offsetHeight || 150;
+    menu.style.left = Math.min(event.clientX, window.innerWidth - w - 8) + "px";
+    menu.style.top = Math.min(event.clientY, window.innerHeight - h - 8) + "px";
+  });
+
+  document.addEventListener("click", function (event) {
+    if (!event.target.closest("#contextMenu")) hideContextMenu();
+  });
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") hideContextMenu();
+  });
+
+  $("contextMenu").addEventListener("click", function (event) {
+    var button = event.target.closest("button[data-act]");
+    if (!button || !contextTask) return;
+    var task = contextTask;
+    var act = button.dataset.act;
+    hideContextMenu();
+    if (act === "copy") {
+      var text = task.title;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { toast("标题已复制", "ok"); });
+      } else {
+        var area = document.createElement("textarea");
+        area.value = text;
+        document.body.appendChild(area);
+        area.select();
+        try { document.execCommand("copy"); toast("标题已复制", "ok"); } catch (err) {}
+        area.remove();
+      }
+    } else if (act === "delete") {
+      api("/api/remove?id=" + task.id).then(function () {
+        toast("已删除「" + task.title + "」", "ok");
+        return refresh();
+      }).catch(function (err) { setStatus(err.message, "err"); });
+    } else if (act === "due") {
+      var due = window.prompt("截止日期（YYYY-MM-DD，留空清除）", task.due || "");
+      if (due === null) return;
+      api("/api/update?id=" + task.id + "&due=" + encodeURIComponent(due.trim() || "-"))
+        .then(function () { return refresh(); })
+        .catch(function (err) { setStatus(err.message, "err"); });
+    } else if (act === "priority") {
+      var next = task.priority === 3 ? 1 : task.priority + 1;
+      api("/api/update?id=" + task.id + "&priority=" + next)
+        .then(function () { return refresh(); })
+        .catch(function (err) { setStatus(err.message, "err"); });
+    }
   });
   /* ---------- 宽屏侧栏 ---------- */
   function localTodayISO() {

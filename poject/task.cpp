@@ -231,6 +231,26 @@ bool TaskManager::markDone(int id) {
     return false;
 }
 
+std::vector<Task> TaskManager::inFileOrder() const {
+    return tasks;
+}
+
+bool TaskManager::reorder(const std::vector<int>& ids) {
+    std::vector<Task> ordered;
+    ordered.reserve(tasks.size());
+    for (int id : ids) {
+        for (const Task& task : tasks) {
+            if (task.id == id) {
+                ordered.push_back(task);
+                break;
+            }
+        }
+    }
+    if (ordered.size() != tasks.size()) return false; // 顺序里必须包含全部任务
+    tasks = ordered;
+    return true;
+}
+
 bool TaskManager::isDone(int id) const {
     for (const Task& task : tasks) {
         if (task.id == id) return task.done;

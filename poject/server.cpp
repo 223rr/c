@@ -981,7 +981,7 @@ int main(int argc, char* argv[]) {
                 "/api/sticker",   "/api/tagadd", "/api/tagremove", "/api/review", "/api/restore",
                 "/api/undo",      "/api/clear-done", "/api/decor/update", "/api/decor/remove",
                 "/api/logout",    "/api/account/delete", "/api/buddy/add", "/api/buddy/remove", "/api/buddy/stamp", "/api/prefs", "/api/letter/send",
-                "/api/password", "/api/email/set", "/api/logout-all"};
+                "/api/password", "/api/email/set", "/api/logout-all", "/api/reorder"};
             for (const char* writePath : kWritePaths) {
                 if (path == writePath) {
                     respond(client, 405, "Method Not Allowed", "application/json",
@@ -1210,7 +1210,8 @@ int main(int argc, char* argv[]) {
             if (sortKey == "priority") mode = SortMode::Priority;
             else if (sortKey == "date") mode = SortMode::DueDate;
 
-            std::vector<Task> tasks = manager.sorted(mode);
+            const bool customOrder = (sortKey == "custom");
+            std::vector<Task> tasks = customOrder ? manager.inFileOrder() : manager.sorted(mode);
             const std::string keyword = toLower(queryValue(query, "q"));
             if (!keyword.empty()) {
                 tasks.erase(std::remove_if(tasks.begin(), tasks.end(), [&](const Task& task) {
@@ -1218,6 +1219,23 @@ int main(int argc, char* argv[]) {
                 }), tasks.end());
             }
             respond(client, 200, "OK", "application/json", tasksToJson(tasks));
+        } else if (path == "/api/reorder") {
+            const std::string order = queryValue(query, "order");
+            std::vector<int> ids;
+            std::istringstream parts(order);
+            std::string piece;
+            while (std::getline(parts, piece, ',')) {
+                int id = 0;
+                if (parseInt(trim(piece), id)) ids.push_back(id);
+            }
+            if (ids.empty()) {
+                respond(client, 400, "Bad Request", "application/json", errorJson("order 不能为空"));
+            } else if (!manager.reorder(ids)) {
+                respond(client, 400, "Bad Request", "application/json", errorJson("顺序里必须包含全部任务"));
+            } else {
+                saveTasksLocked(manager, dataPath);
+                respond(client, 200, "OK", "application/json", "{\"ok\":true}");
+            }
         } else if (path == "/api/import") {
             // 批量导入：每行一条，字段用制表符或 | 分隔：标题、优先级、截止、目标、标签
             const std::string body = readBody(client, request, contentLengthOf(request));

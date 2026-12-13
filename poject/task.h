@@ -44,6 +44,8 @@ public:
     bool markDone(int id);
     bool markUndone(int id);
     bool isDone(int id) const;
+    std::vector<Task> inFileOrder() const;
+    bool reorder(const std::vector<int>& ids);
     // 把已删除的任务放回列表（用于撤销），id 已存在时返回 false。
     bool restore(const Task& task);
     // 删除所有已完成任务，返回删除数量。
