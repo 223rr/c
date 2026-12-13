@@ -520,6 +520,128 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
   .buddy-remove:hover { color: var(--red); }
   .buddy-hint { font-size: 12px; color: #a89c80; margin-top: 14px; line-height: 1.6; }
+  /* ---------- 索引贴导航 ---------- */
+  .corner-tools { gap: 3px; align-items: flex-start; }
+  .icon-btn.tab-btn {
+    width: auto; height: 30px; border-radius: 3px 3px 0 0;
+    padding: 0 9px; font-size: 12.5px; letter-spacing: .04em;
+    display: inline-flex; align-items: center; gap: 3px;
+    background: #fdf4d8; border: 1px solid #e0d3b0; border-bottom: 0;
+    box-shadow: 0 3px 6px -4px rgba(90, 74, 40, .7);
+    color: #7a6d54; transform: translateY(3px);
+    transition: transform .15s, background .15s, color .15s;
+  }
+  .icon-btn.tab-btn .ti { font-size: 12px; filter: grayscale(.25); }
+  .icon-btn.tab-btn:hover { color: var(--red); transform: translateY(-2px); background: #fff9e6; }
+  .icon-btn.tab-btn:hover::after { content: none; }
+  .icon-btn.tab-btn:nth-child(2) { background: #fbeede; }
+  .icon-btn.tab-btn:nth-child(3) { background: #f6efe0; }
+  .icon-btn.tab-btn:nth-child(4) { background: #f8f0d6; }
+  .icon-btn.tab-btn:nth-child(5) { background: #f2eee1; }
+  .corner-tools .more-menu { top: 34px; }
+
+  /* ---------- 文具风按钮 / 输入 ---------- */
+  .btn-paper {
+    font: inherit; font-size: 13px; letter-spacing: .08em; color: var(--ink);
+    background: linear-gradient(180deg, #fdf3d0, #f3e2ae);
+    border: 1px solid rgba(206, 192, 162, .9); border-radius: 2px;
+    padding: 7px 16px 8px; cursor: pointer; transform: rotate(-1.4deg);
+    box-shadow: 0 6px 11px -9px rgba(90, 74, 40, .85), inset 0 1px 0 rgba(255,255,255,.6);
+    transition: transform .13s, box-shadow .13s, color .13s;
+  }
+  .btn-paper:hover { color: var(--red); transform: rotate(-.6deg) translateY(-1px); }
+  .btn-paper:active {
+    transform: rotate(-1.4deg) translateY(1px);
+    box-shadow: inset 0 2px 5px rgba(90, 74, 40, .25);
+  }
+  .btn-seal {
+    width: 44px; height: 44px; border-radius: 50%; padding: 0;
+    font: inherit; font-size: 15px; color: #fff2dd;
+    background: radial-gradient(circle at 32% 28%, #b75440, #8b3a2b 78%);
+    border: 2px dashed rgba(255, 240, 220, .5); cursor: pointer;
+    box-shadow: 0 7px 12px -8px rgba(110, 42, 30, .95), inset 0 0 0 3px rgba(255,245,230,.12);
+    transform: rotate(-8deg); transition: transform .15s, filter .15s;
+    flex: 0 0 auto;
+  }
+  .btn-seal:hover { filter: brightness(1.08); transform: rotate(-4deg) scale(1.04); }
+  .btn-seal:active { transform: rotate(-8deg) scale(.9); }
+
+  /* 抽屉里的输入统一成横格纸 */
+  .drawer .letter-form input[type=text],
+  .drawer .letter-form textarea,
+  .drawer .letter-form select,
+  .drawer .buddy-add input {
+    border: 0; border-bottom: 1px solid rgba(205, 193, 165, .75); border-radius: 0;
+    background: transparent; padding: 5px 2px;
+  }
+  .drawer .letter-form textarea {
+    border: 0; border-bottom: 1px solid rgba(205, 193, 165, .75);
+    background: repeating-linear-gradient(transparent 0 25px, rgba(200,190,165,.4) 25px 26px);
+    line-height: 26px;
+  }
+  .drawer .letter-form input:focus,
+  .drawer .letter-form textarea:focus { border-bottom: 1.5px solid var(--red); }
+  .drawer select {
+    appearance: none; -webkit-appearance: none;
+    background-image: linear-gradient(45deg, transparent 49%, #9c8f74 50%),
+                      linear-gradient(-45deg, transparent 49%, #9c8f74 50%);
+    background-size: 6px 6px, 6px 6px;
+    background-position: calc(100% - 12px) 55%, calc(100% - 7px) 55%;
+    background-repeat: no-repeat;
+    padding-right: 24px;
+  }
+  .privacy-note {
+    font-size: 12px; line-height: 1.7; color: #6f6249;
+    background: linear-gradient(180deg, #fff8d9, #f7edc4);
+    padding: 9px 12px; margin: 10px 0 4px;
+    box-shadow: 0 6px 11px -9px rgba(90, 74, 40, .8);
+    transform: rotate(-.6deg);
+  }
+
+  /* 拉窗帘动画 */
+  .curtain {
+    position: fixed; inset: 0; z-index: 75; pointer-events: none;
+    display: flex;
+  }
+  .curtain span {
+    flex: 1 1 50%; background: linear-gradient(90deg, #2f2a22, #4a4136);
+    transform: scaleX(0); transition: transform .5s cubic-bezier(.3,.8,.3,1);
+  }
+  .curtain span:first-child { transform-origin: left; }
+  .curtain span:last-child { transform-origin: right; }
+  .curtain.on span { transform: scaleX(1); }
+  .curtain-label {
+    position: fixed; inset: 0; z-index: 76; display: grid; place-items: center;
+    color: #f3e6c8; font-size: 22px; letter-spacing: .3em; opacity: 0;
+    transition: opacity .3s .35s; pointer-events: none;
+  }
+  .curtain.on + .curtain-label { opacity: 1; }
+
+  .stamp-pop.seal-art {
+    width: 96px; height: 96px; border-radius: 50%;
+    background: radial-gradient(circle at 34% 28%, #b75440, #8b3a2b 80%);
+    color: #fff2dd; display: grid; place-items: center; font-size: 40px;
+    border: 3px dashed rgba(255, 240, 220, .55);
+    box-shadow: 0 10px 18px -10px rgba(110, 42, 30, .95), inset 0 0 14px rgba(70,25,18,.4);
+  }
+
+  /* 印章吧唧 */
+  .stamp-pop {
+    position: fixed; left: 50%; top: 42%; z-index: 80;
+    font-size: 64px; pointer-events: none;
+    animation: stampPop 3s ease forwards;
+  }
+  @keyframes stampPop {
+    0% { transform: translate(-50%, -50%) scale(2.4) rotate(-18deg); opacity: 0; }
+    18% { transform: translate(-50%, -50%) scale(.92) rotate(-6deg); opacity: 1; }
+    30% { transform: translate(-50%, -50%) scale(1.06) rotate(-9deg); }
+    40% { transform: translate(-50%, -50%) scale(1) rotate(-7deg); }
+    80% { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%, -80%) scale(1) rotate(-7deg); }
+  }
+
+  /* 空信箱手绘 */
+  .empty-art { display: block; margin: 6px auto 10px; color: #cdbf9f; }
   /* 今日手账桌 */
   .desk-modal { max-width: 560px; }
   .desk-surface {
@@ -1586,12 +1708,12 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 
 <div class="wrap">
   <div class="corner-tools">
-    <button type="button" id="openTags" class="icon-btn" title="标签" aria-label="标签">#</button>
-    <button type="button" id="openStats" class="icon-btn" title="进度足迹" aria-label="进度足迹">迹</button>
-    <button type="button" id="openBuddies" class="icon-btn" title="集邮册（搭子）" aria-label="集邮册">票</button>
-    <button type="button" id="openLetters" class="icon-btn" title="信箱" aria-label="信箱">✉<span class="mail-dot" id="mailDot" hidden></span></button>
-    <button type="button" id="openShared" class="icon-btn" title="共享清单" aria-label="共享清单">共</button>
-    <button type="button" id="moreBtn" class="icon-btn" title="更多" aria-label="更多">…</button>
+    <button type="button" id="openTags" class="icon-btn tab-btn" title="标签" aria-label="标签"><span class="ti">🏷</span>标签</button>
+    <button type="button" id="openStats" class="icon-btn tab-btn" title="进度足迹" aria-label="进度足迹"><span class="ti">📍</span>足迹</button>
+    <button type="button" id="openBuddies" class="icon-btn tab-btn" title="集邮册（搭子）" aria-label="集邮册"><span class="ti">👥</span>集邮</button>
+    <button type="button" id="openLetters" class="icon-btn tab-btn" title="信箱" aria-label="信箱"><span class="ti">📮</span>信箱<span class="mail-dot" id="mailDot" hidden></span></button>
+    <button type="button" id="openShared" class="icon-btn tab-btn" title="共享清单" aria-label="共享清单"><span class="ti">🤝</span>共写</button>
+    <button type="button" id="moreBtn" class="icon-btn tab-btn" title="更多" aria-label="更多">⋯</button>
     <div class="more-menu" id="moreMenu" hidden>
       <button type="button" id="openTrash">回收站</button>
       <button type="button" id="openImport">导入任务</button>
@@ -1725,6 +1847,9 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   <button type="button" id="decorPick" class="sep">贴一张图片…</button>
 </div>
 
+<div class="curtain" id="curtain"><span></span><span></span></div>
+<div class="curtain-label" id="curtainLabel">已隐身</div>
+
 <div class="lightbox" id="lightbox" aria-hidden="true"><img id="lightboxImg" alt="照片"></div>
 
 <div class="toast" id="toast">
@@ -1806,10 +1931,10 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     </label>
     <form class="buddy-add" id="buddyForm">
       <input type="text" id="buddyName" placeholder="输入对方的账号" maxlength="20" autocomplete="off">
-      <button type="submit">加搭子</button>
+      <button type="submit" class="btn-paper">贴上去</button>
     </form>
     <ul class="buddy-list" id="buddyList"></ul>
-    <p class="buddy-hint">只看得到对方今天完成几项、连续几天，看不到具体任务内容。</p>
+    <p class="buddy-hint privacy-note">只看得到对方今天完成几项、连续几天，看不到具体任务内容。</p>
   </div>
 </aside>
 <div class="modal-backdrop" id="deskModal" role="dialog" aria-modal="true" aria-labelledby="deskTitle">
@@ -1837,7 +1962,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         <option value="letter">素白信纸</option>
       </select>
       <textarea id="letterText" placeholder="写一句话…（每天最多寄一封）" maxlength="400" required></textarea>
-      <button type="submit">盖上火漆寄出</button>
+      <button type="submit" class="btn-seal" title="盖上火漆寄出">寄</button>
     </form>
     <div class="letter-sub">收到的信</div>
     <ul class="letter-list" id="letterList"></ul>
@@ -1852,7 +1977,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   <div class="drawer-body">
     <form class="letter-form" id="sharedCreate">
       <input type="text" id="sharedName" placeholder="新清单名，比如「周末大扫除」" maxlength="24" required>
-      <button type="submit">建一个联名清单</button>
+      <button type="submit" class="btn-paper">撕一张小票</button>
     </form>
     <ul class="shared-list" id="sharedList"></ul>
     <div class="shared-detail" id="sharedDetail" hidden>
@@ -1862,11 +1987,11 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       </div>
       <form class="letter-form" id="sharedAddForm">
         <input type="text" id="sharedTaskTitle" placeholder="往清单里加一条" maxlength="120" required>
-        <button type="submit">加进去</button>
+        <button type="submit" class="btn-paper">写上去</button>
       </form>
       <form class="letter-form" id="sharedInviteForm">
         <input type="text" id="sharedInviteName" placeholder="邀请搭子（账号）" maxlength="20">
-        <button type="submit">邀请</button>
+        <button type="submit" class="btn-paper">递邀请</button>
       </form>
       <ul class="shared-tasks" id="sharedTasks"></ul>
       <div class="letter-sub">便利贴</div>
@@ -3179,6 +3304,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     $("curtainBtn").addEventListener("click", function () {
       var next = this.classList.contains("on") ? "buddies" : "private";
       api("/api/prefs?privacy=" + next).then(function () {
+        playCurtain(next === "private");
         syncCurtain(next);
         setStatus(next === "private" ? "已拉上窗帘，别人只能看到你来过" : "窗帘拉开了", "ok");
       }).catch(function (err) { setStatus(err.message, "err"); });
@@ -3197,6 +3323,51 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     }).catch(function () {});
   }
   refreshMailDot();
+  /* ---------- 隐身窗帘 / 纸飞机音效 / 印章吧唧 ---------- */
+  function playCurtain(on) {
+    var layer = $("curtain");
+    var label = $("curtainLabel");
+    if (!layer) return;
+    layer.classList.add("on");
+    if (label) label.style.opacity = "1";
+    setTimeout(function () {
+      layer.classList.remove("on");
+      if (label) label.style.opacity = "0";
+    }, on ? 1600 : 900);
+  }
+
+  // 纸飞机划过空气的音效（合成，不依赖素材）
+  function sfxWhoosh() {
+    try {
+      var ctx = ensureAudio();
+      if (!ctx) return;
+      var buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.4), ctx.sampleRate);
+      var data = buffer.getChannelData(0);
+      for (var i = 0; i < data.length; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 2);
+      }
+      var src = ctx.createBufferSource();
+      src.buffer = buffer;
+      var filter = ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(700, ctx.currentTime);
+      filter.frequency.exponentialRampToValueAtTime(2600, ctx.currentTime + 0.35);
+      var gain = ctx.createGain();
+      gain.gain.value = 0.16 * volume();
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(masterGain);
+      src.start();
+    } catch (err) {}
+  }
+
+  function showStampPop() {
+    var pop = document.createElement("div");
+    pop.className = "stamp-pop seal-art";
+    pop.textContent = "印";
+    document.body.appendChild(pop);
+    setTimeout(function () { pop.remove(); }, 3100);
+  }
   /* ---------- 今日手账桌 / 拍立得视图 / 折纸小鸟 ---------- */
   function openDesk() {
     api("/api/buddies").then(function (data) {
@@ -3391,6 +3562,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     loadLetters();
     loadPrefs();
     localStorage.setItem("tj_mail_seen", new Date().toLocaleDateString());
+    if ($("mailDot") && !$("mailDot").hidden) showStampPop();
     $("mailDot").hidden = true;
   }
   function closeLetters() {
@@ -3448,8 +3620,15 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
                "&text=" + encodeURIComponent(text);
     api(path).then(function () {
       $("letterText").value = "";
+      sfxWhoosh();
       flyDove();
       setStatus("信已寄出 ✉", "ok");
+      var form = event.target.closest("form");
+      if (form) {
+        var seal = form.querySelector(".btn-seal");
+        if (seal) { seal.style.transform = "rotate(-8deg) scale(.86)"; }
+      }
+      setTimeout(function () { closeLetters(); }, 460);
       return loadLetters();
     }).catch(function (err) { setStatus(err.message, "err"); });
   });
