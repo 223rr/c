@@ -266,6 +266,11 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
   .parsed.show { opacity: 1; }
   .parsed b { color: var(--red); font-weight: 700; }
+  .parsed-note { color: #a2977c; font-size: 11.5px; }
+  .meta-chip {
+    font-size: 11.5px; color: #7a5b46; background: rgba(255, 246, 214, .8);
+    border: 1px solid rgba(206, 192, 162, .7); border-radius: 999px; padding: 1px 7px;
+  }
 
   /* 参数胶囊：点开才显示对应面板 */
   .composer { position: relative; }
@@ -1689,6 +1694,50 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     .details.open { max-height: 320px; }
     .actions { opacity: 1; }
   }
+  /* 宽屏工作台侧栏 */
+  .rail { display: none; }
+  @media (min-width: 1360px) {
+    .wrap {
+      display: grid; grid-template-columns: 200px minmax(0, 1fr) 200px;
+      gap: 22px; max-width: 1320px; align-items: start;
+    }
+    .sheet { grid-column: 2; }
+    .rail { display: block; padding-top: 40px; }
+  }
+  .rail-card {
+    background: rgba(255, 253, 244, .72); border: 1px solid #e6dcc2;
+    border-radius: 6px; padding: 14px 14px 12px; margin-bottom: 14px;
+    box-shadow: 0 10px 18px -16px rgba(90, 74, 40, .8); transform: rotate(-.6deg);
+  }
+  .rail-card.rail-lite { background: rgba(255, 253, 244, .5); }
+  .rail-title {
+    font-size: 11.5px; letter-spacing: .16em; color: #a2977c;
+    font-family: "Segoe UI", system-ui, sans-serif; margin-bottom: 8px;
+  }
+  .rail-num { font-size: 30px; color: var(--red); line-height: 1.1; }
+  .rail-label { font-size: 12px; color: #96896d; margin-bottom: 6px; }
+  .rail-sub { font-size: 12.5px; color: #7b6f57; margin: 3px 0; line-height: 1.6; }
+  .rail-btn {
+    font: inherit; font-size: 12.5px; color: var(--ink-soft);
+    background: transparent; border: 1px solid rgba(206, 192, 162, .8);
+    border-radius: 999px; padding: 3px 10px; margin: 4px 4px 0 0; cursor: pointer;
+  }
+  .rail-btn:hover { color: var(--red); border-color: var(--red); }
+
+  /* 首次引导 */
+  .guide {
+    position: fixed; inset: 0; z-index: 90; display: grid; place-items: center;
+    background: rgba(60, 48, 30, .42); backdrop-filter: blur(1.5px);
+  }
+  .guide[hidden] { display: none; }
+  .guide-card {
+    background: var(--paper); border: 1px solid #e3d8bd; border-radius: 6px;
+    padding: 26px 26px 18px; box-shadow: 0 20px 40px -24px rgba(60, 48, 30, .8);
+    transform: rotate(-.8deg);
+  }
+  .guide-card h2 { margin: 0 0 8px; font-size: 20px; color: var(--red); }
+  .guide-card p { margin: 0 0 8px; font-size: 14px; line-height: 1.8; color: var(--ink-soft); }
+  .guide-card .actions-row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 </style>
 </head>
 <body>
@@ -1728,6 +1777,19 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       <button type="button" id="deleteAccount" hidden>删除账号</button>
     </div>
   </div>
+  <aside class="rail" id="railLeft">
+    <div class="rail-card">
+      <div class="rail-title">今日概览</div>
+      <div class="rail-num" id="railDone">0</div>
+      <div class="rail-label">今天完成</div>
+      <div class="rail-sub" id="railStreak">连续 0 天</div>
+      <div class="rail-sub" id="railTotal">一共 0 条</div>
+    </div>
+    <div class="rail-card rail-lite">
+      <div class="rail-title">提醒</div>
+      <div class="rail-sub" id="railRemind">明天没有到期任务</div>
+    </div>
+  </aside>
   <section class="sheet">
     <div class="decor-layer" id="decorLayer" aria-hidden="true"></div>
     <span class="tape" aria-hidden="true"></span>
@@ -1837,6 +1899,18 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 
     <footer>— 数据保存在服务器，仅本人可见 —</footer>
   </section>
+    <aside class="rail" id="railRight">
+      <div class="rail-card">
+        <div class="rail-title">手账搭子</div>
+        <div class="rail-sub" id="railBuddies">还没有搭子</div>
+        <button type="button" class="rail-btn" id="railOpenBuddies">去集邮册</button>
+      </div>
+      <div class="rail-card rail-lite">
+        <div class="rail-title">快捷</div>
+        <button type="button" class="rail-btn" id="railReview">写今日回顾</button>
+        <button type="button" class="rail-btn" id="railStats">看进度足迹</button>
+      </div>
+    </aside>
 </div>
 
 <button class="decor-fab" id="decorFab" type="button" title="换纸面或贴一张图片">🖼 贴张纸</button>
@@ -2413,13 +2487,14 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     return box;
   }
 
+  var parsedOverrode = false;
   function showParsed(parsed) {
     var bits = [];
     if (parsed.due) bits.push("时间 <b>" + relativeDay(parsed.due) + "</b>");
     if (parsed.priority) bits.push("优先级 <b>" + PRIORITY_TEXT[parsed.priority] + "</b>");
     var box = $("parsed");
     if (!bits.length) { box.className = "parsed"; box.innerHTML = ""; return; }
-    box.innerHTML = "已识别：" + bits.join(" · ");
+    box.innerHTML = "已识别：" + bits.join(" · ") + (parsedOverrode ? "（已覆盖手动选择）" : "");
     box.className = "parsed show";
   }
 
@@ -2433,6 +2508,9 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
 
   function applyParsed(parsed) {
+    parsedOverrode = false;
+    if (parsed.due && $("due").value && $("due").value !== parsed.due) parsedOverrode = true;
+    if (parsed.priority && state.priority !== parsed.priority) parsedOverrode = true;
     if (parsed.due) { $("due").value = parsed.due; syncDateStyle($("due")); }
     if (parsed.priority) setPriority(parsed.priority);
     if (parsed.due) flashChip("chipDue");
@@ -2590,7 +2668,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     var meta = el("div", "meta");
     if (task.repeat) {
       var repeatText = task.repeat === "daily" ? "每天" : task.repeat === "weekly" ? "每周" : "每月";
-      meta.appendChild(el("span", "", "↻ " + repeatText));
+      meta.appendChild(el("span", "meta-chip", "↻ " + repeatText));
     }
     if (task.spent > 0) {
       meta.appendChild(el("span", "", "⏱ " + Math.max(1, Math.round(task.spent / 60)) + " 分"));
@@ -2773,6 +2851,11 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     api(path).then(function (data) {
       $("title").value = "";
       $("tags").value = "";
+      $("due").value = today();
+      $("target").value = "";
+      $("repeat").value = "";
+      setPriority(2);
+      syncDateStyle($("due"));
       $("parsed").className = "parsed";
       $("parsed").innerHTML = "";
       closePops();
@@ -4389,6 +4472,40 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     makeDraggable(box.querySelector(".modal") || box.querySelector(".pomo-card"));
   });
 
+  /* ---------- 宽屏侧栏 ---------- */
+  function loadRails() {
+    if (!$("railDone")) return;
+    api("/api/stats").then(function (stats) {
+      var today = stats.days && stats.days.length ? stats.days[stats.days.length - 1].count : 0;
+      $("railDone").textContent = String(today);
+      var streak = 0;
+      for (var i = stats.days.length - 1; i >= 0; i--) {
+        if (stats.days[i].count > 0) streak++; else break;
+      }
+      $("railStreak").textContent = "连续 " + streak + " 天";
+      $("railTotal").textContent = "一共 " + stats.total + " 条 · 完成 " + stats.done;
+    }).catch(function () {});
+    api("/api/tasks").then(function (data) {
+      var tomorrow = addDays(1);
+      var soon = data.tasks.filter(function (t) { return !t.done && t.due && t.due <= tomorrow; });
+      $("railRemind").textContent = soon.length ? "有 " + soon.length + " 项快到截止日" : "明天没有到期任务";
+    }).catch(function () {});
+    if (window.TJ_MULTI) {
+      api("/api/buddies").then(function (data) {
+        $("railBuddies").textContent = data.presence > 0
+          ? data.presence + " 位搭子今天动笔"
+          : (data.items.length ? "搭子今天还没动笔" : "还没有搭子");
+      }).catch(function () {});
+    } else {
+      $("railBuddies").textContent = "本机单用户模式";
+    }
+  }
+  if ($("railOpenBuddies")) {
+    $("railOpenBuddies").addEventListener("click", openBuddies);
+    $("railReview").addEventListener("click", function () { $("openReview").click(); });
+    $("railStats").addEventListener("click", function () { $("openStats").click(); });
+    loadRails();
+  }
   /* ---------- 账号设置 ---------- */
   function openAccount() {
     $("pwdMsg").textContent = "";

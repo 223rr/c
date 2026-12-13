@@ -140,7 +140,14 @@ const char kLoginHtml[] = R"HTML(<!DOCTYPE html>
     font: inherit; font-size: 15px; letter-spacing: .12em; cursor: pointer;
     border-radius: 5px; padding: 9px 18px; border: 1px solid var(--red);
   }
-  #loginBtn { background: var(--red); color: #fff6e6; }
+  a { color: var(--red); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .switch a { color: var(--red); }
+  #loginBtn { background: var(--red); color: #fff6e6; width: 100%; font-size: 16px; padding: 11px 18px; }
+  .rowline { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: -6px 0 12px; font-size: 12.5px; color: var(--soft); }
+  .rowline label { display: inline-flex; align-items: center; gap: 5px; margin: 0; letter-spacing: 0; }
+  .rowline input[type=checkbox] { width: auto; margin: 0; }
+  .showpass { font: inherit; font-size: 12px; color: var(--red); background: transparent; border: 0; cursor: pointer; padding: 0; }
   #registerBtn { background: transparent; color: var(--red); margin-left: 8px; }
   .msg { min-height: 20px; color: var(--red); font-size: 13px; margin-top: 10px; }
   footer { text-align: center; color: #9d9179; font-size: 12px; margin-top: 18px; }
@@ -151,9 +158,9 @@ const char kLoginHtml[] = R"HTML(<!DOCTYPE html>
   <h1>任务手账</h1>
   <div class="sub">登录后你的任务只有自己能看到</div>
   <form id="form">
-    <label>账号</label>
+    <label>账号<span class="req">*</span></label>
     <input id="user" autocomplete="username" maxlength="32" required>
-    <label>密码</label>
+    <label>密码<span class="req">*</span></label>
     <input id="pass" type="password" autocomplete="current-password" maxlength="64" required>
     <div>
       <button type="submit" id="loginBtn">登录</button>
@@ -166,10 +173,33 @@ const char kLoginHtml[] = R"HTML(<!DOCTYPE html>
 <script>
 (function () {
   var msg = document.getElementById("msg");
+  fetch("/api/config").then(function (r) { return r.json(); }).then(function (data) {
+    if (data && data.inviteRequired) document.getElementById("inviteRow").hidden = false;
+  }).catch(function () {});
+  var passInput = document.getElementById("pass");
+  passInput.addEventListener("input", function () {
+    var v = this.value, score = 0;
+    if (v.length >= 8) score += 1;
+    if (v.length >= 12) score += 1;
+    if (/[A-Za-z]/.test(v) && /[0-9]/.test(v)) score += 1;
+    if (/[^A-Za-z0-9]/.test(v)) score += 1;
+    var bar = document.getElementById("strengthBar");
+    bar.style.width = (score * 25) + "%";
+    bar.style.background = score <= 1 ? "#b5534a" : score === 2 ? "#b39143" : "#6f8f5c";
+  });
   if (location.search.indexOf("registered") >= 0) {
     msg.style.color = "#3f6140";
     msg.textContent = "注册成功，请用新账号登录";
   }
+  var remember = document.getElementById("remember");
+  var saved = localStorage.getItem("tj_last_user");
+  if (saved) { document.getElementById("user").value = saved; remember.checked = true; }
+  document.getElementById("showpass").addEventListener("click", function () {
+    var pass = document.getElementById("pass");
+    var show = pass.type === "password";
+    pass.type = show ? "text" : "password";
+    this.textContent = show ? "隐藏密码" : "显示密码";
+  });
   document.getElementById("form").addEventListener("submit", function (e) {
     e.preventDefault();
     var body = "user=" + encodeURIComponent(document.getElementById("user").value) +
@@ -178,6 +208,7 @@ const char kLoginHtml[] = R"HTML(<!DOCTYPE html>
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
       .then(function (res) {
         if (!res.ok) { msg.style.color = "#9e4232"; msg.textContent = res.data.error || "登录失败"; return; }
+        if (remember.checked) localStorage.setItem("tj_last_user", document.getElementById("user").value);
         location.href = "/";
       })
       .catch(function () { msg.textContent = "连接失败，请稍后再试"; });
@@ -233,23 +264,23 @@ const char kRegisterHtml[] = R"HTML(<!DOCTYPE html>
   <h1>注册账号</h1>
   <div class="sub">账号 3-20 位字母、数字或下划线；密码至少 8 位，别用常见弱密码</div>
   <form id="form">
-    <label>账号</label>
+    <label>账号<span class="req">*</span></label>
     <input id="user" autocomplete="username" maxlength="32" required>
-    <label>密码</label>
-    <input id="pass" type="password" autocomplete="new-password" minlength="8" maxlength="64" required>
-    <label id="inviteLabel">邀请码（站点开启邀请制时才需要）</label>
-    <input id="invite" maxlength="32" placeholder="没有就留空">
-    <label>确认密码</label>
+    <label>密码<span class="req">*</span></label>
+    <input id="pass" type="password" autocomplete="new-password" minlength="8" maxlength="64" required><div class="strength"><i id="strengthBar"></i></div>
+    <div id="inviteRow" hidden><label>邀请码<span class="req">*</span></label>
+    <input id="invite" maxlength="32" placeholder="站点开启了邀请制，需要邀请码"></div>
+    <label>确认密码<span class="req">*</span></label>
     <input id="pass2" type="password" autocomplete="new-password" minlength="8" maxlength="64" required>
-    <label>密保问题（可选，用于找回密码）</label>
+    <details><summary>可选：设置密保问题，忘记密码时用</summary><label>密保问题</label>
     <input id="question" maxlength="40" placeholder="例如：我小学的名字">
     <label>密保答案</label>
-    <input id="answer" maxlength="64" autocomplete="off" placeholder="答案不区分大小写">
+    <input id="answer" maxlength="64" autocomplete="off" placeholder="答案不区分大小写"></details>
     <label style="display:flex;gap:6px;align-items:center;font-size:12.5px;color:#6d6656">
       <input type="checkbox" id="agree" style="width:auto;margin:0">
       <span>我已阅读并同意<a href="/privacy" target="_blank">《隐私与使用说明》</a></span>
     </label>
-    <div><button type="submit">注册</button></div>
+    <div><button type="submit" id="regBtn">注册</button></div>
   </form>
   <div class="msg" id="msg"></div>
   <div class="switch">已有账号？<a href="/login">去登录</a></div>
@@ -258,6 +289,29 @@ const char kRegisterHtml[] = R"HTML(<!DOCTYPE html>
 <script>
 (function () {
   var msg = document.getElementById("msg");
+  fetch("/api/config").then(function (r) { return r.json(); }).then(function (data) {
+    if (data && data.inviteRequired) document.getElementById("inviteRow").hidden = false;
+  }).catch(function () {});
+  var passInput = document.getElementById("pass");
+  passInput.addEventListener("input", function () {
+    var v = this.value, score = 0;
+    if (v.length >= 8) score += 1;
+    if (v.length >= 12) score += 1;
+    if (/[A-Za-z]/.test(v) && /[0-9]/.test(v)) score += 1;
+    if (/[^A-Za-z0-9]/.test(v)) score += 1;
+    var bar = document.getElementById("strengthBar");
+    bar.style.width = (score * 25) + "%";
+    bar.style.background = score <= 1 ? "#b5534a" : score === 2 ? "#b39143" : "#6f8f5c";
+  });
+  var remember = document.getElementById("remember");
+  var saved = localStorage.getItem("tj_last_user");
+  if (saved) { document.getElementById("user").value = saved; remember.checked = true; }
+  document.getElementById("showpass").addEventListener("click", function () {
+    var pass = document.getElementById("pass");
+    var show = pass.type === "password";
+    pass.type = show ? "text" : "password";
+    this.textContent = show ? "隐藏密码" : "显示密码";
+  });
   document.getElementById("form").addEventListener("submit", function (e) {
     e.preventDefault();
     var user = document.getElementById("user").value;
@@ -345,7 +399,7 @@ const char kRecoverHtml[] = R"HTML(<!DOCTYPE html>
 
   <div id="step1">
     <form id="form1">
-      <label>账号</label>
+      <label>账号<span class="req">*</span></label>
       <input id="user" autocomplete="username" maxlength="32" required>
       <div><button type="submit">下一步</button></div>
     </form>
@@ -358,7 +412,7 @@ const char kRecoverHtml[] = R"HTML(<!DOCTYPE html>
       <label>密保答案</label>
       <input id="answer" autocomplete="off" maxlength="64" required>
       <label>新密码</label>
-      <input id="pass" type="password" autocomplete="new-password" minlength="8" maxlength="64" required>
+      <input id="pass" type="password" autocomplete="new-password" minlength="8" maxlength="64" required><div class="strength"><i id="strengthBar"></i></div>
       <label>确认新密码</label>
       <input id="pass2" type="password" autocomplete="new-password" minlength="8" maxlength="64" required>
       <div><button type="submit">重设密码</button></div>
@@ -868,7 +922,7 @@ int main(int argc, char* argv[]) {
                 }
             }
         }
-        const bool publicPath = (path == "/login" || path == "/register" || path == "/recover" || path == "/privacy" ||
+        const bool publicPath = (path == "/login" || path == "/register" || path == "/recover" || path == "/privacy" || path == "/api/config" ||
                                  path == "/api/login" || path == "/api/register" ||
                                  path == "/api/recover" || path == "/api/recover/question");
         if (multiUser && currentUser.empty() && !publicPath) {
