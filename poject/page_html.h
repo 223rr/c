@@ -1721,6 +1721,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       <a href="/api/export.md">导出 Markdown</a>
       <a href="/api/export.json">导出备份 JSON</a>
       <a href="/api/backup.txt">下载每日快照</a>
+      <button type="button" id="openAccount">账号设置</button>
       <button type="button" id="openSound">声音</button>
       <button type="button" id="openRecovery" hidden>密保</button>
       <button type="button" id="logoutBtn" hidden>退出登录</button>
@@ -1834,7 +1835,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <div class="status" id="status"></div>
     <input type="file" id="decorInput" accept="image/*" multiple hidden>
 
-    <footer>— 数据已保存至本地 —</footer>
+    <footer>— 数据保存在服务器，仅本人可见 —</footer>
   </section>
 </div>
 
@@ -2013,6 +2014,49 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   </div>
 </div>
 
+<div class="modal-backdrop" id="accountModal" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
+  <div class="modal sound-modal drop-in">
+    <h2 id="accountTitle">账号设置</h2>
+    <p class="hint">改密码后，当前设备保持登录，其它设备全部退出</p>
+    <form id="pwdForm">
+      <div class="set-row column">
+        <span class="set-label">旧密码</span>
+        <input class="text-input" id="oldPass" type="password" autocomplete="current-password" required>
+      </div>
+      <div class="set-row column">
+        <span class="set-label">新密码（至少 8 位）</span>
+        <input class="text-input" id="newPass" type="password" autocomplete="new-password" minlength="8" required>
+      </div>
+      <div class="msg" id="pwdMsg"></div>
+      <div class="actions-row">
+        <button type="button" class="cancel" id="accountCancel">关闭</button>
+        <button type="submit">改密码</button>
+      </div>
+    </form>
+    <div class="set-row column">
+      <span class="set-label">绑定邮箱（找回密码备用）</span>
+      <div style="display:flex;gap:8px;width:100%">
+        <input class="text-input" id="emailInput" type="email" placeholder="you@example.com">
+        <button type="button" class="cancel" id="saveEmail">保存</button>
+      </div>
+      <span class="state" id="emailState"></span>
+    </div>
+    <div class="actions-row">
+      <button type="button" class="cancel" id="logoutAll">退出所有设备</button>
+    </div>
+  </div>
+</div>
+
+<div class="guide" id="guide" hidden>
+  <div class="guide-card">
+    <h2 id="guideTitle">欢迎来到手账</h2>
+    <p id="guideText"></p>
+    <div class="actions-row">
+      <button type="button" class="cancel" id="guideSkip">跳过</button>
+      <button type="button" id="guideNext">下一步</button>
+    </div>
+  </div>
+</div>
 <div class="modal-backdrop" id="soundModal" role="dialog" aria-modal="true" aria-labelledby="soundTitle">
   <div class="modal sound-modal">
     <h2 id="soundTitle">声音</h2>
@@ -4345,6 +4389,77 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     makeDraggable(box.querySelector(".modal") || box.querySelector(".pomo-card"));
   });
 
+  /* ---------- 账号设置 ---------- */
+  function openAccount() {
+    $("pwdMsg").textContent = "";
+    $("emailState").textContent = "";
+    api("/api/prefs").then(function (data) {
+      if (data.email) $("emailInput").value = data.email;
+    }).catch(function () {});
+    $("accountModal").classList.add("show");
+  }
+  $("openAccount").addEventListener("click", openAccount);
+  $("accountCancel").addEventListener("click", function () { $("accountModal").classList.remove("show"); });
+  $("accountModal").addEventListener("click", function (event) {
+    if (event.target === this) this.classList.remove("show");
+  });
+  $("pwdForm").addEventListener("submit", function (event) {
+    event.preventDefault();
+    var body = "old=" + encodeURIComponent($("oldPass").value) +
+               "&new=" + encodeURIComponent($("newPass").value);
+    fetch("/api/password", { method: "POST", headers: { "X-CSRF": csrfToken() }, body: body })
+      .then(function (res) { return res.json(); })
+      .then(function (data) {
+        if (data.error) { $("pwdMsg").textContent = data.error; return; }
+        $("pwdMsg").style.color = "#3f6140";
+        $("pwdMsg").textContent = "密码已更新，其它设备已下线";
+        $("oldPass").value = "";
+        $("newPass").value = "";
+      })
+      .catch(function () { $("pwdMsg").textContent = "修改失败，请稍后再试"; });
+  });
+  $("saveEmail").addEventListener("click", function () {
+    var body = "email=" + encodeURIComponent($("emailInput").value.trim());
+    fetch("/api/email/set", { method: "POST", headers: { "X-CSRF": csrfToken() }, body: body })
+      .then(function (res) { return res.json(); })
+      .then(function (data) {
+        $("emailState").textContent = data.error ? data.error : "已保存";
+      })
+      .catch(function () { $("emailState").textContent = "保存失败"; });
+  });
+  $("logoutAll").addEventListener("click", function () {
+    if (!window.confirm("所有设备（包括这台）都会被退出登录，继续？")) return;
+    api("/api/logout-all").then(function () { location.href = "/login"; })
+      .catch(function () { location.href = "/login"; });
+  });
+
+  /* ---------- 首次引导 ---------- */
+  var GUIDE_STEPS = [
+    { title: "欢迎来到手账", text: "在输入框写一句话，点「记下」就是一条任务；「明天开会 ！高」这种写法会自动识别时间和优先级。" },
+    { title: "找人一起坚持", text: "右上角「集邮」里输入对方账号互加搭子，可以互相盖章；「手账桌」能看到今天谁在写。" },
+    { title: "别把心事写在聊天框", text: "「信箱」可以寄明信片；「共写」能建联名清单，把任务分给搭子。" }
+  ];
+  var guideIndex = 0;
+  function showGuideStep() {
+    $("guideTitle").textContent = GUIDE_STEPS[guideIndex].title;
+    $("guideText").textContent = GUIDE_STEPS[guideIndex].text;
+    $("guideNext").textContent = guideIndex === GUIDE_STEPS.length - 1 ? "开始写" : "下一步";
+  }
+  function closeGuide() {
+    localStorage.setItem("tj_guide_seen", "1");
+    $("guide").hidden = true;
+  }
+  $("guideSkip").addEventListener("click", closeGuide);
+  $("guideNext").addEventListener("click", function () {
+    if (guideIndex >= GUIDE_STEPS.length - 1) { closeGuide(); return; }
+    guideIndex += 1;
+    showGuideStep();
+  });
+  if (window.TJ_MULTI && !localStorage.getItem("tj_guide_seen")) {
+    guideIndex = 0;
+    showGuideStep();
+    $("guide").hidden = false;
+  }
   /* ---------- 声音 ---------- */
   var sound = {
     sfx: localStorage.getItem("tj_sfx") !== "0",

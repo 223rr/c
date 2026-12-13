@@ -161,7 +161,7 @@ const char kLoginHtml[] = R"HTML(<!DOCTYPE html>
   </form>
   <div class="msg" id="msg"></div>
   <div class="switch">还没有账号？<a href="/register">去注册</a> · <a href="/recover">忘记密码</a></div>
-  <footer>— 本地部署 · 数据仅存于本站 —</footer>
+  <footer>数据存储于服务器，仅本人可见</footer>
 </div>
 <script>
 (function () {
@@ -245,11 +245,15 @@ const char kRegisterHtml[] = R"HTML(<!DOCTYPE html>
     <input id="question" maxlength="40" placeholder="例如：我小学的名字">
     <label>密保答案</label>
     <input id="answer" maxlength="64" autocomplete="off" placeholder="答案不区分大小写">
+    <label style="display:flex;gap:6px;align-items:center;font-size:12.5px;color:#6d6656">
+      <input type="checkbox" id="agree" style="width:auto;margin:0">
+      <span>我已阅读并同意<a href="/privacy" target="_blank">《隐私与使用说明》</a></span>
+    </label>
     <div><button type="submit">注册</button></div>
   </form>
   <div class="msg" id="msg"></div>
   <div class="switch">已有账号？<a href="/login">去登录</a></div>
-  <footer>— 本地部署 · 数据仅存于本站 —</footer>
+  <footer>数据存储于服务器，仅本人可见</footer>
 </div>
 <script>
 (function () {
@@ -263,6 +267,7 @@ const char kRegisterHtml[] = R"HTML(<!DOCTYPE html>
     var answer = document.getElementById("answer").value.trim();
     if (pass !== pass2) { msg.textContent = "两次输入的密码不一致"; return; }
     if (pass.length < 8) { msg.textContent = "密码至少 8 位"; return; }
+    if (document.getElementById("agree") && !document.getElementById("agree").checked) { msg.textContent = "请先勾选同意隐私与使用说明"; return; }
     if (question && !answer) { msg.textContent = "填了密保问题就要填答案"; return; }
     var invite = document.getElementById("invite") ? document.getElementById("invite").value.trim() : "";
     var body = "user=" + encodeURIComponent(user) + "&pass=" + encodeURIComponent(pass) +
@@ -362,7 +367,7 @@ const char kRecoverHtml[] = R"HTML(<!DOCTYPE html>
   </div>
 
   <div class="switch">想起来了？<a href="/login">回登录页</a></div>
-  <footer>— 本地部署 · 数据仅存于本站 —</footer>
+  <footer>数据存储于服务器，仅本人可见</footer>
 </div>
 <script>
 (function () {
@@ -840,27 +845,46 @@ int main(int argc, char* argv[]) {
 
         // ---- 登录状态与数据目录 ----
         std::string currentUser;
+        std::string currentToken;
         {
             std::lock_guard<std::mutex> guard(sessionsMutex);
             if (multiUser) {
                 const std::string cookies = headerValue(request, "Cookie:");
                 const std::string token = cookieValue(cookies, "tj_session");
                 if (!token.empty()) {
-                    const std::map<std::string, Session>::const_iterator it = sessions.find(token);
-                    if (it != sessions.end() && it->second.expires > nowSeconds()) {
-                        currentUser = it->second.user;
+                    std::map<std::string, Session>::iterator it = sessions.find(token);
+                    const std::int64_t nowTs = nowSeconds();
+                    const std::int64_t idleLimit = 2 * 24 * 60 * 60; // 2 天不动就失效
+                    if (it != sessions.end() && it->second.expires > nowTs) {
+                        if (it->second.seen > 0 && nowTs - it->second.seen > idleLimit) {
+                            sessions.erase(it); // 空闲超时
+                        } else {
+                            currentUser = it->second.user;
+                            currentToken = token;
+                            it->second.seen = nowTs;
+                            it->second.expires = nowTs + kSessionTtl; // 滑动续期
+                        }
                     }
                 }
             }
         }
-        const bool publicPath = (path == "/login" || path == "/register" || path == "/recover" ||
+        const bool publicPath = (path == "/login" || path == "/register" || path == "/recover" || path == "/privacy" ||
                                  path == "/api/login" || path == "/api/register" ||
                                  path == "/api/recover" || path == "/api/recover/question");
         if (multiUser && currentUser.empty() && !publicPath) {
             if (path.rfind("/api/", 0) == 0) {
                 respond(client, 401, "Unauthorized", "application/json", errorJson("login required"));
-            } else {
+            } else if (path == "/" || path == "/index.html") {
                 respond(client, 200, "OK", "text/html", kLoginHtml);
+            } else {
+                // 未知路径即使在未登录状态也返回 404，避免探测请求被兜成登录页
+                respond(client, 404, "Not Found", "text/html",
+                        "<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><title>404</title></head>"
+                        "<body style=\"font:16px KaiTi,serif;background:#e8dcc4;display:grid;place-items:center;"
+                        "height:100vh;margin:0\"><div style=\"background:#fffdf4;padding:30px 40px;"
+                        "border:1px solid #e3d8bd\"><h1 style=\"color:#9e4232;margin:0\">404</h1>"
+                        "<p>这张纸不在手账本里</p><p><a href=\"/\" style=\"color:#9e4232\">回首页</a></p>"
+                        "</div></body></html>");
             }
             shutdown(client, SD_SEND);
             closesocket(client);
@@ -920,7 +944,8 @@ int main(int argc, char* argv[]) {
                 "/api/subtoggle", "/api/subremove", "/api/notes", "/api/detach", "/api/spent",
                 "/api/sticker",   "/api/tagadd", "/api/tagremove", "/api/review", "/api/restore",
                 "/api/undo",      "/api/clear-done", "/api/decor/update", "/api/decor/remove",
-                "/api/logout",    "/api/account/delete", "/api/buddy/add", "/api/buddy/remove", "/api/buddy/stamp", "/api/prefs", "/api/letter/send"};
+                "/api/logout",    "/api/account/delete", "/api/buddy/add", "/api/buddy/remove", "/api/buddy/stamp", "/api/prefs", "/api/letter/send",
+                "/api/password", "/api/email/set", "/api/logout-all"};
             for (const char* writePath : kWritePaths) {
                 if (path == writePath) {
                     respond(client, 405, "Method Not Allowed", "application/json",
@@ -945,7 +970,9 @@ int main(int argc, char* argv[]) {
             }
         }
 
-        if (path == "/login") {
+        if (path == "/privacy") {
+            respond(client, 200, "OK", "text/html", "<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>隐私与使用说明</title><style>body{font:15px/1.9 KaiTi,serif;background:#e8dcc4;margin:0;padding:40px 16px;color:#2b2a26}.card{max-width:640px;margin:0 auto;background:#fffdf4;border:1px solid #e3d8bd;padding:30px 34px;box-shadow:0 18px 34px -22px rgba(90,74,40,.6)}h1{font-size:22px;color:#9e4232;margin:0 0 12px}h2{font-size:16px;margin:18px 0 4px}p{color:#4a4438;margin:4px 0}a{color:#9e4232}</style></head><body><div class=\"card\"><h1>隐私与使用说明</h1><h2>数据存放</h2><p>你的任务、附件、信件都保存在本站服务器上，仅通过你的账号可以访问，不会展示给其他用户。</p><h2>可见范围</h2><p>搭子默认只能看到「今天完成几项、连续几天」；你可以在集邮册里随时拉上窗帘（完全私密）。</p><h2>账号与密码</h2><p>密码以加盐哈希保存，管理员也无法查看明文；忘记可用密保问题重置。</p><h2>删除数据</h2><p>在「更多 · 账号设置」里可以改密码、绑定邮箱、退出所有设备；删除账号会连同任务、附件、信件一并清除，无法恢复。</p><p style=\"margin-top:18px\"><a href=\"/register\">返回注册</a></p></div></body></html>");
+        } else if (path == "/login") {
             respond(client, 200, "OK", "text/html", kLoginHtml);
         } else if (path == "/register") {
             respond(client, 200, "OK", "text/html", kRegisterHtml);
@@ -1009,7 +1036,7 @@ int main(int argc, char* argv[]) {
                     }
                     const std::string token = randomToken();
                     const std::int64_t expires = nowSeconds() + kSessionTtl;
-                    sessions[token] = Session{key, expires};
+                    sessions[token] = Session{key, expires, nowSeconds()};
                     std::ofstream sout(sessionsFilePath(baseDir), std::ios::app);
                     sout << token << "\t" << key << "\t" << expires << "\n";
                     respond(client, 200, "OK", "application/json", "{\"ok\":true}",
@@ -1589,7 +1616,10 @@ int main(int argc, char* argv[]) {
             }
             std::string privacy = "buddies";
             if (prefs.count("privacy") && !prefs["privacy"].empty()) privacy = prefs["privacy"];
-            respond(client, 200, "OK", "application/json", "{\"privacy\":\"" + jsonEscape(privacy) + "\"}");
+            std::string email;
+            if (prefs.count("email")) email = prefs["email"];
+            respond(client, 200, "OK", "application/json",
+                    "{\"privacy\":\"" + jsonEscape(privacy) + "\",\"email\":\"" + jsonEscape(email) + "\"}");
         } else if (path == "/api/letters") {
             std::ostringstream out;
             out << "{\"items\":[";
@@ -1885,6 +1915,64 @@ int main(int argc, char* argv[]) {
                             "{\"ok\":true,\"id\":" + std::to_string(newId) + "}");
                 }
             }
+        } else if (path == "/api/password") {
+            std::lock_guard<std::mutex> authGuard(sessionsMutex);
+            const std::string body = readBody(client, request, contentLengthOf(request));
+            const Query form = parseQuery(body);
+            const std::string oldPass = queryValue(form, "old");
+            const std::string newPass = queryValue(form, "new");
+            const std::map<std::string, std::pair<std::string, std::string>>::const_iterator it =
+                users.find(currentUser);
+            if (currentUser.empty() || it == users.end()) {
+                respond(client, 401, "Unauthorized", "application/json", errorJson("login required"));
+            } else if (!verifyPassword(it->second.first, oldPass, it->second.second)) {
+                respond(client, 403, "Forbidden", "application/json", errorJson("旧密码不对"));
+            } else if (!strongEnoughPassword(newPass)) {
+                respond(client, 400, "Bad Request", "application/json",
+                        errorJson("新密码至少 8 位，且不能用常见弱密码"));
+            } else {
+                const std::string salt = randomToken().substr(0, 16);
+                users[currentUser] = std::make_pair(salt, stretchHash(salt, newPass));
+                saveUsersFile(baseDir, users);
+                for (std::map<std::string, Session>::iterator s = sessions.begin(); s != sessions.end();) {
+                    if (s->second.user == currentUser && s->first != currentToken) s = sessions.erase(s);
+                    else ++s;
+                }
+                std::ofstream sout(sessionsFilePath(baseDir));
+                for (const auto& item : sessions) {
+                    sout << item.first << "\t" << item.second.user << "\t" << item.second.expires << "\n";
+                }
+                respond(client, 200, "OK", "application/json", "{\"ok\":true}");
+            }
+        } else if (path == "/api/email/set") {
+            std::lock_guard<std::mutex> authGuard(sessionsMutex);
+            const std::string body = readBody(client, request, contentLengthOf(request));
+            const Query form = parseQuery(body);
+            const std::string email = trim(queryValue(form, "email"));
+            if (currentUser.empty()) {
+                respond(client, 401, "Unauthorized", "application/json", errorJson("login required"));
+            } else if (!email.empty() &&
+                       (email.find('@') == std::string::npos || email.find('.') == std::string::npos ||
+                        email.size() > 120)) {
+                respond(client, 400, "Bad Request", "application/json", errorJson("邮箱格式不对"));
+            } else {
+                std::map<std::string, std::string> prefs = loadPrefs(dataPath);
+                prefs["email"] = email;
+                savePrefs(dataPath, prefs);
+                respond(client, 200, "OK", "application/json", "{\"ok\":true}");
+            }
+        } else if (path == "/api/logout-all") {
+            std::lock_guard<std::mutex> authGuard(sessionsMutex);
+            for (std::map<std::string, Session>::iterator s = sessions.begin(); s != sessions.end();) {
+                if (s->second.user == currentUser) s = sessions.erase(s);
+                else ++s;
+            }
+            std::ofstream sout(sessionsFilePath(baseDir));
+            for (const auto& item : sessions) {
+                sout << item.first << "\t" << item.second.user << "\t" << item.second.expires << "\n";
+            }
+            respond(client, 200, "OK", "application/json", "{\"ok\":true}",
+                    sessionCookie("", secureCookie, 0) + csrfCookie("", secureCookie, 0));
         } else if (path == "/api/account/delete") {
             std::lock_guard<std::mutex> authGuard(sessionsMutex);
             const std::string body = readBody(client, request, contentLengthOf(request));
@@ -2356,7 +2444,11 @@ int main(int argc, char* argv[]) {
                         ok ? "{\"ok\":true}" : errorJson(errorText));
             }
         } else {
-            respond(client, 404, "Not Found", "application/json", errorJson("unknown path"));
+            if (path.rfind("/api/", 0) == 0) {
+                respond(client, 404, "Not Found", "application/json", errorJson("unknown path"));
+            } else {
+                respond(client, 404, "Not Found", "text/html", "<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><title>页面走丢了</title><style>body{font:16px/1.8 KaiTi,serif;background:#e8dcc4;display:grid;place-items:center;height:100vh;margin:0;color:#2b2a26}.card{background:#fffdf4;border:1px solid #e3d8bd;padding:36px 42px;text-align:center;box-shadow:0 18px 34px -22px rgba(90,74,40,.6);transform:rotate(-.6deg)}h1{margin:0 0 6px;font-size:26px;color:#9e4232}p{color:#6d6656;font-size:13px}a{color:#9e4232}</style></head><body><div class=\"card\"><h1>404</h1><p>这张纸不在手账本里</p><p><a href=\"/\">回首页</a></p></div></body></html>");
+            }
         }
 
         shutdown(client, SD_SEND);

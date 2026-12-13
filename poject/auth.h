@@ -17,6 +17,7 @@ std::int64_t nowSeconds();
 struct Session {
     std::string user;
     std::int64_t expires = 0;
+    std::int64_t seen = 0; // 最近活动时间，用于空闲超时
 };
 
 struct Recovery {
