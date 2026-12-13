@@ -8,6 +8,7 @@ SND_PUNCH       RCDATA "sounds/hole-punch.mp3"
 SND_WOOD        RCDATA "sounds/wooden-click.mp3"
 SND_UNDERLINE   RCDATA "sounds/underline.mp3"
 SND_PAGE        RCDATA "sounds/page-flip.mp3"
+SND_BGM         RCDATA "sounds/bgm.mp3"
 
 VS_VERSION_INFO VERSIONINFO
 FILEVERSION     1,0,0,0

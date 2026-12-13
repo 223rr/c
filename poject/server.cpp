@@ -1989,7 +1989,8 @@ int main(int argc, char* argv[]) {
                 {"hole-punch.mp3", L"SND_PUNCH"},
                 {"wooden-click.mp3", L"SND_WOOD"},
                 {"underline.mp3", L"SND_UNDERLINE"},
-                {"page-flip.mp3", L"SND_PAGE"}};
+                {"page-flip.mp3", L"SND_PAGE"},
+                {"bgm.mp3", L"SND_BGM"}};
             const std::map<std::string, std::wstring>::const_iterator foundName = embedded.find(safe);
             if (foundName != embedded.end()) {
                 HRSRC info = FindResourceW(nullptr, foundName->second.c_str(), MAKEINTRESOURCEW(10));

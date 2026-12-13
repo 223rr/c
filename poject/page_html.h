@@ -4141,13 +4141,15 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     } catch (err) {}
   }
 
+  var DEFAULT_BGM = "/sounds/bgm.mp3";
+
   function ensureBgm() {
-    if (!sound.bgm || !sound.bgmUrl) {
+    if (!sound.bgm) {
       if (bgmEl) bgmEl.pause();
       return;
     }
     if (!bgmEl) {
-      bgmEl = new Audio(sound.bgmUrl);
+      bgmEl = new Audio(sound.bgmUrl || DEFAULT_BGM);
       bgmEl.loop = true;
     }
     bgmEl.volume = Math.max(0, Math.min(1, volume() * 0.5));
@@ -4166,7 +4168,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     $("bgmOn").checked = sound.bgm;
     $("vol").value = String(sound.vol);
     $("sfxState").textContent = sound.clickUrl ? "已自定义" : "未自定义（默认提示音）";
-    $("bgmState").textContent = sound.bgmUrl ? "已自定义" : "未自定义";
+    $("bgmState").textContent = sound.bgmUrl ? "已自定义" : "内置纯音乐";
   }
 
   $("openSound").addEventListener("click", function () {
