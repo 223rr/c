@@ -520,6 +520,57 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
   .buddy-remove:hover { color: var(--red); }
   .buddy-hint { font-size: 12px; color: #a89c80; margin-top: 14px; line-height: 1.6; }
+  /* 邮票风格的搭子卡 */
+  .buddy-list { display: flex; flex-wrap: wrap; gap: 10px; }
+  .buddy-item.stamp {
+    width: 126px; padding: 9px 9px 7px; background: #fffdf4;
+    border: 1px solid #d8c9a6; border-radius: 2px;
+    box-shadow: 0 7px 13px -10px rgba(90, 74, 40, .95);
+    position: relative; transform: rotate(-1.6deg);
+    transition: transform .15s, filter .2s;
+  }
+  .buddy-item.stamp:nth-child(even) { transform: rotate(1.4deg); }
+  .buddy-item.stamp:hover { transform: rotate(0deg) translateY(-2px); }
+  .buddy-item.stamp::before {
+    content: ""; position: absolute; inset: 0;
+    border: 2px dotted rgba(180, 160, 120, .0);
+    background-image: radial-gradient(circle, var(--paper) 0 2.2px, transparent 2.4px);
+    background-size: 8px 8px; background-position: center;
+    pointer-events: none; opacity: .0;
+  }
+  .buddy-item.stamp.dim { filter: grayscale(1); opacity: .6; }
+  .stamp-face {
+    height: 62px; display: grid; place-items: center;
+    background: linear-gradient(180deg, #fff8e3, #f6e9c6);
+    border: 1px dashed #d9c9a4; border-radius: 1px;
+    font-size: 26px; color: var(--red);
+  }
+  .buddy-item.stamp .buddy-name { font-size: 13.5px; margin-top: 6px; }
+  .buddy-item.stamp .buddy-meta { font-size: 11px; line-height: 1.5; }
+  .buddy-stamps { display: flex; gap: 4px; margin-top: 6px; flex-wrap: wrap; }
+  .stamp-chip {
+    font: inherit; font-size: 11.5px; line-height: 1; padding: 4px 7px 5px;
+    border: 1px solid rgba(158, 66, 50, .5); border-radius: 50%;
+    background: rgba(255, 246, 214, .6); color: var(--red); cursor: pointer;
+    transition: transform .12s, background .15s;
+  }
+  .stamp-chip:hover { transform: scale(1.12) rotate(-6deg); }
+  .stamp-chip.on { background: var(--red); color: #fff6e6; }
+  .buddy-item.stamp .buddy-remove {
+    position: absolute; top: 2px; right: 4px; font-size: 11px; color: #c0b498;
+  }
+  .curtain-btn {
+    margin-left: auto; font: inherit; font-size: 12px; letter-spacing: .06em;
+    color: var(--ink-soft); background: transparent;
+    border: 1px solid rgba(206, 192, 162, .8); border-radius: 999px;
+    padding: 2px 10px; cursor: pointer;
+  }
+  .curtain-btn.on { color: #fff6e6; background: var(--red); border-color: var(--red); }
+  .mail-dot {
+    position: absolute; top: 2px; right: 2px; width: 7px; height: 7px;
+    border-radius: 50%; background: #b03a28; box-shadow: 0 0 0 1px #fffdf4;
+  }
+  .icon-btn { position: relative; }
   .buddy-privacy {
     display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #8d8369;
     margin-bottom: 12px;
@@ -1478,8 +1529,8 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   <div class="corner-tools">
     <button type="button" id="openTags" class="icon-btn" title="标签" aria-label="标签">#</button>
     <button type="button" id="openStats" class="icon-btn" title="进度足迹" aria-label="进度足迹">迹</button>
-    <button type="button" id="openBuddies" class="icon-btn" title="手账搭子" aria-label="手账搭子">搭</button>
-    <button type="button" id="openLetters" class="icon-btn" title="信箱" aria-label="信箱">信</button>
+    <button type="button" id="openBuddies" class="icon-btn" title="集邮册（搭子）" aria-label="集邮册">票</button>
+    <button type="button" id="openLetters" class="icon-btn" title="信箱" aria-label="信箱">✉<span class="mail-dot" id="mailDot" hidden></span></button>
     <button type="button" id="openShared" class="icon-btn" title="共享清单" aria-label="共享清单">共</button>
     <button type="button" id="moreBtn" class="icon-btn" title="更多" aria-label="更多">…</button>
     <div class="more-menu" id="moreMenu" hidden>
@@ -1679,7 +1730,8 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 <div class="drawer-backdrop" id="buddyBack"></div>
 <aside class="drawer" id="buddyDrawer" aria-hidden="true" aria-label="手账搭子">
   <div class="drawer-head">
-    <h2>手账搭子</h2>
+    <h2>集邮册</h2>
+    <button type="button" class="curtain-btn" id="curtainBtn" title="拉上窗帘：隐藏我的打卡">拉窗帘</button>
     <button class="close" id="buddyClose" type="button" aria-label="关闭">×</button>
   </div>
   <div class="drawer-body">
@@ -2962,6 +3014,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     $("buddyBack").classList.add("show");
     $("buddyDrawer").classList.add("show");
     $("buddyDrawer").setAttribute("aria-hidden", "false");
+    loadPrefs();
     loadBuddies();
   }
   function closeBuddies() {
@@ -2990,11 +3043,16 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       }
       data.items.forEach(function (item) {
         var li = document.createElement("li");
-        li.className = "buddy-item";
+        var hidden = item.today < 0;
+        li.className = "buddy-item stamp" + (!hidden && item.today > 0 ? "" : " dim");
+        var face = el("div", "stamp-face", (item.name || "?").slice(0, 1).toUpperCase());
+        face.title = hidden ? "对方拉上了窗帘" : "今天完成 " + item.today + " 项";
+        li.appendChild(face);
         li.appendChild(el("div", "buddy-name", item.name));
         li.appendChild(el("div", "buddy-meta",
-          "今天完成 " + item.today + " 项 · 连续 " + item.streak + " 天" +
-          (item.stamps ? " · 收到 " + item.stamps + " 枚印章" : "")));
+          hidden ? "拉上了窗帘" :
+          ("今天 " + item.today + " 项 · 坚持 " + item.streak + " 天" +
+           (item.stamps ? " · 印章 " + item.stamps : ""))));
         var stamps = el("div", "buddy-stamps");
         ["great", "fire", "hug"].forEach(function (kind) {
           var button = el("button", "stamp-chip" + (item.mine === kind ? " on" : ""), STAMP_TEXT[kind]);
@@ -3028,6 +3086,36 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     }).catch(function (err) { setStatus(err.message, "err"); });
   }
 
+  // 拉窗帘：一键把自己切成完全私密
+  function syncCurtain(privacy) {
+    var btn = $("curtainBtn");
+    if (!btn) return;
+    var on = privacy === "private";
+    btn.classList.toggle("on", on);
+    btn.textContent = on ? "窗帘已拉上" : "拉窗帘";
+  }
+  if ($("curtainBtn")) {
+    $("curtainBtn").addEventListener("click", function () {
+      var next = this.classList.contains("on") ? "buddies" : "private";
+      api("/api/prefs?privacy=" + next).then(function () {
+        syncCurtain(next);
+        setStatus(next === "private" ? "已拉上窗帘，别人只能看到你来过" : "窗帘拉开了", "ok");
+      }).catch(function (err) { setStatus(err.message, "err"); });
+    });
+  }
+
+  // 信箱小红点：有今天的来信还没看过就亮一下
+  function refreshMailDot() {
+    return api("/api/letters").then(function (data) {
+      var today = new Date().toLocaleDateString();
+      var hasToday = data.items.some(function (item) {
+        return item.date === new Date().toISOString().slice(0, 10);
+      });
+      var seen = localStorage.getItem("tj_mail_seen");
+      $("mailDot").hidden = !(hasToday && seen !== today);
+    }).catch(function () {});
+  }
+  refreshMailDot();
   /* ---------- 共享清单 ---------- */
   var currentShared = null;
 
@@ -3161,6 +3249,8 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     $("letterDrawer").setAttribute("aria-hidden", "false");
     loadLetters();
     loadPrefs();
+    localStorage.setItem("tj_mail_seen", new Date().toLocaleDateString());
+    $("mailDot").hidden = true;
   }
   function closeLetters() {
     $("letterBack").classList.remove("show");
@@ -3174,12 +3264,13 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   function loadPrefs() {
     return api("/api/prefs").then(function (data) {
       if ($("privacySel")) $("privacySel").value = data.privacy || "buddies";
+      syncCurtain(data.privacy || "buddies");
     }).catch(function () {});
   }
   if ($("privacySel")) {
     $("privacySel").addEventListener("change", function () {
       api("/api/prefs?privacy=" + encodeURIComponent(this.value))
-        .then(function () { setStatus("隐私设置已保存", "ok"); })
+        .then(function () { syncCurtain(this.value); setStatus("隐私设置已保存", "ok"); }.bind(this))
         .catch(function (err) { setStatus(err.message, "err"); });
     });
   }
