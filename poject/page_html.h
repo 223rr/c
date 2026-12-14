@@ -2265,6 +2265,38 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     background: transparent; border: 1px solid rgba(206, 192, 162, .8);
     border-radius: var(--radius-sm); padding: 3px 8px;
   }
+  /* 手动排序：手柄 / 升降按钮 / 提示条 */
+  .drag-handle {
+    display: none; flex: 0 0 auto; width: 16px; text-align: center;
+    color: #c3b795; font-size: 15px; line-height: 1; cursor: grab;
+    user-select: none; -webkit-user-select: none;
+  }
+  body.custom-sort .drag-handle { display: block; }
+  body.custom-sort li[data-id] { cursor: grab; }
+  body.custom-sort li[data-id]:active { cursor: grabbing; }
+  body.custom-sort li[data-id]:focus-visible {
+    outline: 2px solid var(--red); outline-offset: 2px;
+  }
+  .move-btns { display: none; gap: 2px; flex: 0 0 auto; }
+  body.custom-sort .move-btns { display: inline-flex; }
+  .move-btns button {
+    width: 20px; height: 20px; padding: 0; border-radius: 50%;
+    border: 1px solid rgba(206, 192, 162, .85); background: #fffdf4;
+    color: var(--ink-soft); font-size: 10px; line-height: 1; cursor: pointer;
+  }
+  .move-btns button:hover { color: var(--red); border-color: var(--red); }
+  .move-btns button:disabled { opacity: .35; cursor: default; }
+  .sort-hint {
+    display: flex; align-items: center; gap: 8px; margin: 6px 0 8px;
+    font-size: 12px; color: #7a6c50; background: rgba(255, 246, 214, .8);
+    border-left: 3px solid rgba(158, 66, 50, .4); border-radius: 3px;
+    padding: 6px 8px 6px 10px; transform: rotate(-.4deg);
+  }
+  .sort-hint[hidden] { display: none; }
+  .sort-hint button {
+    margin-left: auto; border: 0; background: transparent; cursor: pointer;
+    color: var(--ink-muted); font-size: 14px; line-height: 1;
+  }
 </style>
 </head>
 <body>
@@ -2420,11 +2452,15 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
           <button type="button" data-sort="id" aria-pressed="true">编号</button>
           <button type="button" data-sort="priority" aria-pressed="false">轻重</button>
           <button type="button" data-sort="date" aria-pressed="false">日期</button>
-          <button type="button" data-sort="custom" aria-pressed="false">自定义</button>
+          <button type="button" data-sort="custom" aria-pressed="false">手动</button>
         </div>
       </div>
     </div>
 
+    <div class="sort-hint" id="sortHint" hidden>
+      <span>拖动任务左侧的 ⠿ 手柄调整顺序；手机上用每行的 ▲▼，键盘可 Alt+↑/↓</span>
+      <button type="button" id="sortHintClose" aria-label="关闭提示">×</button>
+    </div>
     <ul id="tasks"></ul>
     <div class="filterline" id="filterLine" hidden>
       当前任务：<button type="button" class="tagchip" id="tagFilter"></button>
@@ -2861,7 +2897,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 (function () {
   "use strict";
   var PRIORITY_TEXT = { 1: "低", 2: "中", 3: "高" };
-  var SORT_TEXT = { id: "编号", priority: "轻重", date: "日期" };
+  var SORT_TEXT = { id: "编号", priority: "轻重", date: "日期", custom: "手动" };
   var state = {
     priority: 2, sort: "id", dir: "asc", tag: "",
     hideDone: localStorage.getItem("tj_hidedone") === "1"
@@ -3217,6 +3253,11 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     var li = el("li", task.done ? "done" : "");
     li.dataset.id = task.id;
 
+    var handle = el("span", "drag-handle", "⠿");
+    handle.title = "按住拖动调整顺序";
+    handle.setAttribute("aria-hidden", "true");
+    li.appendChild(handle);
+
     var bar = el("span", "prio-bar p" + task.priority);
     bar.title = "优先级：" + (PRIORITY_TEXT[task.priority] || "中");
     li.appendChild(bar);
@@ -3386,7 +3427,13 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     Array.prototype.forEach.call($("sort").querySelectorAll("button"), function (btn) {
       var active = btn.dataset.sort === state.sort;
       btn.setAttribute("aria-pressed", String(active));
-      btn.textContent = SORT_TEXT[btn.dataset.sort] + (active ? (state.dir === "asc" ? " ↑" : " ↓") : "");
+      var label = SORT_TEXT[btn.dataset.sort] || "排序";
+      btn.textContent = label + (active && state.sort !== "custom"
+        ? (state.dir === "asc" ? " ↑" : " ↓")
+        : (active ? " ✥" : ""));
+      btn.setAttribute("aria-label", btn.dataset.sort === "custom"
+        ? "按手动顺序排列，可拖拽任务调整"
+        : "按" + label + "排列");
     });
   }
 
@@ -4805,6 +4852,21 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       li.appendChild(check);
       if (task.priority === 3 && task.due && task.due === today()) li.className += " urgent";
       li.appendChild(body);
+      var moveBtns = el("span", "move-btns");
+      var up = el("button", "", "▲");
+      up.type = "button";
+      up.title = "上移";
+      up.setAttribute("aria-label", "把「" + task.title + "」上移一位");
+      up.addEventListener("click", function (event) { event.stopPropagation(); moveTaskBy(task.id, -1); });
+      var down = el("button", "", "▼");
+      down.type = "button";
+      down.title = "下移";
+      down.setAttribute("aria-label", "把「" + task.title + "」下移一位");
+      down.addEventListener("click", function (event) { event.stopPropagation(); moveTaskBy(task.id, 1); });
+      moveBtns.appendChild(up);
+      moveBtns.appendChild(down);
+      li.appendChild(moveBtns);
+      li.appendChild(body);
       li.addEventListener("click", function (event) {
         if (event.target.closest(".remind-check")) return;
         closeReminder();
@@ -5232,10 +5294,10 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     document.body.classList.toggle("custom-sort", custom);
     Array.prototype.forEach.call(tasksEl.querySelectorAll("li[data-id]"), function (li) {
       li.draggable = custom;
+      if (custom) li.tabIndex = 0; else li.removeAttribute("tabindex");
     });
+    updateCustomHint();
   }
-  var applyCustomModeOrig = applyCustomMode;
-
   tasksEl.addEventListener("dragstart", function (event) {
     var li = event.target.closest("li[data-id]");
     if (!li || state.sort !== "custom") return;
@@ -5283,7 +5345,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     var at = order.indexOf(targetId);
     order.splice(above ? at : at + 1, 0, dragTaskId);
     api("/api/reorder?order=" + order.join(",")).then(function () {
-      toast("顺序已调整", "ok");
+      toast("顺序已保存", "ok");
       return refresh();
     }).then(function () {
       setTimeout(function () {
@@ -5468,6 +5530,42 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   if ($("focusExit")) $("focusExit").addEventListener("click", exitFocus);
   document.addEventListener("keydown", function (event) {
     if (event.key === "Escape" && document.body.classList.contains("focus-mode")) exitFocus();
+  });
+  /* ---------- 手动排序：提示 / 升降 / 键盘 ---------- */
+  function moveTaskBy(id, delta) {
+    var order = lastList.map(function (task) { return task.id; });
+    var at = order.indexOf(id);
+    var to = at + delta;
+    if (at < 0 || to < 0 || to >= order.length) return;
+    order.splice(at, 1);
+    order.splice(to, 0, id);
+    api("/api/reorder?order=" + order.join(",")).then(function () {
+      toast("已移动到第 " + (to + 1) + " 位", "ok");
+      return refresh();
+    }).catch(function (err) { setStatus(err.message, "err"); });
+  }
+
+  function updateCustomHint() {
+    var hint = $("sortHint");
+    if (!hint) return;
+    var show = state.sort === "custom" && !localStorage.getItem("tj_custom_hint_seen");
+    hint.hidden = !show;
+  }
+  if ($("sortHintClose")) {
+    $("sortHintClose").addEventListener("click", function () {
+      localStorage.setItem("tj_custom_hint_seen", "1");
+      $("sortHint").hidden = true;
+    });
+  }
+
+  document.addEventListener("keydown", function (event) {
+    if (state.sort !== "custom" || !event.altKey) return;
+    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+    var li = document.activeElement && document.activeElement.closest
+      ? document.activeElement.closest("li[data-id]") : null;
+    if (!li) return;
+    event.preventDefault();
+    moveTaskBy(Number(li.dataset.id), event.key === "ArrowUp" ? -1 : 1);
   });
   /* ---------- 宽屏侧栏 ---------- */
   function localTodayISO() {
