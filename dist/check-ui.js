@@ -32,6 +32,9 @@ assert("手动提示条", /sortHint/.test(script));
 assert("空状态主行动按钮", /empty-action/.test(script));
 assert("客户端错误上报", /\/api\/client-error/.test(script));
 assert("favicon 内联图标", /rel="icon"/.test(html));
+assert("首屏聚合加载", /function bootstrapLoad\(\)/.test(script) && /\/api\/bootstrap/.test(script));
+assert("Service Worker 注册", /serviceWorker\.register\("\/sw\.js"\)/.test(script));
+assert("请求超时保护", /AbortController/.test(script));
 
 console.log("== 脚本装载（DOM 桩）");
 function makeEl() {

@@ -3270,8 +3270,15 @@ window.addEventListener("error", function (event) {
 
   function api(path) {
     syncState("busy");
-    // 所有写操作走 POST，并带上 CSRF 令牌（双提交 Cookie）
-    return fetch(path, { method: "POST", headers: { "X-CSRF": csrfToken() } })
+    // 所有写操作走 POST，并带上 CSRF 令牌（双提交 Cookie）；12 秒超时避免弱网一直等
+    var controller = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, 12000) : null;
+    function settle() { if (timer) { clearTimeout(timer); timer = null; } }
+    return fetch(path, {
+      method: "POST",
+      headers: { "X-CSRF": csrfToken() },
+      signal: controller ? controller.signal : undefined
+    })
       .then(redirectIfUnauthorized)
       .then(function (res) {
         return res.json().then(function (data) {
@@ -3280,18 +3287,25 @@ window.addEventListener("error", function (event) {
             var bizErr = new Error(data.error || "请求失败");
             bizErr.business = true;
             syncState("ok");
+            settle();
             throw bizErr;
           }
           syncState("ok");
+          settle();
           return data;
         });
       })
       .catch(function (err) {
-        if (!err || !err.business) syncState("bad", "同步失败");
+        settle();
+        if (err && err.business) throw err;
+        if (err && err.name === "AbortError") {
+          syncState("bad", "请求超时");
+          throw new Error("网络有点慢，请重试");
+        }
+        syncState("bad", "同步失败");
         throw err;
       });
   }
-
   // 右上角云朵：绿色已同步、灰色同步中、红色失败（悬停看文字）
   function syncState(mode, text) {
     var badge = $("syncBadge");
@@ -3779,6 +3793,32 @@ window.addEventListener("error", function (event) {
     });
   }
 
+  // 首屏聚合加载：一次请求拿齐 任务 + 统计 + 装饰
+  function bootstrapLoad() {
+    if (!tasksEl.children.length) showSkeleton();
+    var q = $("search").value.trim();
+    currentQuery = q;
+    return api("/api/bootstrap?sort=" + encodeURIComponent(state.sort) + "&q=" + encodeURIComponent(q) +
+               "&today=" + localTodayISO())
+      .then(function (data) {
+        var list = data.tasks;
+        if (state.tag) {
+          list = list.filter(function (task) {
+            return (task.tags || []).indexOf(state.tag) >= 0;
+          });
+        }
+        if (state.dir === "desc") list = list.slice().reverse();
+        render(list);
+        applyCustomMode();
+        updateFilterLine();
+        loadRails(data.tasks, data.stats);
+        if (data.decor && data.decor.items) {
+          decorItems = data.decor.items;
+          renderDecor();
+        }
+        lastAllDone = list.length > 0 && list.every(function (task) { return task.done; });
+      });
+  }
   function refresh(freshId) {
     var q = $("search").value.trim();
     currentQuery = q;
@@ -4588,9 +4628,16 @@ window.addEventListener("error", function (event) {
       $("mailDot").hidden = !(hasToday && seen !== today);
     }).catch(function () {});
   }
-  refreshMailDot();
+  function runAfterFirstPaint(fn) {
+    if (window.requestIdleCallback) requestIdleCallback(fn, { timeout: 2000 });
+    else setTimeout(fn, 400);
+  }
+  // 信箱红点、搭子摘要不参与首屏关键路径，等首帧后再取
+  runAfterFirstPaint(function () {
+    refreshMailDot();
+    if (window.TJ_MULTI) loadBuddySummary();
+  });
   if (window.TJ_MULTI) {
-    loadBuddySummary();
     setInterval(function () {
       if (document.visibilityState !== "hidden") loadBuddySummary();
     }, 60000);
@@ -6684,9 +6731,13 @@ window.addEventListener("error", function (event) {
   syncDateStyle($("target"));
   syncChipTexts();
   sortButtons();
-  loadSound();
-  loadDecor();
-  refresh().catch(function (err) { setStatus(err.message, "err"); });
+  bootstrapLoad().catch(function (err) { setStatus(err.message, "err"); });
+  runAfterFirstPaint(function () { loadSound(); });
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("/sw.js").catch(function () {});
+    });
+  }
 })();
 </script>
 </body>

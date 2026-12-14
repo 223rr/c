@@ -1183,6 +1183,45 @@ int main(int argc, char* argv[]) {
                 page.insert(at + 6, "<script>window.TJ_MULTI=true;</script>");
             }
         }
+        // 首屏优化：内联关键 CSS（首帧不等外部样式）+ 静态骨架屏
+        const std::string criticalCss =
+            "<style>"
+            ":root{--desk:#e8dcc4;--paper:#fffdf4;--ink:#2b2a26;--ink-soft:#6d6656;--red:#9e4232;--rule:#e7ddc6;--line:#e3d8bd}"
+            "*{box-sizing:border-box}"
+            "body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.85 \"KaiTi\",\"STKaiti\",\"楷体\",Georgia,serif;background-color:var(--desk)}"
+            ".appbar{display:flex;align-items:center;gap:26px;padding:10px 26px;background:rgba(255,253,244,.97);border-bottom:1px solid #e7ddc6}"
+            ".wrap{max-width:780px;margin:0 auto;position:relative;z-index:1}"
+            ".sheet{position:relative;background:var(--paper);border:1px solid #e3d8bd;border-radius:3px;padding:26px 30px 24px 46px;box-shadow:0 18px 34px -22px rgba(90,74,40,.5)}"
+            ".skeleton-row{padding:14px 6px;border-bottom:1px dashed var(--rule)}"
+            ".skeleton-line{height:11px;border-radius:4px;margin:6px 0;background:linear-gradient(90deg,#efe6cf 0%,#f8f0da 50%,#efe6cf 100%);background-size:200% 100%;animation:shimmer 1.3s linear infinite}"
+            ".skeleton-line.w60{width:60%}.skeleton-line.w30{width:30%}"
+            "@keyframes shimmer{0%{background-position:0 0}100%{background-position:-200% 0}}"
+            "</style>";
+        {
+            // 关键样式放在外部 CSS 之前，保证 app.css 加载后可以正常覆盖
+            const std::size_t linkAt = page.find("<link rel=\"stylesheet\"");
+            if (linkAt != std::string::npos) {
+                page.insert(linkAt, criticalCss);
+            } else {
+                const std::size_t he = page.find("</head>");
+                if (he != std::string::npos) page.insert(he, criticalCss);
+            }
+            // 预加载主脚本，和样式并行下载
+            const std::size_t he2 = page.find("</head>");
+            if (he2 != std::string::npos) {
+                page.insert(he2, "<link rel=\"preload\" as=\"script\" href=\"/app.js?v=" + appJsHash + "\">");
+            }
+            const std::string emptyList = "<ul id=\"tasks\"></ul>";
+            const std::size_t ul = page.find(emptyList);
+            if (ul != std::string::npos) {
+                page.replace(ul, emptyList.size(),
+                    "<ul id=\"tasks\">"
+                    "<li class=\"skeleton-row\"><div class=\"skeleton-line w60\"></div><div class=\"skeleton-line w30\"></div></li>"
+                    "<li class=\"skeleton-row\"><div class=\"skeleton-line w60\"></div><div class=\"skeleton-line w30\"></div></li>"
+                    "<li class=\"skeleton-row\"><div class=\"skeleton-line w60\"></div><div class=\"skeleton-line w30\"></div></li>"
+                    "</ul>");
+            }
+        }
         appPage = page;
         appPageHash = fnv1aHex(appPage);
     }
@@ -1305,7 +1344,7 @@ int main(int argc, char* argv[]) {
             }
         }
         const bool publicPath = (path == "/login" || path == "/register" || path == "/recover" || path == "/privacy" || path == "/favicon.ico" || path == "/api/client-error" ||
-                                 path == "/app.css" || path == "/app.js" || path == "/api/config" ||
+                                 path == "/app.css" || path == "/app.js" || path == "/sw.js" || path == "/api/config" ||
                                  path == "/api/login" || path == "/api/register" ||
                                  path == "/api/recover" || path == "/api/recover/question");
         if (multiUser && currentUser.empty() && !publicPath) {
@@ -1408,7 +1447,70 @@ int main(int argc, char* argv[]) {
             }
         }
 
-        if (path == "/app.css" || path == "/app.js") {
+        if (path == "/sw.js") {
+            // Service Worker：静态资源缓存优先、页面网络优先并离线回退
+            std::string sw = R"SW(const VERSION = ")SW";
+            sw += appCssHash.substr(0, 8);
+            sw += R"SW(";
+const STATIC_CACHE = "tj-static-" + VERSION;
+const PAGE_CACHE = "tj-page-" + VERSION;
+const ASSETS = ["/app.css?v=)SW";
+            sw += appCssHash;
+            sw += R"SW(", "/app.js?v=)SW";
+            sw += appJsHash;
+            sw += R"SW("];
+self.addEventListener("install", function (event) {
+  self.skipWaiting();
+  event.waitUntil(caches.open(STATIC_CACHE).then(function (cache) {
+    return cache.addAll(ASSETS).catch(function () {});
+  }));
+});
+self.addEventListener("activate", function (event) {
+  event.waitUntil(caches.keys().then(function (keys) {
+    return Promise.all(keys.map(function (key) {
+      if (key !== STATIC_CACHE && key !== PAGE_CACHE) return caches.delete(key);
+      return null;
+    }));
+  }).then(function () { return self.clients.claim(); }));
+});
+self.addEventListener("fetch", function (event) {
+  var request = event.request;
+  if (request.method !== "GET") return;
+  var url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname === "/sw.js" || url.pathname.indexOf("/api/") === 0 || url.pathname.indexOf("/attach") === 0) return;
+  if (url.pathname === "/app.css" || url.pathname === "/app.js" ||
+      url.pathname.indexOf("/sounds/") === 0 || url.pathname === "/favicon.ico") {
+    event.respondWith(caches.match(request).then(function (hit) {
+      if (hit) return hit;
+      return fetch(request).then(function (res) {
+        if (res && res.ok) {
+          var copy = res.clone();
+          caches.open(STATIC_CACHE).then(function (cache) { cache.put(request, copy); });
+        }
+        return res;
+      });
+    }));
+    return;
+  }
+  if (request.mode === "navigate") {
+    event.respondWith(fetch(request).then(function (res) {
+      if (res && res.ok) {
+        var copy = res.clone();
+        caches.open(PAGE_CACHE).then(function (cache) { cache.put(request, copy); });
+      }
+      return res;
+    }).catch(function () {
+      return caches.match(request).then(function (hit) {
+        return hit || caches.match("/") || new Response("离线中，稍后再试", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+      });
+    }));
+  }
+});
+)SW";
+            respond(client, 200, "OK", "application/javascript", sw,
+                    "Cache-Control: no-cache\r\nService-Worker-Allowed: /\r\n");
+        } else if (path == "/app.css" || path == "/app.js") {
             const bool isCss = (path == "/app.css");
             const std::string& body = isCss ? appCss : appJs;
             const std::string& hash = isCss ? appCssHash : appJsHash;
@@ -1657,6 +1759,58 @@ int main(int argc, char* argv[]) {
                 }), tasks.end());
             }
             respond(client, 200, "OK", "application/json", tasksToJson(tasks));
+        } else if (path == "/api/bootstrap") {
+            // 首屏聚合接口：一次请求拿齐 任务 + 统计 + 装饰，减少首屏往返
+            const std::string sortKey = toLower(queryValue(query, "sort", "id"));
+            SortMode mode = SortMode::Id;
+            if (sortKey == "priority") mode = SortMode::Priority;
+            else if (sortKey == "date") mode = SortMode::DueDate;
+            const bool customOrder = (sortKey == "custom");
+            std::vector<Task> tasks = customOrder ? manager.inFileOrder() : manager.sorted(mode);
+            const std::string keyword = toLower(queryValue(query, "q"));
+            if (!keyword.empty()) {
+                tasks.erase(std::remove_if(tasks.begin(), tasks.end(), [&](const Task& task) {
+                    return toLower(task.title).find(keyword) == std::string::npos;
+                }), tasks.end());
+            }
+            std::string clientToday = trim(queryValue(query, "today"));
+            bool todayOk = clientToday.size() == 10 && clientToday[4] == '-' && clientToday[7] == '-';
+            for (int i = 0; todayOk && i < 10; ++i) {
+                if (i == 4 || i == 7) continue;
+                if (!std::isdigit(static_cast<unsigned char>(clientToday[i]))) todayOk = false;
+            }
+            const std::string serverToday = localDateString();
+            if (!todayOk) clientToday = serverToday;
+            int dayShift = 0;
+            if (clientToday != serverToday) dayShift = clientToday > serverToday ? 1 : -1;
+            std::vector<std::pair<std::string, int>> days;
+            for (int i = 83; i >= 0; --i) days.emplace_back(localDateString(-i + dayShift), 0);
+            std::size_t totalDone = 0;
+            std::size_t total = 0;
+            long long focusSeconds = 0;
+            for (const Task& task : manager.sorted(SortMode::Id)) {
+                ++total;
+                focusSeconds += task.spent;
+                if (task.doneAt.empty()) continue;
+                ++totalDone;
+                for (auto& day : days) {
+                    if (day.first == task.doneAt) { ++day.second; break; }
+                }
+            }
+            std::ostringstream stats;
+            stats << "{\"today\":\"" << clientToday << "\",\"done\":" << totalDone
+                  << ",\"total\":" << total << ",\"focus\":" << (focusSeconds / 60) << ",\"days\":[";
+            for (std::size_t i = 0; i < days.size(); ++i) {
+                if (i) stats << ',';
+                stats << "{\"date\":\"" << days[i].first << "\",\"count\":" << days[i].second << "}";
+            }
+            stats << "]}";
+            std::string body = tasksToJson(tasks);
+            if (!body.empty() && body.back() == '}') body.pop_back();
+            body += ",\"stats\":" + stats.str();
+            body += ",\"decor\":" + decorJson(loadDecor(decorFile(dataPath)));
+            body += "}";
+            respond(client, 200, "OK", "application/json", body);
         } else if (path == "/api/reorder") {
             const std::string order = queryValue(query, "order");
             std::vector<int> ids;
