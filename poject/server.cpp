@@ -699,7 +699,7 @@ const char kRecoverHtml[] = R"HTML(<!DOCTYPE html>
     <div class="quote">别急，慢慢来就好</div>
     <ul class="features">
       <li><span class="fi">🔑</span>密保答案加盐哈希，不存明文</li>
-      <li><span class="fi">⏱</span>连续尝试会被限制，防止被猜</li>
+      <li><span class="fi">⏱</span>同一账号 15 分钟内最多尝试 6 次，超出将暂时锁定</li>
     </ul>
   </aside>
 
@@ -762,7 +762,7 @@ const char kRecoverHtml[] = R"HTML(<!DOCTYPE html>
       .then(function (r) { return r.json(); })
       .then(function (data) {
         if (!data.question) {
-          msg1.textContent = "该账号未设置密保，请联系管理员重置";
+          msg1.textContent = "若该账号已注册且未设置密保，请联系管理员重置；已设置密保请核对账号后重试";
           return;
         }
         document.getElementById("question").textContent = "密保问题：" + data.question;
@@ -1337,7 +1337,7 @@ int main(int argc, char* argv[]) {
             static const char* kWritePaths[] = {
                 "/api/add",       "/api/done",   "/api/remove",  "/api/update",  "/api/subadd",
                 "/api/subtoggle", "/api/subremove", "/api/notes", "/api/detach", "/api/spent",
-                "/api/sticker",   "/api/tagadd", "/api/tagremove", "/api/review", "/api/restore",
+                "/api/sticker",   "/api/tagadd", "/api/tagremove", "/api/review", "/api/restore", "/api/trash/purge",
                 "/api/undo",      "/api/clear-done", "/api/decor/update", "/api/decor/remove",
                 "/api/logout",    "/api/account/delete", "/api/buddy/add", "/api/buddy/remove", "/api/buddy/stamp", "/api/prefs", "/api/letter/send",
                 "/api/password", "/api/email/set", "/api/logout-all", "/api/reorder"};
@@ -1449,7 +1449,9 @@ int main(int argc, char* argv[]) {
                             errorJson("失败次数过多，请 15 分钟后再试"));
                 } else if (it == users.end() || !verifyPassword(it->second.first, pass, it->second.second)) {
                     gRateLimiter.note("bad:" + key);
-                    respond(client, 401, "Unauthorized", "application/json", errorJson("账号或密码不对"));
+                    const int badLeft = 6 - static_cast<int>(gRateLimiter.count("bad:" + key, 900));
+                    respond(client, 401, "Unauthorized", "application/json",
+                            errorJson("账号或密码不对" + (badLeft > 0 ? "（还可尝试 " + std::to_string(badLeft) + " 次）" : "")));
                 } else {
                     // 老格式哈希顺手升级成多轮拉伸
                     if (passwordNeedsUpgrade(it->second.second)) {
@@ -1511,7 +1513,9 @@ int main(int argc, char* argv[]) {
                         errorJson("尝试次数过多，请 15 分钟后再试"));
             } else if (!verifyPassword(it->second.salt, answer, it->second.hash)) {
                 gRateLimiter.note("rec:" + key);
-                respond(client, 400, "Bad Request", "application/json", errorJson("密保答案不对"));
+                const int recLeft = 6 - static_cast<int>(gRateLimiter.count("rec:" + key, 900));
+                respond(client, 400, "Bad Request", "application/json",
+                        errorJson("密保答案不对" + (recLeft > 0 ? "（还可尝试 " + std::to_string(recLeft) + " 次）" : "")));
             } else if (path == "/api/register" && std::getenv("TJ_INVITE") != nullptr &&
                        trim(queryValue(form, "invite")) != std::getenv("TJ_INVITE")) {
                 respond(client, 403, "Forbidden", "application/json", errorJson("邀请码不对"));
@@ -1890,6 +1894,24 @@ int main(int argc, char* argv[]) {
             }
             out << "]}";
             respond(client, 200, "OK", "application/json", out.str());
+        } else if (path == "/api/trash/purge") {
+            const std::string indexText = trim(queryValue(query, "index"));
+            if (indexText.empty()) {
+                trash.clear(); // 清空回收站
+            } else {
+                int index = 0;
+                if (!parseInt(indexText, index) || index < 0 ||
+                    static_cast<std::size_t>(index) >= trash.size()) {
+                    respond(client, 400, "Bad Request", "application/json", errorJson("invalid index"));
+                    shutdown(client, SD_SEND);
+                    closesocket(client);
+                    return;
+                }
+                const std::size_t at = trash.size() - 1 - static_cast<std::size_t>(index);
+                trash.erase(trash.begin() + static_cast<std::ptrdiff_t>(at));
+            }
+            saveTasksLocked(manager, dataPath);
+            respond(client, 200, "OK", "application/json", "{\"ok\":true}");
         } else if (path == "/api/restore") {
             int index = 0;
             if (!parseInt(queryValue(query, "index"), index) || index < 0 ||

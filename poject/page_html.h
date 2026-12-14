@@ -2598,6 +2598,21 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     .modal { width: calc(100vw - 20px); max-height: 88vh; overflow-y: auto; }
     .moods button { flex: 1 1 calc(50% - 6px); justify-content: center; }
   }
+  #lightboxImg:not([src]) { display: none; }
+  #lightbox:not(.show) { display: none; }
+  .tag-act {
+    border: 0; background: transparent; cursor: pointer; color: #a2977c;
+    font-size: 12px; padding: 0 3px; line-height: 1;
+  }
+  .tag-act:hover { color: var(--red); }
+  .trash-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 0 4px; font-size: 12px; border-bottom: 0 !important;
+  }
+  .trash-foot button {
+    font: inherit; font-size: 12px; color: var(--red); background: transparent;
+    border: 1px solid rgba(158, 66, 50, .45); border-radius: 6px; padding: 4px 10px; cursor: pointer;
+  }
 </style>
 </head>
 <body>
@@ -2619,11 +2634,11 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 <header class="appbar">
   <div class="brand"><span class="brand-stamp">TO-DO DIARY</span><strong class="brand-name">任务手账</strong></div>
   <nav class="appnav" aria-label="主导航">
-    <button type="button" id="openTags" class="icon-btn tab-btn" title="标签" aria-label="标签"><span class="ti">🏷</span>标签</button>
-    <button type="button" id="openStats" class="icon-btn tab-btn" title="进度足迹" aria-label="进度足迹"><span class="ti">📍</span>足迹</button>
-    <button type="button" id="openBuddies" class="icon-btn tab-btn" title="集邮册（搭子）" aria-label="集邮册"><span class="ti">👥</span>集邮</button>
-    <button type="button" id="openLetters" class="icon-btn tab-btn" title="信箱" aria-label="信箱"><span class="ti">📮</span>信箱<span class="mail-dot" id="mailDot" hidden></span></button>
-    <button type="button" id="openShared" class="icon-btn tab-btn" title="共享清单" aria-label="共享清单"><span class="ti">🤝</span>共写</button>
+    <button type="button" id="openTags" class="icon-btn tab-btn" title="标签：给任务分类，也能按标签筛选" aria-label="标签"><span class="ti">🏷</span>标签</button>
+    <button type="button" id="openStats" class="icon-btn tab-btn" title="进度足迹：完成情况统计与热力图" aria-label="进度足迹"><span class="ti">📍</span>足迹</button>
+    <button type="button" id="openBuddies" class="icon-btn tab-btn" title="集邮册：手账搭子社交，互相盖章" aria-label="集邮册"><span class="ti">👥</span>集邮</button>
+    <button type="button" id="openLetters" class="icon-btn tab-btn" title="信箱：给搭子寄明信片" aria-label="信箱"><span class="ti">📮</span>信箱<span class="mail-dot" id="mailDot" hidden></span></button>
+    <button type="button" id="openShared" class="icon-btn tab-btn" title="共写：联名共享清单，一起完成任务" aria-label="共享清单"><span class="ti">🤝</span>共写</button>
     <button type="button" id="moreBtn" class="icon-btn tab-btn" title="更多" aria-label="更多">⋯</button>
     <div class="more-menu" id="moreMenu" hidden>
       <div class="menu-group">
@@ -2655,7 +2670,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   
   </nav>
   <div class="appbar-right">
-    <div class="sub sync-badge" id="syncBadge" title="已同步到本机手账"><span class="cloud">☁</span><span class="sync-text" id="syncText">已同步</span></div>
+    <div class="sub sync-badge" id="syncBadge" title="已同步到云端"><span class="cloud">☁</span><span class="sync-text" id="syncText">已同步</span></div>
   </div>
 </header>
 
@@ -3283,7 +3298,7 @@ window.addEventListener("error", function (event) {
     if (!badge) return;
     badge.classList.toggle("bad", mode === "bad");
     badge.classList.toggle("busy", mode === "busy");
-    badge.title = text || (mode === "bad" ? "同步失败" : mode === "busy" ? "同步中…" : "已同步到本机手账");
+    badge.title = text || (mode === "bad" ? "同步失败" : mode === "busy" ? "同步中…" : "已同步到云端");
     var label = $("syncText");
     if (label) label.textContent = text || (mode === "bad" ? "同步失败" : mode === "busy" ? "同步中" : "已同步");
   }
@@ -3618,7 +3633,8 @@ window.addEventListener("error", function (event) {
 
     if (task.due) {
       var late = !task.done && task.due < today();
-      var due = el("span", "due" + (late ? " late" : ""), (late ? "⚠ " : "") + task.due);
+      var dueLabel = task.due === today() ? "今天" : (task.due === addDays(1) ? "明天" : task.due);
+      var due = el("span", "due" + (late ? " late" : ""), (late ? "⚠ " : "") + dueLabel);
       due.title = late ? "已逾期" : "截止日期";
       top.appendChild(due);
     }
@@ -3953,7 +3969,7 @@ window.addEventListener("error", function (event) {
   function closeLightbox() {
     $("lightbox").classList.remove("show");
     $("lightbox").setAttribute("aria-hidden", "true");
-    $("lightboxImg").src = "";
+    $("lightboxImg").removeAttribute("src");
   }
 
   $("lightbox").addEventListener("click", closeLightbox);
@@ -4055,6 +4071,7 @@ window.addEventListener("error", function (event) {
       b.type = "button";
       b.textContent = emoji;
       b.title = "贴上 " + emoji;
+      b.setAttribute("aria-label", "贴上贴纸 " + emoji);
       b.addEventListener("click", function () {
         if (!drawerTask) return;
         api("/api/sticker?id=" + drawerTask.id + "&sticker=" + encodeURIComponent(emoji))
@@ -4283,6 +4300,21 @@ window.addEventListener("error", function (event) {
         li.appendChild(restore);
         list.appendChild(li);
       });
+      if (data.items.length) {
+        var foot = document.createElement("li");
+        foot.className = "trash-foot";
+        foot.appendChild(el("span", "muted", "删除的任务会留在这里，直到你恢复或清空"));
+        var clearAll = el("button", "", "清空回收站");
+        clearAll.type = "button";
+        clearAll.addEventListener("click", function () {
+          if (!window.confirm("清空回收站后无法恢复，确定？")) return;
+          api("/api/trash/purge")
+            .then(function () { toast("回收站已清空", "ok"); return openTrash(); })
+            .catch(function (err) { setStatus(err.message, "err"); });
+        });
+        foot.appendChild(clearAll);
+        list.appendChild(foot);
+      }
       $("trashDrawer").classList.add("show");
       $("trashBack").classList.add("show");
       $("trashDrawer").setAttribute("aria-hidden", "false");
@@ -4316,6 +4348,40 @@ window.addEventListener("error", function (event) {
     $("tagDrawer").setAttribute("aria-hidden", "true");
   }
 
+  function makeTagAction(icon, label, handler) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "tag-act";
+    btn.textContent = icon;
+    btn.title = label;
+    btn.setAttribute("aria-label", label);
+    btn.addEventListener("click", function (event) {
+      event.stopPropagation();
+      handler();
+    });
+    return btn;
+  }
+
+  function tagBulk(from, to, merge) {
+    return api("/api/tasks").then(function (data) {
+      var chain = Promise.resolve();
+      data.tasks.forEach(function (task) {
+        if ((task.tags || []).indexOf(from) < 0) return;
+        chain = chain.then(function () {
+          return api("/api/tagremove?id=" + task.id + "&tag=" + encodeURIComponent(from));
+        });
+        if (to) {
+          chain = chain.then(function () {
+            return api("/api/tagadd?id=" + task.id + "&tag=" + encodeURIComponent(to));
+          });
+        }
+      });
+      return chain;
+    }).then(function () {
+      toast(to ? (merge ? "已合并到 #" + to : "已重命名为 #" + to) : "标签已删除", "ok");
+      return openTags();
+    }).catch(function (err) { setStatus(err.message, "err"); });
+  }
   function openTags() {
     api("/api/tasks").then(function (data) {
       var counts = {};
@@ -4350,6 +4416,24 @@ window.addEventListener("error", function (event) {
         });
         li.appendChild(btn);
         li.appendChild(el("span", "tagcount", counts[tag] + " 条"));
+        li.appendChild(makeTagAction("✎", "重命名标签 #" + tag, function () {
+          var next = window.prompt("把 #" + tag + " 重命名为：", tag);
+          if (next === null) return;
+          next = next.trim().replace(/^#/, "");
+          if (!next || next === tag) return;
+          tagBulk(tag, next, false);
+        }));
+        li.appendChild(makeTagAction("⤳", "合并标签 #" + tag, function () {
+          var next = window.prompt("把 #" + tag + " 合并到哪个标签名？", "");
+          if (next === null) return;
+          next = next.trim().replace(/^#/, "");
+          if (!next || next === tag) return;
+          tagBulk(tag, next, true);
+        }));
+        li.appendChild(makeTagAction("✕", "删除标签 #" + tag, function () {
+          if (!window.confirm("从所有任务上移除标签 #" + tag + "？任务本身不会删除。")) return;
+          tagBulk(tag, "", false);
+        }));
         list.appendChild(li);
       });
 
@@ -4373,6 +4457,7 @@ window.addEventListener("error", function (event) {
   }
 
   function openBuddies() {
+    closeAllDrawers();
     setTabActive("openBuddies");
     document.body.classList.add("drawer-open");
     $("buddyBack").classList.add("show");
@@ -4546,6 +4631,7 @@ window.addEventListener("error", function (event) {
   }
   /* ---------- 今日手账桌 / 拍立得视图 / 折纸小鸟 ---------- */
   function openDesk() {
+    closeAllDrawers();
     api("/api/buddies").then(function (data) {
       var surface = $("deskSurface");
       surface.innerHTML = "";
@@ -4608,6 +4694,7 @@ window.addEventListener("error", function (event) {
   var currentShared = null;
 
   function openShared() {
+    closeAllDrawers();
     setTabActive("openShared");
     $("sharedListView").hidden = false;
     $("sharedDetail").hidden = true;
@@ -4764,6 +4851,7 @@ window.addEventListener("error", function (event) {
   });
   /* ---------- 信箱 ---------- */
   function openLetters() {
+    closeAllDrawers();
     setTabActive("openLetters");
     document.body.classList.add("drawer-open");
     $("letterBack").classList.add("show");
@@ -4984,7 +5072,7 @@ window.addEventListener("error", function (event) {
         "&text=" + encodeURIComponent(text))
       .then(function () {
         $("reviewModal").classList.remove("show");
-        setStatus(text || moodValue ? "已记下今日回顾" : "已清除今日回顾", "ok");
+        toast(text || moodValue ? "今日回顾已保存" : "今日回顾已清除", "ok");
       })
       .catch(function (err) { setStatus(err.message, "err"); });
   });
@@ -5803,7 +5891,6 @@ window.addEventListener("error", function (event) {
     spawnConfetti();
     var seal = $("todayClear");
     if (seal) seal.hidden = false;
-    toast("今天的任务全部清空了 ✨", "ok");
   }
 
   function restoreClearSeal() {
@@ -5861,14 +5948,32 @@ window.addEventListener("error", function (event) {
     focusTimer = null;
   }
   function closeAllDrawers() {
-    ["buddiesDrawer", "lettersDrawer", "sharedDrawer", "tagDrawer", "trashDrawer"].forEach(function (id) {
+    ["drawer", "tagDrawer", "trashDrawer", "buddyDrawer", "letterDrawer", "sharedDrawer"].forEach(function (id) {
+      var node = $(id);
+      if (node) {
+        node.classList.remove("show");
+        node.setAttribute("aria-hidden", "true");
+      }
+    });
+    ["drawerBack", "tagBack", "trashBack", "buddyBack", "letterBack", "sharedBack"].forEach(function (id) {
       var node = $(id);
       if (node) node.classList.remove("show");
     });
-    ["buddiesBack", "letterBack", "sharedBack", "tagBack", "trashBack"].forEach(function (id) {
-      var node = $(id);
-      if (node) node.classList.remove("show");
-    });
+    if (typeof setTabActive === "function") setTabActive("");
+  }
+
+  // 抽屉单例：点任意遮罩关闭所有抽屉
+  ["drawerBack", "tagBack", "trashBack", "buddyBack", "letterBack", "sharedBack"].forEach(function (id) {
+    var node = $(id);
+    if (node) node.addEventListener("click", closeAllDrawers);
+  });
+
+  function openSingleton(fn, focusId) {
+    closeAllDrawers();
+    if (typeof hideContextMenu === "function") hideContextMenu();
+    fn();
+    var focusNode = focusId ? $(focusId) : null;
+    if (focusNode) setTimeout(function () { try { focusNode.focus(); } catch (err) {} }, 60);
   }
   if ($("focusBtn")) $("focusBtn").addEventListener("click", function () {
     $("moreMenu").hidden = true;
@@ -5876,7 +5981,13 @@ window.addEventListener("error", function (event) {
   });
   if ($("focusExit")) $("focusExit").addEventListener("click", exitFocus);
   document.addEventListener("keydown", function (event) {
-    if (event.key === "Escape" && document.body.classList.contains("focus-mode")) exitFocus();
+    if (event.key !== "Escape") return;
+    if (document.body.classList.contains("focus-mode")) { exitFocus(); return; }
+    var openDrawer = document.querySelector(".drawer.show");
+    if (openDrawer) { closeAllDrawers(); return; }
+    var openModal = document.querySelector(".modal-backdrop.show");
+    if (openModal) { openModal.classList.remove("show"); return; }
+    if ($("contextMenu") && !$("contextMenu").hidden) { $("contextMenu").hidden = true; }
   });
   /* ---------- 手动排序：提示 / 升降 / 键盘 ---------- */
   function moveTaskBy(id, delta) {
@@ -6047,7 +6158,7 @@ window.addEventListener("error", function (event) {
   /* ---------- 首次引导 ---------- */
   var GUIDE_STEPS = [
     { title: "先写一条任务", text: "在输入框写一句话，点「记下」就是一条任务；「明天开会 ！高」这种写法会自动识别时间和优先级。", target: "#title" },
-    { title: "找人一起坚持", text: "右上角「集邮」里输入对方账号互加搭子，可以互相盖章；「手账桌」能看到今天谁在写。", target: "#openBuddies" },
+    { title: "找人一起坚持", text: "顶部「集邮」里输入对方账号互加搭子（还没搭子时这里先空着，加完才会出现手账桌），可以互相盖章、看今天谁在写。", target: "#openBuddies" },
     { title: "写信，不是聊天", text: "「信箱」可以寄明信片；「共写」能建联名清单，把任务分给搭子。", target: "#openLetters" }
   ];
   var guideIndex = 0;
