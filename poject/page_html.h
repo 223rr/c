@@ -2541,6 +2541,63 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     padding: 4px 12px;
   }
   .sound-preview button:hover { color: var(--red); border-color: var(--red); background: #fff6d6; }
+  .form-err {
+    font-size: 12.5px; color: #b5534a; background: rgba(181, 83, 74, .08);
+    border-left: 3px solid rgba(181, 83, 74, .55); border-radius: 3px;
+    padding: 6px 10px; margin: -4px 0 10px;
+  }
+  .form-err[hidden] { display: none; }
+  /* ---------- 层级修正：抽屉/弹窗始终在顶栏之上 ---------- */
+  .drawer-backdrop { z-index: 55; }
+  .drawer { z-index: 60; }
+  .modal-backdrop { z-index: 70; }
+  .more-menu { z-index: 60; }
+
+  /* ---------- 窄屏：单栏工作台 ---------- */
+  @media (max-width: 860px) {
+    body { padding: 0 10px 84px; overflow-x: hidden; }
+    .appbar {
+      margin: 0 -10px 14px; padding: 8px 12px; gap: 10px;
+      flex-wrap: nowrap; overflow: hidden;
+    }
+    .brand { gap: 7px; flex: 0 0 auto; }
+    .brand-name { font-size: 15px; white-space: nowrap; }
+    .brand-stamp { font-size: 8px; padding: 3px 5px; white-space: nowrap; }
+    .appnav { gap: 4px; flex: 1 1 auto; justify-content: flex-end; min-width: 0; overflow: hidden; }
+    .appnav .icon-btn.tab-btn { display: none; }
+    .appnav #moreBtn {
+      display: inline-flex; font-size: 18px; padding: 2px 8px; margin-left: auto;
+    }
+    .appbar-right { margin-left: 0; flex: 0 0 auto; }
+    .appbar .sync-text { display: none; }
+    .appbar .sync-badge { padding: 0 7px; height: 22px; }
+
+    .wrap { padding: 0; }
+    .sheet { padding: 20px 14px 18px 30px; }
+    .sheet::before { display: none; }
+    .rail { display: none !important; }
+
+    .quickrow { flex-wrap: wrap; gap: 8px; }
+    .quickrow .field { flex: 1 1 100%; }
+    .composer .stamp-btn#addBtn { flex: 1 1 100%; width: 100%; height: 42px; margin-top: 4px; }
+    .chips { flex-wrap: wrap; }
+    .chips .chip { font-size: 12px; padding: 4px 10px; }
+
+    #tasks li { gap: 5px; }
+    #tasks li .body { flex: 1 1 0; min-width: 0; }
+    .row-top { flex-wrap: wrap; gap: 4px 8px; }
+    .row-top .due { font-size: 11.5px; }
+    .meta { flex-wrap: wrap; gap: 5px; }
+    .actions { opacity: 1; align-self: flex-start; }
+    .actions button { font-size: 12px; }
+    .move-btns { align-self: center; }
+
+    .drawer { width: 100vw; max-width: 100vw; border-left: 0; }
+    .drawer-head { padding: 14px 16px 10px; }
+    .more-menu { position: fixed; top: 54px; right: 8px; max-width: calc(100vw - 16px); }
+    .modal { width: calc(100vw - 20px); max-height: 88vh; overflow-y: auto; }
+    .moods button { flex: 1 1 calc(50% - 6px); justify-content: center; }
+  }
 </style>
 </head>
 <body>
@@ -2862,6 +2919,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       <input type="text" id="buddyName" placeholder="输入对方的账号" maxlength="20" autocomplete="off">
       <button type="submit" class="btn-paper">贴上去</button>
     </form>
+    <div class="form-err" id="buddyErr" role="alert" hidden></div>
     <ul class="buddy-list" id="buddyList"></ul>
     <p class="buddy-hint privacy-note">只看得到对方今天完成几项、连续几天，看不到具体任务内容。</p>
   </div>
@@ -2893,6 +2951,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       <textarea id="letterText" placeholder="写一句话…（每天最多寄一封）" maxlength="400" required></textarea>
       <button type="submit" class="btn-seal seal-with-text" title="盖上火漆寄出"><span class="seal-ico">◉</span><span class="seal-txt">盖上火漆寄出</span></button>
     </form>
+    <div class="form-err" id="letterErr" role="alert" hidden></div>
     <div class="letter-sub">收到的信</div>
     <ul class="letter-list" id="letterList"></ul>
   </div>
@@ -3202,15 +3261,18 @@ window.addEventListener("error", function (event) {
       .then(function (res) {
         return res.json().then(function (data) {
           if (!res.ok) {
-            syncState("bad", data.error || "同步失败");
-            throw new Error(data.error || "请求失败");
+            // 业务校验失败（账号不存在、密码不对等）：不算同步故障
+            var bizErr = new Error(data.error || "请求失败");
+            bizErr.business = true;
+            syncState("ok");
+            throw bizErr;
           }
           syncState("ok");
           return data;
         });
       })
       .catch(function (err) {
-        syncState("bad", "同步失败");
+        if (!err || !err.business) syncState("bad", "同步失败");
         throw err;
       });
   }
@@ -4773,6 +4835,7 @@ window.addEventListener("error", function (event) {
     var path = "/api/letter/send?to=" + encodeURIComponent(to) +
                "&style=" + encodeURIComponent($("letterStyle").value) +
                "&text=" + encodeURIComponent(text);
+    $("letterErr").hidden = true;
     api(path).then(function () {
       $("letterText").value = "";
       sfxWhoosh();
@@ -4785,16 +4848,23 @@ window.addEventListener("error", function (event) {
       }
       setTimeout(function () { closeLetters(); }, 460);
       return loadLetters();
-    }).catch(function (err) { setStatus(err.message, "err"); });
+    }).catch(function (err) {
+      $("letterErr").hidden = false;
+      $("letterErr").textContent = err.message || "寄信失败";
+    });
   });
   $("buddyForm").addEventListener("submit", function (event) {
     event.preventDefault();
     var name = $("buddyName").value.trim();
     if (!name) return;
+    $("buddyErr").hidden = true;
     api("/api/buddy/add?name=" + encodeURIComponent(name)).then(function () {
       $("buddyName").value = "";
       return loadBuddies();
-    }).catch(function (err) { setStatus(err.message, "err"); });
+    }).catch(function (err) {
+      $("buddyErr").hidden = false;
+      $("buddyErr").textContent = err.message || "添加失败";
+    });
   });
 
 
