@@ -112,6 +112,7 @@ const char kLoginHtml[] = R"HTML(<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%275%27 fill=%27%23fffdf4%27 stroke=%27%239e4232%27 stroke-width=%272%27/%3E%3Cpath d=%27M8 10h16M8 16h16M8 22h10%27 stroke=%27%239e4232%27 stroke-width=%272.4%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
 <title>任务手账 · 登录</title>
 <style>
   :root { --paper:#fffdf4; --ink:#2b2a26; --soft:#6d6656; --red:#9e4232; --desk:#e8dcc4; }
@@ -215,6 +216,7 @@ const char kRegisterHtml[] = R"HTML(<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%275%27 fill=%27%23fffdf4%27 stroke=%27%239e4232%27 stroke-width=%272%27/%3E%3Cpath d=%27M8 10h16M8 16h16M8 22h10%27 stroke=%27%239e4232%27 stroke-width=%272.4%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
 <title>任务手账 · 注册</title>
 <style>
   :root { --paper:#fffdf4; --ink:#2b2a26; --soft:#6d6656; --red:#9e4232; --desk:#e8dcc4; }
@@ -330,6 +332,7 @@ const char kRecoverHtml[] = R"HTML(<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%275%27 fill=%27%23fffdf4%27 stroke=%27%239e4232%27 stroke-width=%272%27/%3E%3Cpath d=%27M8 10h16M8 16h16M8 22h10%27 stroke=%27%239e4232%27 stroke-width=%272.4%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
 <title>任务手账 · 找回密码</title>
 <style>
   :root { --paper:#fffdf4; --ink:#2b2a26; --soft:#6d6656; --red:#9e4232; --desk:#e8dcc4; }
@@ -453,6 +456,21 @@ const char kRecoverHtml[] = R"HTML(<!DOCTYPE html>
 </body>
 </html>
 )HTML";
+
+std::string nowText() {
+    std::time_t t = std::time(nullptr);
+    std::tm tm{};
+#ifdef _WIN32
+    localtime_s(&tm, &t);
+#else
+    localtime_r(&t, &tm);
+#endif
+    char buf[32];
+    std::snprintf(buf, sizeof(buf), "%04d-%02d-%02d %02d:%02d:%02d",
+                  tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday,
+                  tm.tm_hour, tm.tm_min, tm.tm_sec);
+    return std::string(buf);
+}
 
 // ---------------- 输入校验 ----------------
 bool strongEnoughPassword(const std::string& pass) {
@@ -904,7 +922,7 @@ int main(int argc, char* argv[]) {
                 }
             }
         }
-        const bool publicPath = (path == "/login" || path == "/register" || path == "/recover" || path == "/privacy" || path == "/api/config" ||
+        const bool publicPath = (path == "/login" || path == "/register" || path == "/recover" || path == "/privacy" || path == "/favicon.ico" || path == "/api/client-error" || path == "/api/config" ||
                                  path == "/api/login" || path == "/api/register" ||
                                  path == "/api/recover" || path == "/api/recover/question");
         if (multiUser && currentUser.empty() && !publicPath) {
@@ -995,7 +1013,8 @@ int main(int argc, char* argv[]) {
 
         // 写操作必须是 POST，并校验 CSRF（双提交 Cookie）
         if (multiUser && method == "POST" && path.rfind("/api/", 0) == 0 &&
-            path != "/api/login" && path != "/api/register" && path != "/api/recover") {
+            path != "/api/login" && path != "/api/register" && path != "/api/recover" &&
+            path != "/api/client-error") {
             const std::string cookieCsrf = cookieValue(headerValue(request, "Cookie:"), "tj_csrf");
             const std::string headerCsrf = headerValue(request, "X-CSRF:");
             if (cookieCsrf.empty() || cookieCsrf != headerCsrf) {
@@ -1014,7 +1033,25 @@ int main(int argc, char* argv[]) {
             const bool inviteRequired = std::getenv("TJ_INVITE") != nullptr;
             respond(client, 200, "OK", "application/json",
                     std::string("{\"inviteRequired\":") + (inviteRequired ? "true" : "false") + "}");
-        } else if (path == "/privacy") {
+        } else if (path == "/favicon.ico") {
+            respond(client, 200, "OK", "image/svg+xml",
+                    "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 32 32\">"
+                    "<rect width=\"32\" height=\"32\" rx=\"5\" fill=\"#fffdf4\" stroke=\"#9e4232\" stroke-width=\"2\"/>"
+                    "<path d=\"M8 10h16M8 16h16M8 22h10\" stroke=\"#9e4232\" stroke-width=\"2.4\" stroke-linecap=\"round\"/>"
+                    "</svg>");
+        } else if (path == "/api/client-error") {
+            const std::string body = readBody(client, request, contentLengthOf(request));
+            if (!gRateLimiter.allow("clienterr:" + clientAddress(request), 30, 300)) {
+                respond(client, 200, "OK", "application/json", "{\"ok\":false}");
+            } else {
+                const std::string dir = baseDir + TJ_SEP + "logs";
+                ensureDir(dir);
+                std::ofstream out(dir + TJ_SEP + "client-errors.txt", std::ios::app);
+                if (out) {
+                    out << nowText() << "\t" << clientAddress(request) << "\t" << escapeLine(body.substr(0, 600)) << "\n";
+                }
+                respond(client, 200, "OK", "application/json", "{\"ok\":true}");
+            }        } else if (path == "/privacy") {
             respond(client, 200, "OK", "text/html", "<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>隐私与使用说明</title><style>body{font:15px/1.9 KaiTi,serif;background:#e8dcc4;margin:0;padding:40px 16px;color:#2b2a26}.card{max-width:640px;margin:0 auto;background:#fffdf4;border:1px solid #e3d8bd;padding:30px 34px;box-shadow:0 18px 34px -22px rgba(90,74,40,.6)}h1{font-size:22px;color:#9e4232;margin:0 0 12px}h2{font-size:16px;margin:18px 0 4px}p{color:#4a4438;margin:4px 0}a{color:#9e4232}</style></head><body><div class=\"card\"><h1>隐私与使用说明</h1><h2>数据存放</h2><p>你的任务、附件、信件都保存在本站服务器上，仅通过你的账号可以访问，不会展示给其他用户。</p><h2>可见范围</h2><p>搭子默认只能看到「今天完成几项、连续几天」；你可以在集邮册里随时拉上窗帘（完全私密）。</p><h2>账号与密码</h2><p>密码以加盐哈希保存，管理员也无法查看明文；忘记可用密保问题重置。</p><h2>删除数据</h2><p>在「更多 · 账号设置」里可以改密码、绑定邮箱、退出所有设备；删除账号会连同任务、附件、信件一并清除，无法恢复。</p><p style=\"margin-top:18px\"><a href=\"/register\">返回注册</a></p></div></body></html>");
         } else if (path == "/login") {
             respond(client, 200, "OK", "text/html", kLoginHtml);

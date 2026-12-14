@@ -7,6 +7,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>任务手账</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%275%27 fill=%27%23fffdf4%27 stroke=%27%239e4232%27 stroke-width=%272%27/%3E%3Cpath d=%27M8 10h16M8 16h16M8 22h10%27 stroke=%27%239e4232%27 stroke-width=%272.4%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
 <style>
 :root {
     /* 纸与墨 */
@@ -2297,6 +2298,46 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     margin-left: auto; border: 0; background: transparent; cursor: pointer;
     color: var(--ink-muted); font-size: 14px; line-height: 1;
   }
+  /* 顶部索引贴：更高对比、统一顶栏；禁用态 */
+  .corner-tools {
+    background: rgba(255, 253, 244, .92);
+    padding: 4px 6px; border-radius: 0 0 8px 8px;
+    border: 1px solid #e3d8bd; border-top: 0;
+    box-shadow: 0 8px 16px -14px rgba(60, 48, 30, .8);
+  }
+  .icon-btn.tab-btn { color: #3f3628; font-size: 12.5px; }
+  .icon-btn.tab-btn .ti { filter: none; opacity: .85; }
+  .icon-btn.tab-btn[aria-disabled="true"] {
+    color: #a99d85; opacity: 1; cursor: not-allowed;
+  }
+  .icon-btn.tab-btn[aria-disabled="true"]:hover { transform: none; background: #fffdf4; }
+
+  /* 更多菜单：线性感图标 + 更清晰分组 */
+  .more-menu .ico {
+    filter: grayscale(1); opacity: .7; font-size: 12px;
+    display: inline-flex; width: 14px; justify-content: center;
+  }
+  .more-menu .grp-title {
+    color: #8a7f68; font-size: 10.5px; letter-spacing: .18em;
+    border-bottom: 1px solid rgba(206, 192, 162, .45);
+    margin: 2px 6px 4px; padding-bottom: 3px;
+  }
+
+  /* 抽屉里的长标签不折行 */
+  .buddy-privacy, .set-row { align-items: center; }
+  .buddy-privacy .set-label, .set-row .set-label {
+    white-space: nowrap; flex: 0 0 auto; margin-right: 8px;
+  }
+  .buddy-privacy { display: flex; }
+
+  /* 抽屉空状态：说明 + 主行动 */
+  .empty-action {
+    display: block; margin: 8px auto 4px; font: inherit; font-size: 12.5px;
+    color: var(--red); background: #fffdf4; cursor: pointer;
+    border: 1px solid rgba(158, 66, 50, .45); border-radius: 999px;
+    padding: 5px 14px;
+  }
+  .empty-action:hover { background: var(--red-wash); }
 </style>
 </head>
 <body>
@@ -2894,6 +2935,20 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 </div>
 
 <script>
+window.addEventListener("error", function (event) {
+  try {
+    fetch("/api/client-error", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message: String(event.message || "").slice(0, 200),
+        source: String(event.filename || "").slice(0, 120),
+        line: event.lineno || 0,
+        page: location.pathname
+      })
+    });
+  } catch (err) {}
+});
 (function () {
   "use strict";
   var PRIORITY_TEXT = { 1: "低", 2: "中", 3: "高" };
@@ -4479,6 +4534,10 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         var empty = document.createElement("li");
         empty.className = "buddy-meta";
         empty.textContent = "信箱是空的，先给搭子寄一张吧";
+        var writeBtn = el("button", "empty-action", "写第一封信");
+        writeBtn.type = "button";
+        writeBtn.addEventListener("click", function () { $("letterTo").focus(); });
+        empty.appendChild(writeBtn);
         list.appendChild(empty);
         return;
       }
@@ -4685,6 +4744,11 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
 
   function openStats() {
+    var statsBtn = $("openStats");
+    if (statsBtn && statsBtn.getAttribute("aria-disabled") === "true") {
+      toast("先记下一条任务，完成任务后解锁进度足迹", "ok");
+      return;
+    }
     api("/api/stats?today=" + localTodayISO()).then(function (stats) {
       lastStats = stats;
       var heat = $("heat");
@@ -5598,6 +5662,12 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       var tomorrow = addDays(1);
       var soon = data.tasks.filter(function (t) { return !t.done && t.due && t.due <= tomorrow; });
       $("railRemind").textContent = soon.length ? "有 " + soon.length + " 项快到截止日" : "明天没有到期任务";
+      var statsBtn = $("openStats");
+      if (statsBtn) {
+        var locked = data.tasks.length === 0;
+        statsBtn.setAttribute("aria-disabled", locked ? "true" : "false");
+        statsBtn.title = locked ? "完成任务后解锁进度足迹" : "进度足迹";
+      }
     }).catch(function () {});
     if (window.TJ_MULTI) {
       api("/api/buddies").then(function (data) {
