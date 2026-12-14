@@ -2369,6 +2369,89 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .corner-tools .icon-btn.tab-btn:nth-child(3) { background: #f6efe0; }
   .corner-tools .icon-btn.tab-btn:nth-child(4) { background: #f8f0d6; }
   .corner-tools .icon-btn.tab-btn:nth-child(5) { background: #f2eee1; }
+  /* ---------- 侧栏小纸片 ---------- */
+  .rail-card {
+    background: #fffdf4; border: 1px solid #e3d8bd; border-radius: 6px;
+    padding: 14px 15px 13px; margin-bottom: 12px; position: relative;
+    box-shadow: 0 10px 18px -16px rgba(90, 74, 40, .55);
+    transform: rotate(-.4deg);
+  }
+  .rail-card:nth-child(even) { transform: rotate(.35deg); }
+  .rail-card::before {
+    content: ""; position: absolute; top: -6px; left: 18px; width: 34px; height: 12px;
+    background: var(--tape); transform: rotate(-3deg); border-radius: 1px;
+  }
+  .rail-title {
+    font-size: 11.5px; letter-spacing: .16em; color: #8a7d63;
+    font-family: "Segoe UI", system-ui, sans-serif; margin-bottom: 6px;
+  }
+  .rail-num {
+    font-size: 28px; color: var(--red); line-height: 1.05;
+    font-family: "KaiTi", "STKaiti", serif;
+  }
+  .rail-label { font-size: 12px; color: #6d6656; margin: 2px 0 8px; }
+  .rail-sub { font-size: 12.5px; color: #6d6656; margin: 3px 0; line-height: 1.65; }
+  .rail-btn {
+    border-radius: 6px; border: 1px solid #d8cbb0; background: #fffdf4;
+    color: var(--ink); padding: 5px 12px; font-size: 12.5px;
+    margin: 6px 6px 0 0;
+  }
+  .rail-btn:hover { border-color: var(--red); color: var(--red); }
+
+  /* ---------- 顶部书签导航：深色字 + 清晰状态 ---------- */
+  .corner-tools .icon-btn.tab-btn {
+    background: #fffdf4;
+    border: 1px solid #d8c9a6;
+    color: #4a4030;
+    box-shadow: 0 3px 6px -5px rgba(90, 74, 40, .8);
+  }
+  .corner-tools .icon-btn.tab-btn .ti { filter: none; opacity: .9; }
+  .corner-tools .icon-btn.tab-btn:hover { background: #fff6d6; color: var(--red); }
+  .corner-tools .icon-btn.tab-btn.active {
+    background: #f1d9d4; color: var(--red);
+    border-color: #d9b3a9; box-shadow: inset 0 -2px 0 var(--red);
+  }
+  .corner-tools .icon-btn.tab-btn:focus-visible {
+    outline: 2px solid var(--red); outline-offset: 2px;
+  }
+
+  /* ---------- 三级按钮体系统一 ---------- */
+  .tape-btn, .stamp-btn, .seal-btn, .btn-paper, .btn-outline {
+    border-radius: 7px;
+  }
+  .modal .cancel, .drawer .cancel, .acct-save, .buddy-remove {
+    border-radius: 6px; border: 1px solid #d8cbb0; background: #fffdf4;
+    color: var(--ink); padding: 6px 14px; font-size: 13px;
+  }
+  .modal .cancel:hover, .drawer .cancel:hover, .acct-save:hover, .buddy-remove:hover {
+    border-color: var(--red); color: var(--red);
+  }
+  .buddy-remove { padding: 3px 9px; font-size: 11.5px; }
+
+  /* ---------- 抽屉 / 弹窗纸感 ---------- */
+  .drawer {
+    background: #fffdf4;
+    border-left: 1px solid #e3d8bd;
+    box-shadow: -26px 0 52px -30px rgba(60, 48, 30, .75);
+  }
+  .drawer-head {
+    position: relative;
+    background-image: repeating-linear-gradient(92deg, rgba(160, 140, 100, .04) 0 1px, transparent 1px 7px);
+  }
+  .drawer-head::after {
+    content: ""; position: absolute; top: 8px; right: 42px; width: 26px; height: 11px;
+    background: var(--tape); transform: rotate(-4deg); border-radius: 1px; opacity: .9;
+  }
+  .modal {
+    border-radius: 10px; background: #fffdf4;
+    box-shadow: 0 30px 60px -34px rgba(40, 30, 14, .9);
+    background-image: repeating-linear-gradient(92deg, rgba(160, 140, 100, .035) 0 1px, transparent 1px 6px);
+  }
+
+  /* 空状态手绘插画 */
+  .empty-art-svg { display: block; margin: 4px auto 8px; width: 96px; height: 68px; color: #c9bb9c; }
+  .empty-art-svg svg { width: 100%; height: 100%; }
+  .empty-action { margin-top: 4px; }
 </style>
 </head>
 <body>
@@ -4091,7 +4174,8 @@ window.addEventListener("error", function (event) {
       if (!names.length) {
         var empty = document.createElement("li");
         empty.className = "empty-line";
-        empty.textContent = "还没有标签，添加任务时在「标签」里写上 工作 生活";
+        empty.appendChild(emptyArt("tag"));
+        empty.appendChild(el("div", "", "还没有标签，添加任务时在「标签」里写上 工作 生活"));
         list.appendChild(empty);
       }
       names.forEach(function (tag) {
@@ -4162,7 +4246,8 @@ window.addEventListener("error", function (event) {
       if (!data.items.length) {
         var empty = document.createElement("li");
         empty.className = "buddy-meta";
-        empty.textContent = "还没有搭子。把你的账号发给朋友，互相搜索加入后就能盖章、写信";
+        empty.appendChild(emptyArt("stamp"));
+        empty.appendChild(el("div", "", "还没有搭子。把你的账号发给朋友，互相搜索加入后就能盖章、写信"));
         list.appendChild(empty);
         return;
       }
@@ -4401,7 +4486,8 @@ window.addEventListener("error", function (event) {
       if (!data.items.length) {
         var empty = document.createElement("li");
         empty.className = "buddy-meta";
-        empty.textContent = "还没有联名清单，建一个后点进清单就能邀请搭子一起写";
+        empty.appendChild(emptyArt("list"));
+        empty.appendChild(el("div", "", "还没有联名清单，建一个后点进清单就能邀请搭子一起写"));
         list.appendChild(empty);
         return;
       }
@@ -4564,7 +4650,8 @@ window.addEventListener("error", function (event) {
       if (!data.items.length) {
         var empty = document.createElement("li");
         empty.className = "buddy-meta";
-        empty.textContent = "信箱是空的，先给搭子寄一张吧";
+        empty.appendChild(emptyArt("mail"));
+        empty.appendChild(el("div", "", "信箱是空的，先给搭子寄一张吧"));
         var writeBtn = el("button", "empty-action", "写第一封信");
         writeBtn.type = "button";
         writeBtn.addEventListener("click", function () { $("letterTo").focus(); });
@@ -5662,6 +5749,19 @@ window.addEventListener("error", function (event) {
     event.preventDefault();
     moveTaskBy(Number(li.dataset.id), event.key === "ArrowUp" ? -1 : 1);
   });
+  /* ---------- 空状态手绘插画 ---------- */
+  var EMPTY_ART = {
+    mail: '<svg viewBox="0 0 96 68" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="18" width="72" height="42" rx="3"/><path d="M12 20l36 24 36-24"/><path d="M28 8h24M34 13h14"/></svg>',
+    list: '<svg viewBox="0 0 96 68" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="20" y="8" width="56" height="52" rx="3"/><path d="M30 22h28M30 32h36M30 42h22"/><path d="M66 8v12h10"/></svg>',
+    tag: '<svg viewBox="0 0 96 68" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10h30l22 22-26 26L22 32z"/><circle cx="38" cy="24" r="3.4"/><path d="M10 58h20"/></svg>',
+    stamp: '<svg viewBox="0 0 96 68" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="22" y="12" width="52" height="44" rx="2" stroke-dasharray="3 3"/><rect x="30" y="20" width="36" height="28" rx="1.5"/><path d="M36 28h24M36 35h18"/><path d="M14 58h68"/></svg>'
+  };
+
+  function emptyArt(kind) {
+    var box = el("div", "empty-art-svg");
+    box.innerHTML = EMPTY_ART[kind] || EMPTY_ART.list;
+    return box;
+  }
   /* ---------- 宽屏侧栏 ---------- */
   function localTodayISO() {
     var d = new Date();
