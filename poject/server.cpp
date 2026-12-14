@@ -115,65 +115,179 @@ const char kLoginHtml[] = R"HTML(<!DOCTYPE html>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%275%27 fill=%27%23fffdf4%27 stroke=%27%239e4232%27 stroke-width=%272%27/%3E%3Cpath d=%27M8 10h16M8 16h16M8 22h10%27 stroke=%27%239e4232%27 stroke-width=%272.4%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
 <title>任务手账 · 登录</title>
 <style>
-  :root { --paper:#fffdf4; --ink:#2b2a26; --soft:#6d6656; --red:#9e4232; --desk:#e8dcc4; }
+  :root { --paper:#fffdf4; --ink:#2b2a26; --soft:#6d6656; --red:#9e4232; --red2:#8b3a2b; --desk:#e8dcc4; --line:#e3d8bd; }
   * { box-sizing: border-box; }
   body {
     margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
-    background: var(--desk); color: var(--ink);
+    padding: 32px 16px; background: var(--desk); color: var(--ink);
     font: 16px/1.8 "KaiTi","STKaiti","楷体",Georgia,serif;
     background-image: repeating-linear-gradient(92deg, rgba(160,140,100,.05) 0 1px, transparent 1px 7px);
   }
-  .card {
-    width: min(380px, 92vw); background: var(--paper); border: 1px solid #e3d8bd;
-    box-shadow: 0 18px 34px -22px rgba(90,74,40,.6); padding: 30px 30px 24px; position: relative;
+  .auth {
+    width: min(980px, 96vw); display: grid; grid-template-columns: 1fr 1fr;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: 0 30px 60px -34px rgba(90,74,40,.7); overflow: hidden; position: relative;
   }
-  h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: .06em; transform: rotate(-.7deg); }
-  .sub { color: var(--soft); font-size: 13px; margin-bottom: 18px; }
+  .auth-brand {
+    position: relative; padding: 40px 38px 32px;
+    background: linear-gradient(160deg, #f9edd8 0%, #f7eadf 55%, #f6e7ee 100%);
+    border-right: 1px dashed rgba(158,66,50,.18);
+  }
+  .auth-brand .tape {
+    position: absolute; top: -10px; left: 34px; width: 96px; height: 26px;
+    background: rgba(238,219,148,.72); transform: rotate(-3deg);
+    box-shadow: 0 4px 8px -6px rgba(90,74,40,.6);
+  }
+  .logo { display: flex; align-items: center; gap: 10px; margin-bottom: 26px; }
+  .stamp {
+    font: 700 10px/1.2 "Segoe UI", system-ui, sans-serif; letter-spacing: .2em;
+    color: var(--red); border: 1.6px solid var(--red); border-radius: 2px;
+    padding: 5px 9px; transform: rotate(-2deg);
+  }
+  .logo strong { font-size: 19px; letter-spacing: .06em; }
+  .auth-brand h1 {
+    margin: 0 0 12px; font-size: 32px; line-height: 1.5; letter-spacing: .04em;
+  }
+  .auth-brand h1 em { color: var(--red); font-style: normal; }
+  .lead { margin: 0 0 22px; font-size: 13.5px; line-height: 1.9; color: var(--soft); }
+  .art { margin: 6px 0 18px; color: #b9a281; }
+  .art svg { width: 100%; max-width: 330px; height: auto; display: block; }
+  .quote {
+    display: inline-block; font-size: 12.5px; color: #7a5b2a;
+    background: rgba(247,224,150,.6); border-radius: 2px; padding: 5px 12px;
+    transform: rotate(-1.4deg); margin-bottom: 18px;
+  }
+  .features { list-style: none; margin: 0; padding: 0; font-size: 12.5px; color: var(--soft); }
+  .features li { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .features .fi {
+    width: 22px; height: 22px; border-radius: 50%; background: rgba(255,253,244,.85);
+    border: 1px solid rgba(158,66,50,.35); color: var(--red);
+    display: inline-flex; align-items: center; justify-content: center; font-size: 11px;
+  }
+  .auth-form { padding: 40px 44px 30px; display: flex; flex-direction: column; }
+  .auth-tabs {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    background: #faf3e3; border: 1px solid #eee3c9; border-radius: 10px;
+    padding: 5px; margin-bottom: 24px;
+  }
+  .auth-tabs a {
+    text-align: center; font-size: 14px; letter-spacing: .18em; color: var(--soft);
+    padding: 7px 0; border-radius: 7px; text-decoration: none;
+  }
+  .auth-tabs a.on {
+    background: var(--paper); color: var(--ink); font-weight: 700;
+    box-shadow: 0 4px 10px -8px rgba(90,74,40,.8);
+  }
   label { display: block; font-size: 12px; letter-spacing: .16em; color: var(--soft);
-          font-family: "Segoe UI", system-ui, sans-serif; margin-bottom: 2px; }
-  input {
-    width: 100%; font: inherit; color: var(--ink); background: transparent;
-    border: 0; border-bottom: 1px solid rgba(205,193,165,.6); padding: 5px 2px; outline: none;
-    margin-bottom: 16px;
+          font-family: "Segoe UI", system-ui, sans-serif; margin-bottom: 6px; }
+  .req { color: var(--red); margin-left: 2px; }
+  .field {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 16px;
+    background: #fffef9; border: 1px solid var(--line); border-radius: 10px;
+    padding: 0 12px; transition: border-color .15s, box-shadow .15s;
   }
-  input:focus { border-bottom: 1.5px solid var(--red); }
-  button {
-    font: inherit; font-size: 15px; letter-spacing: .12em; cursor: pointer;
-    border-radius: 5px; padding: 9px 18px; border: 1px solid var(--red);
+  .field:focus-within { border-color: var(--red); box-shadow: 0 0 0 3px rgba(158,66,50,.08); }
+  .field .fico { font-size: 13px; opacity: .6; }
+  .field input {
+    flex: 1 1 auto; min-width: 0; font: inherit; font-size: 14px; color: var(--ink);
+    background: transparent; border: 0; outline: none; padding: 11px 0;
   }
+  .field .eye {
+    border: 0; background: transparent; cursor: pointer; font-size: 14px;
+    color: var(--soft); padding: 4px;
+  }
+  .rowline {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12.5px; color: var(--soft); margin: -4px 0 18px;
+  }
+  .rowline label { display: inline-flex; align-items: center; gap: 6px; margin: 0;
+                   letter-spacing: 0; font-family: inherit; font-size: 12.5px; }
+  .rowline input[type=checkbox] { width: auto; margin: 0; accent-color: var(--red); }
   a { color: var(--red); text-decoration: none; }
   a:hover { text-decoration: underline; }
-  .switch a { color: var(--red); }
-  #loginBtn { background: var(--red); color: #fff6e6; width: 100%; font-size: 16px; padding: 11px 18px; }
-  .rowline { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: -6px 0 12px; font-size: 12.5px; color: var(--soft); }
-  .rowline label { display: inline-flex; align-items: center; gap: 5px; margin: 0; letter-spacing: 0; }
-  .rowline input[type=checkbox] { width: auto; margin: 0; }
-  .showpass { font: inherit; font-size: 12px; color: var(--red); background: transparent; border: 0; cursor: pointer; padding: 0; }
-  #registerBtn { background: transparent; color: var(--red); margin-left: 8px; }
+  .primary {
+    width: 100%; font: inherit; font-size: 16px; letter-spacing: .3em;
+    color: #fff6e6; cursor: pointer; padding: 12px 20px; border-radius: 10px;
+    border: 1px solid rgba(120,45,32,.5);
+    background: linear-gradient(180deg, #b5534a, #9e4232 60%, #8b3a2b);
+    box-shadow: 0 12px 22px -14px rgba(110,42,30,.95), inset 0 1px 0 rgba(255,255,255,.18);
+  }
+  .primary:hover { filter: brightness(1.05); }
   .msg { min-height: 20px; color: var(--red); font-size: 13px; margin-top: 10px; }
-  footer { text-align: center; color: #9d9179; font-size: 12px; margin-top: 18px; }
+  .divider { display: flex; align-items: center; gap: 12px; color: #b3a88e; font-size: 12px; margin: 18px 0 10px; }
+  .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: #efe5cc; }
+  .foot { text-align: center; font-size: 13.5px; color: var(--soft); }
+  .auth-form footer { margin-top: auto; text-align: center; color: #9d9179; font-size: 11.5px; padding-top: 22px; }
+  @media (max-width: 860px) {
+    .auth { grid-template-columns: 1fr; }
+    .auth-brand { display: none; }
+    .auth-form { padding: 30px 22px 22px; }
+    .auth-tabs { margin-bottom: 18px; }
+  }
 </style>
 </head>
 <body>
-<div class="card">
-  <h1>任务手账</h1>
-  <div class="sub">登录后你的任务只有自己能看到</div>
-  <form id="form">
-    <label>账号<span class="req">*</span></label>
-    <input id="user" autocomplete="username" maxlength="32" required>
-    <label>密码<span class="req">*</span></label>
-    <input id="pass" type="password" autocomplete="current-password" maxlength="64" required>
-    <div class="rowline">
-      <label><input type="checkbox" id="remember"> 记住账号</label>
-      <button type="button" class="showpass" id="showpass">显示密码</button>
+<div class="auth">
+  <aside class="auth-brand">
+    <span class="tape"></span>
+    <div class="logo"><span class="stamp">TO-DO DIARY</span><strong>任务手账</strong></div>
+    <h1>把每天的小事，<br>贴进<em>手账</em>里。</h1>
+    <p class="lead">任务、复盘、集邮、信箱——像翻一本纸质手账一样，记录你认真度过的每一天。</p>
+    <div class="art" aria-hidden="true">
+      <svg viewBox="0 0 340 190" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="46" y="28" width="150" height="120" rx="6" fill="#fffdf4" stroke="#c9b491"/>
+        <rect x="60" y="44" width="60" height="6" rx="3" fill="#f2c9c1" stroke="none"/>
+        <path d="M62 68l6 6 10-12" stroke="#5f7f4e"/>
+        <path d="M88 70h82" stroke="#d8c9a6"/>
+        <circle cx="66" cy="92" r="5" stroke="#c9b491"/>
+        <path d="M88 94h74" stroke="#d8c9a6"/>
+        <circle cx="66" cy="116" r="5" stroke="#c9b491"/>
+        <path d="M88 118h58" stroke="#d8c9a6"/>
+        <path d="M214 52l44 8-6 42-44-8z" fill="#f7e3a8" stroke="#d9bf7d"/>
+        <path d="M228 70l10 13 10-8" stroke="#b5534a"/>
+        <path d="M196 148h96" stroke="#c9b491"/>
+        <path d="M206 148c0-14 10-24 22-24s22 10 22 24" fill="#fffdf4" stroke="#c9b491"/>
+        <path d="M250 148v-12h9a6 6 0 0 1 0 12h-9" stroke="#c9b491"/>
+        <path d="M28 148c10-6 8-18 14-24 6 6 4 18 14 24" fill="#e7f0dc" stroke="#9db48a"/>
+        <path d="M42 148v-20" stroke="#9db48a"/>
+      </svg>
     </div>
-    <div>
-      <button type="submit" id="loginBtn">登录</button>
+    <div class="quote">今天也要加油呀 ✨</div>
+    <ul class="features">
+      <li><span class="fi">✓</span>数据私密保存，仅本人可见</li>
+      <li><span class="fi">✉</span>每日复盘，像写纸质手账</li>
+      <li><span class="fi">👥</span>手账搭子互相监督打卡</li>
+    </ul>
+  </aside>
+
+  <section class="auth-form">
+    <div class="auth-tabs" role="tablist">
+      <a class="on" href="/login" aria-current="page">登录</a>
+      <a href="/register">注册</a>
     </div>
-  </form>
-  <div class="msg" id="msg"></div>
-  <div class="switch">还没有账号？<a href="/register">去注册</a> · <a href="/recover">忘记密码</a></div>
-  <footer>数据存储于服务器，仅本人可见</footer>
+    <form id="form">
+      <label>账号<span class="req">*</span></label>
+      <div class="field">
+        <span class="fico" aria-hidden="true">👤</span>
+        <input id="user" autocomplete="username" maxlength="32" placeholder="请输入账号" aria-label="账号" required>
+      </div>
+      <label>密码<span class="req">*</span></label>
+      <div class="field">
+        <span class="fico" aria-hidden="true">🔒</span>
+        <input id="pass" type="password" autocomplete="current-password" maxlength="64" placeholder="请输入密码" aria-label="密码" required>
+        <button type="button" class="eye" id="showpass" title="显示密码" aria-label="显示密码">👁</button>
+      </div>
+      <div class="rowline">
+        <label><input type="checkbox" id="remember"> 记住账号</label>
+        <a href="/recover">忘记密码？</a>
+      </div>
+      <button type="submit" class="primary" id="loginBtn">登 录</button>
+    </form>
+    <div class="msg" id="msg"></div>
+    <div class="divider"><span>还没有账号</span></div>
+    <div class="foot">新用户？<a href="/register">立即注册</a></div>
+    <footer>数据存储于服务器，仅本人可见</footer>
+  </section>
 </div>
 <script>
 (function () {
@@ -190,7 +304,8 @@ const char kLoginHtml[] = R"HTML(<!DOCTYPE html>
     var pass = document.getElementById("pass");
     var show = pass.type === "password";
     pass.type = show ? "text" : "password";
-    this.textContent = show ? "隐藏密码" : "显示密码";
+    this.textContent = show ? "🙈" : "👁";
+    this.title = show ? "隐藏密码" : "显示密码";
   });
   document.getElementById("form").addEventListener("submit", function (e) {
     e.preventDefault();
@@ -211,6 +326,7 @@ const char kLoginHtml[] = R"HTML(<!DOCTYPE html>
 </html>
 )HTML";
 
+
 const char kRegisterHtml[] = R"HTML(<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -219,65 +335,189 @@ const char kRegisterHtml[] = R"HTML(<!DOCTYPE html>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%275%27 fill=%27%23fffdf4%27 stroke=%27%239e4232%27 stroke-width=%272%27/%3E%3Cpath d=%27M8 10h16M8 16h16M8 22h10%27 stroke=%27%239e4232%27 stroke-width=%272.4%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
 <title>任务手账 · 注册</title>
 <style>
-  :root { --paper:#fffdf4; --ink:#2b2a26; --soft:#6d6656; --red:#9e4232; --desk:#e8dcc4; }
+  :root { --paper:#fffdf4; --ink:#2b2a26; --soft:#6d6656; --red:#9e4232; --desk:#e8dcc4; --line:#e3d8bd; }
   * { box-sizing: border-box; }
   body {
     margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
-    background: var(--desk); color: var(--ink);
+    padding: 32px 16px; background: var(--desk); color: var(--ink);
     font: 16px/1.8 "KaiTi","STKaiti","楷体",Georgia,serif;
     background-image: repeating-linear-gradient(92deg, rgba(160,140,100,.05) 0 1px, transparent 1px 7px);
   }
-  .card {
-    width: min(380px, 92vw); background: var(--paper); border: 1px solid #e3d8bd;
-    box-shadow: 0 18px 34px -22px rgba(90,74,40,.6); padding: 30px 30px 24px; position: relative;
+  .auth {
+    width: min(980px, 96vw); display: grid; grid-template-columns: 1fr 1fr;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: 0 30px 60px -34px rgba(90,74,40,.7); overflow: hidden;
   }
-  h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: .06em; transform: rotate(-.7deg); }
-  .sub { color: var(--soft); font-size: 13px; margin-bottom: 18px; }
+  .auth-brand {
+    position: relative; padding: 40px 38px 32px;
+    background: linear-gradient(160deg, #f9edd8 0%, #f7eadf 55%, #f6e7ee 100%);
+    border-right: 1px dashed rgba(158,66,50,.18);
+  }
+  .auth-brand .tape {
+    position: absolute; top: -10px; left: 34px; width: 96px; height: 26px;
+    background: rgba(238,219,148,.72); transform: rotate(-3deg);
+  }
+  .logo { display: flex; align-items: center; gap: 10px; margin-bottom: 26px; }
+  .stamp {
+    font: 700 10px/1.2 "Segoe UI", system-ui, sans-serif; letter-spacing: .2em;
+    color: var(--red); border: 1.6px solid var(--red); border-radius: 2px;
+    padding: 5px 9px; transform: rotate(-2deg);
+  }
+  .logo strong { font-size: 19px; letter-spacing: .06em; }
+  .auth-brand h1 { margin: 0 0 12px; font-size: 32px; line-height: 1.5; }
+  .auth-brand h1 em { color: var(--red); font-style: normal; }
+  .lead { margin: 0 0 20px; font-size: 13.5px; line-height: 1.9; color: var(--soft); }
+  .art { margin: 4px 0 16px; color: #b9a281; }
+  .art svg { width: 100%; max-width: 320px; height: auto; display: block; }
+  .quote {
+    display: inline-block; font-size: 12.5px; color: #7a5b2a;
+    background: rgba(247,224,150,.6); border-radius: 2px; padding: 5px 12px;
+    transform: rotate(-1.4deg); margin-bottom: 16px;
+  }
+  .features { list-style: none; margin: 0; padding: 0; font-size: 12.5px; color: var(--soft); }
+  .features li { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .features .fi {
+    width: 22px; height: 22px; border-radius: 50%; background: rgba(255,253,244,.85);
+    border: 1px solid rgba(158,66,50,.35); color: var(--red);
+    display: inline-flex; align-items: center; justify-content: center; font-size: 11px;
+  }
+  .auth-form { padding: 36px 44px 28px; display: flex; flex-direction: column; }
+  .auth-tabs {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    background: #faf3e3; border: 1px solid #eee3c9; border-radius: 10px;
+    padding: 5px; margin-bottom: 22px;
+  }
+  .auth-tabs a {
+    text-align: center; font-size: 14px; letter-spacing: .18em; color: var(--soft);
+    padding: 7px 0; border-radius: 7px; text-decoration: none;
+  }
+  .auth-tabs a.on {
+    background: var(--paper); color: var(--ink); font-weight: 700;
+    box-shadow: 0 4px 10px -8px rgba(90,74,40,.8);
+  }
   label { display: block; font-size: 12px; letter-spacing: .16em; color: var(--soft);
-          font-family: "Segoe UI", system-ui, sans-serif; margin-bottom: 2px; }
-  input {
-    width: 100%; font: inherit; color: var(--ink); background: transparent;
-    border: 0; border-bottom: 1px solid rgba(205,193,165,.6); padding: 5px 2px; outline: none;
-    margin-bottom: 14px;
+          font-family: "Segoe UI", system-ui, sans-serif; margin-bottom: 6px; }
+  .req { color: var(--red); margin-left: 2px; }
+  .field {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 14px;
+    background: #fffef9; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px;
   }
-  input:focus { border-bottom: 1.5px solid var(--red); }
-  button {
-    font: inherit; font-size: 15px; letter-spacing: .12em; cursor: pointer;
-    border-radius: 5px; padding: 9px 18px; border: 1px solid var(--red);
-    background: var(--red); color: #fff6e6;
+  .field:focus-within { border-color: var(--red); box-shadow: 0 0 0 3px rgba(158,66,50,.08); }
+  .field .fico { font-size: 13px; opacity: .6; }
+  .field input {
+    flex: 1 1 auto; min-width: 0; font: inherit; font-size: 14px; color: var(--ink);
+    background: transparent; border: 0; outline: none; padding: 10px 0;
   }
-  .msg { min-height: 20px; color: var(--red); font-size: 13px; margin-top: 10px; }
-  .switch { font-size: 13.5px; color: var(--soft); margin-top: 8px; }
-  .switch a { color: var(--red); }
-  footer { text-align: center; color: #9d9179; font-size: 12px; margin-top: 16px; }
+  .strength { height: 4px; border-radius: 2px; background: #eee5cf; margin: -8px 0 12px; overflow: hidden; }
+  .strength i { display: block; height: 100%; width: 0; background: #b5534a; transition: width .2s; }
+  details { margin: 0 0 12px; font-size: 13px; color: var(--soft); }
+  details summary { cursor: pointer; color: var(--red); font-size: 12.5px; letter-spacing: .1em; margin-bottom: 8px; }
+  .agree { display: flex; gap: 8px; align-items: center; font-size: 12.5px; color: var(--soft); margin-bottom: 16px; }
+  .agree input { width: auto; margin: 0; accent-color: var(--red); }
+  .primary {
+    width: 100%; font: inherit; font-size: 16px; letter-spacing: .3em;
+    color: #fff6e6; cursor: pointer; padding: 12px 20px; border-radius: 10px;
+    border: 1px solid rgba(120,45,32,.5);
+    background: linear-gradient(180deg, #b5534a, #9e4232 60%, #8b3a2b);
+    box-shadow: 0 12px 22px -14px rgba(110,42,30,.95), inset 0 1px 0 rgba(255,255,255,.18);
+  }
+  .primary:hover { filter: brightness(1.05); }
+  .msg { min-height: 20px; color: var(--red); font-size: 13px; margin-top: 8px; }
+  .divider { display: flex; align-items: center; gap: 12px; color: #b3a88e; font-size: 12px; margin: 14px 0 10px; }
+  .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: #efe5cc; }
+  .foot { text-align: center; font-size: 13.5px; color: var(--soft); }
+  a { color: var(--red); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .auth-form footer { margin-top: auto; text-align: center; color: #9d9179; font-size: 11.5px; padding-top: 18px; }
+  @media (max-width: 860px) {
+    .auth { grid-template-columns: 1fr; }
+    .auth-brand { display: none; }
+    .auth-form { padding: 28px 22px 22px; }
+  }
 </style>
 </head>
 <body>
-<div class="card">
-  <h1>注册账号</h1>
-  <div class="sub">账号 3-20 位字母、数字或下划线；密码至少 8 位，别用常见弱密码</div>
-  <form id="form">
-    <label>账号<span class="req">*</span></label>
-    <input id="user" autocomplete="username" maxlength="32" required>
-    <label>密码<span class="req">*</span></label>
-    <input id="pass" type="password" autocomplete="new-password" minlength="8" maxlength="64" required><div class="strength"><i id="strengthBar"></i></div>
-    <div id="inviteRow" hidden><label>邀请码<span class="req">*</span></label>
-    <input id="invite" maxlength="32" placeholder="站点开启了邀请制，需要邀请码"></div>
-    <label>确认密码<span class="req">*</span></label>
-    <input id="pass2" type="password" autocomplete="new-password" minlength="8" maxlength="64" required>
-    <details><summary>可选：设置密保问题，忘记密码时用</summary><label>密保问题</label>
-    <input id="question" maxlength="40" placeholder="例如：我小学的名字">
-    <label>密保答案</label>
-    <input id="answer" maxlength="64" autocomplete="off" placeholder="答案不区分大小写"></details>
-    <label style="display:flex;gap:6px;align-items:center;font-size:12.5px;color:#6d6656">
-      <input type="checkbox" id="agree" style="width:auto;margin:0">
-      <span>我已阅读并同意<a href="/privacy" target="_blank">《隐私与使用说明》</a></span>
-    </label>
-    <div><button type="submit" id="regBtn">注册</button></div>
-  </form>
-  <div class="msg" id="msg"></div>
-  <div class="switch">已有账号？<a href="/login">去登录</a></div>
-  <footer>数据存储于服务器，仅本人可见</footer>
+<div class="auth">
+  <aside class="auth-brand">
+    <span class="tape"></span>
+    <div class="logo"><span class="stamp">TO-DO DIARY</span><strong>任务手账</strong></div>
+    <h1>从今天起，<br>认真记录<em>每一天</em>。</h1>
+    <p class="lead">账号只在你自己手里：密码加盐哈希保存，任务与信件仅本人可见。</p>
+    <div class="art" aria-hidden="true">
+      <svg viewBox="0 0 340 180" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="52" y="26" width="150" height="118" rx="6" fill="#fffdf4" stroke="#c9b491"/>
+        <rect x="66" y="42" width="54" height="6" rx="3" fill="#f2c9c1" stroke="none"/>
+        <circle cx="70" cy="68" r="5" stroke="#c9b491"/><path d="M92 70h80" stroke="#d8c9a6"/>
+        <circle cx="70" cy="92" r="5" stroke="#c9b491"/><path d="M92 94h66" stroke="#d8c9a6"/>
+        <circle cx="70" cy="116" r="5" stroke="#c9b491"/><path d="M92 118h48" stroke="#d8c9a6"/>
+        <path d="M218 58l46 10-8 44-46-10z" fill="#f7e3a8" stroke="#d9bf7d"/>
+        <path d="M232 74l8 14 12-8" stroke="#b5534a"/>
+        <path d="M196 150h100" stroke="#c9b491"/>
+        <path d="M250 150c0-13 9-22 20-22s20 9 20 22" fill="#fffdf4" stroke="#c9b491"/>
+        <path d="M34 150c10-6 8-18 14-24 6 6 4 18 14 24" fill="#e7f0dc" stroke="#9db48a"/>
+      </svg>
+    </div>
+    <div class="quote">慢慢来，比较快</div>
+    <ul class="features">
+      <li><span class="fi">✓</span>密码加盐哈希保存</li>
+      <li><span class="fi">🔒</span>默认仅本人可见，可设隐私等级</li>
+      <li><span class="fi">✉</span>可设置密保，忘记密码时找回</li>
+    </ul>
+  </aside>
+
+  <section class="auth-form">
+    <div class="auth-tabs" role="tablist">
+      <a href="/login">登录</a>
+      <a class="on" href="/register" aria-current="page">注册</a>
+    </div>
+    <form id="form">
+      <label>账号<span class="req">*</span></label>
+      <div class="field">
+        <span class="fico" aria-hidden="true">👤</span>
+        <input id="user" autocomplete="username" maxlength="32" placeholder="3-20 位字母、数字或下划线" aria-label="账号" required>
+      </div>
+      <label>密码<span class="req">*</span></label>
+      <div class="field">
+        <span class="fico" aria-hidden="true">🔒</span>
+        <input id="pass" type="password" autocomplete="new-password" minlength="8" maxlength="64" placeholder="至少 8 位，别用常见弱密码" aria-label="密码" required>
+      </div>
+      <div class="strength"><i id="strengthBar"></i></div>
+      <label>确认密码<span class="req">*</span></label>
+      <div class="field">
+        <span class="fico" aria-hidden="true">🔒</span>
+        <input id="pass2" type="password" autocomplete="new-password" minlength="8" maxlength="64" placeholder="再输一次密码" aria-label="确认密码" required>
+      </div>
+      <div id="inviteRow" hidden>
+        <label>邀请码<span class="req">*</span></label>
+        <div class="field">
+          <span class="fico" aria-hidden="true">🎟</span>
+          <input id="invite" maxlength="32" placeholder="站点开启了邀请制，需要邀请码" aria-label="邀请码">
+        </div>
+      </div>
+      <details>
+        <summary>可选：设置密保问题，忘记密码时用</summary>
+        <label>密保问题</label>
+        <div class="field">
+          <span class="fico" aria-hidden="true">❓</span>
+          <input id="question" maxlength="40" placeholder="例如：我小学的名字" aria-label="密保问题">
+        </div>
+        <label>密保答案</label>
+        <div class="field">
+          <span class="fico" aria-hidden="true">✎</span>
+          <input id="answer" maxlength="64" autocomplete="off" placeholder="答案不区分大小写" aria-label="密保答案">
+        </div>
+      </details>
+      <label class="agree">
+        <input type="checkbox" id="agree">
+        <span>我已阅读并同意<a href="/privacy" target="_blank">《隐私与使用说明》</a></span>
+      </label>
+      <button type="submit" class="primary" id="regBtn">注 册</button>
+    </form>
+    <div class="msg" id="msg"></div>
+    <div class="divider"><span>已有账号</span></div>
+    <div class="foot">回到 <a href="/login">登录</a></div>
+    <footer>数据存储于服务器，仅本人可见</footer>
+  </section>
 </div>
 <script>
 (function () {
@@ -298,18 +538,20 @@ const char kRegisterHtml[] = R"HTML(<!DOCTYPE html>
   });
   document.getElementById("form").addEventListener("submit", function (e) {
     e.preventDefault();
-    var user = document.getElementById("user").value;
+    var user = document.getElementById("user").value.trim();
     var pass = document.getElementById("pass").value;
     var pass2 = document.getElementById("pass2").value;
-    var question = document.getElementById("question").value.trim();
-    var answer = document.getElementById("answer").value.trim();
     if (pass !== pass2) { msg.textContent = "两次输入的密码不一致"; return; }
     if (pass.length < 8) { msg.textContent = "密码至少 8 位"; return; }
-    if (document.getElementById("agree") && !document.getElementById("agree").checked) { msg.textContent = "请先勾选同意隐私与使用说明"; return; }
-    if (question && !answer) { msg.textContent = "填了密保问题就要填答案"; return; }
+    if (document.getElementById("agree") && !document.getElementById("agree").checked) {
+      msg.textContent = "请先勾选同意隐私与使用说明";
+      return;
+    }
     var invite = document.getElementById("invite") ? document.getElementById("invite").value.trim() : "";
     var body = "user=" + encodeURIComponent(user) + "&pass=" + encodeURIComponent(pass) +
                (invite ? "&invite=" + encodeURIComponent(invite) : "");
+    var question = document.getElementById("question").value.trim();
+    var answer = document.getElementById("answer").value;
     if (question && answer) {
       body += "&question=" + encodeURIComponent(question) + "&answer=" + encodeURIComponent(answer);
     }
@@ -327,6 +569,7 @@ const char kRegisterHtml[] = R"HTML(<!DOCTYPE html>
 </html>
 )HTML";
 
+
 const char kRecoverHtml[] = R"HTML(<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -335,78 +578,175 @@ const char kRecoverHtml[] = R"HTML(<!DOCTYPE html>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%275%27 fill=%27%23fffdf4%27 stroke=%27%239e4232%27 stroke-width=%272%27/%3E%3Cpath d=%27M8 10h16M8 16h16M8 22h10%27 stroke=%27%239e4232%27 stroke-width=%272.4%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
 <title>任务手账 · 找回密码</title>
 <style>
-  :root { --paper:#fffdf4; --ink:#2b2a26; --soft:#6d6656; --red:#9e4232; --desk:#e8dcc4; }
+  :root { --paper:#fffdf4; --ink:#2b2a26; --soft:#6d6656; --red:#9e4232; --desk:#e8dcc4; --line:#e3d8bd; }
   * { box-sizing: border-box; }
   body {
     margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
-    background: var(--desk); color: var(--ink);
+    padding: 32px 16px; background: var(--desk); color: var(--ink);
     font: 16px/1.8 "KaiTi","STKaiti","楷体",Georgia,serif;
     background-image: repeating-linear-gradient(92deg, rgba(160,140,100,.05) 0 1px, transparent 1px 7px);
   }
-  .card {
-    width: min(390px, 92vw); background: var(--paper); border: 1px solid #e3d8bd;
-    box-shadow: 0 18px 34px -22px rgba(90,74,40,.6); padding: 30px 30px 24px;
-    border-radius: 10px;
+  .auth {
+    width: min(980px, 96vw); display: grid; grid-template-columns: 1fr 1fr;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: 0 30px 60px -34px rgba(90,74,40,.7); overflow: hidden;
   }
-  h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: .06em; transform: rotate(-.7deg); }
-  .sub { color: var(--soft); font-size: 13px; margin-bottom: 18px; }
+  .auth-brand {
+    position: relative; padding: 40px 38px 32px;
+    background: linear-gradient(160deg, #f9edd8 0%, #f7eadf 55%, #f6e7ee 100%);
+    border-right: 1px dashed rgba(158,66,50,.18);
+  }
+  .auth-brand .tape {
+    position: absolute; top: -10px; left: 34px; width: 96px; height: 26px;
+    background: rgba(238,219,148,.72); transform: rotate(-3deg);
+  }
+  .logo { display: flex; align-items: center; gap: 10px; margin-bottom: 26px; }
+  .stamp {
+    font: 700 10px/1.2 "Segoe UI", system-ui, sans-serif; letter-spacing: .2em;
+    color: var(--red); border: 1.6px solid var(--red); border-radius: 2px;
+    padding: 5px 9px; transform: rotate(-2deg);
+  }
+  .logo strong { font-size: 19px; letter-spacing: .06em; }
+  .auth-brand h1 { margin: 0 0 12px; font-size: 30px; line-height: 1.5; }
+  .auth-brand h1 em { color: var(--red); font-style: normal; }
+  .lead { margin: 0 0 20px; font-size: 13.5px; line-height: 1.9; color: var(--soft); }
+  .art { margin: 4px 0 16px; color: #b9a281; }
+  .art svg { width: 100%; max-width: 300px; height: auto; display: block; }
+  .quote {
+    display: inline-block; font-size: 12.5px; color: #7a5b2a;
+    background: rgba(247,224,150,.6); border-radius: 2px; padding: 5px 12px;
+    transform: rotate(-1.4deg); margin-bottom: 16px;
+  }
+  .features { list-style: none; margin: 0; padding: 0; font-size: 12.5px; color: var(--soft); }
+  .features li { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .features .fi {
+    width: 22px; height: 22px; border-radius: 50%; background: rgba(255,253,244,.85);
+    border: 1px solid rgba(158,66,50,.35); color: var(--red);
+    display: inline-flex; align-items: center; justify-content: center; font-size: 11px;
+  }
+  .auth-form { padding: 40px 44px 28px; display: flex; flex-direction: column; }
+  .auth-tabs {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    background: #faf3e3; border: 1px solid #eee3c9; border-radius: 10px;
+    padding: 5px; margin-bottom: 22px;
+  }
+  .auth-tabs a {
+    text-align: center; font-size: 14px; letter-spacing: .18em; color: var(--soft);
+    padding: 7px 0; border-radius: 7px; text-decoration: none;
+  }
+  .auth-tabs a.on {
+    background: var(--paper); color: var(--ink); font-weight: 700;
+    box-shadow: 0 4px 10px -8px rgba(90,74,40,.8);
+  }
   label { display: block; font-size: 12px; letter-spacing: .16em; color: var(--soft);
-          font-family: "Segoe UI", system-ui, sans-serif; margin-bottom: 2px; }
-  input {
-    width: 100%; font: inherit; color: var(--ink); background: transparent;
-    border: 0; border-bottom: 1px solid rgba(205,193,165,.6); padding: 5px 2px; outline: none;
-    margin-bottom: 14px;
+          font-family: "Segoe UI", system-ui, sans-serif; margin-bottom: 6px; }
+  .field {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 14px;
+    background: #fffef9; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px;
   }
-  input:focus { border-bottom: 1.5px solid var(--red); }
-  button {
-    font: inherit; font-size: 15px; letter-spacing: .12em; cursor: pointer;
-    border-radius: 5px; padding: 9px 20px; border: 1px solid var(--red);
-    background: var(--red); color: #fff6e6; transition: filter .16s;
+  .field:focus-within { border-color: var(--red); box-shadow: 0 0 0 3px rgba(158,66,50,.08); }
+  .field .fico { font-size: 13px; opacity: .6; }
+  .field input {
+    flex: 1 1 auto; min-width: 0; font: inherit; font-size: 14px; color: var(--ink);
+    background: transparent; border: 0; outline: none; padding: 10px 0;
   }
-  button:hover { filter: brightness(1.06); }
-  button.ghost { background: transparent; color: var(--red); }
-  .msg { min-height: 20px; color: var(--red); font-size: 13px; margin-top: 10px; }
-  .msg.ok { color: #3f6140; }
-  .switch { font-size: 13.5px; color: var(--soft); margin-top: 10px; }
-  .switch a { color: var(--red); }
+  .strength { height: 4px; border-radius: 2px; background: #eee5cf; margin: -8px 0 12px; overflow: hidden; }
+  .strength i { display: block; height: 100%; width: 0; background: #b5534a; }
   .qbox {
-    background: rgba(255, 246, 214, .65); border: 1px dashed rgba(158,66,50,.35);
-    border-radius: 6px; padding: 8px 12px; font-size: 14px; margin-bottom: 14px;
+    background: rgba(255, 246, 214, .7); border: 1px dashed rgba(158,66,50,.35);
+    border-radius: 8px; padding: 10px 14px; font-size: 14px; margin-bottom: 14px;
   }
-  footer { text-align: center; color: #9d9179; font-size: 12px; margin-top: 16px; }
+  .primary {
+    width: 100%; font: inherit; font-size: 16px; letter-spacing: .3em;
+    color: #fff6e6; cursor: pointer; padding: 12px 20px; border-radius: 10px;
+    border: 1px solid rgba(120,45,32,.5);
+    background: linear-gradient(180deg, #b5534a, #9e4232 60%, #8b3a2b);
+    box-shadow: 0 12px 22px -14px rgba(110,42,30,.95), inset 0 1px 0 rgba(255,255,255,.18);
+  }
+  .primary:hover { filter: brightness(1.05); }
+  .msg { min-height: 20px; color: var(--red); font-size: 13px; margin-top: 8px; }
+  .msg.ok { color: #3f6140; }
+  .foot { text-align: center; font-size: 13.5px; color: var(--soft); margin-top: 12px; }
+  a { color: var(--red); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .auth-form footer { margin-top: auto; text-align: center; color: #9d9179; font-size: 11.5px; padding-top: 18px; }
   .hidden { display: none; }
+  @media (max-width: 860px) {
+    .auth { grid-template-columns: 1fr; }
+    .auth-brand { display: none; }
+    .auth-form { padding: 28px 22px 22px; }
+  }
 </style>
 </head>
 <body>
-<div class="card">
-  <h1>找回密码</h1>
-  <div class="sub">用注册时设置的密保问题重设密码</div>
+<div class="auth">
+  <aside class="auth-brand">
+    <span class="tape"></span>
+    <div class="logo"><span class="stamp">TO-DO DIARY</span><strong>任务手账</strong></div>
+    <h1>忘了密码，<br>手账也<em>等你回来</em>。</h1>
+    <p class="lead">用注册时设的密保问题重设密码；没有设置密保的账号，请联系站点管理员。</p>
+    <div class="art" aria-hidden="true">
+      <svg viewBox="0 0 320 170" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="44" y="24" width="140" height="112" rx="6" fill="#fffdf4" stroke="#c9b491"/>
+        <rect x="58" y="40" width="50" height="6" rx="3" fill="#f2c9c1" stroke="none"/>
+        <path d="M58 70h96M58 92h70M58 114h48" stroke="#d8c9a6"/>
+        <circle cx="176" cy="60" r="26" fill="#f7e3a8" stroke="#d9bf7d"/>
+        <path d="M176 48v14M170 55h12" stroke="#b5534a"/>
+        <path d="M36 148h150" stroke="#c9b491"/>
+        <path d="M206 148c0-13 9-22 20-22s20 9 20 22" fill="#fffdf4" stroke="#c9b491"/>
+      </svg>
+    </div>
+    <div class="quote">别急，慢慢来就好</div>
+    <ul class="features">
+      <li><span class="fi">🔑</span>密保答案加盐哈希，不存明文</li>
+      <li><span class="fi">⏱</span>连续尝试会被限制，防止被猜</li>
+    </ul>
+  </aside>
 
-  <div id="step1">
-    <form id="form1">
-      <label>账号<span class="req">*</span></label>
-      <input id="user" autocomplete="username" maxlength="32" required>
-      <div><button type="submit">下一步</button></div>
-    </form>
-    <div class="msg" id="msg1"></div>
-  </div>
+  <section class="auth-form">
+    <div class="auth-tabs" role="tablist">
+      <a class="on" href="/recover" aria-current="page">找回密码</a>
+      <a href="/login">返回登录</a>
+    </div>
 
-  <div id="step2" class="hidden">
-    <div class="qbox" id="question"></div>
-    <form id="form2">
-      <label>密保答案</label>
-      <input id="answer" autocomplete="off" maxlength="64" required>
-      <label>新密码</label>
-      <input id="pass" type="password" autocomplete="new-password" minlength="8" maxlength="64" required><div class="strength"><i id="strengthBar"></i></div>
-      <label>确认新密码</label>
-      <input id="pass2" type="password" autocomplete="new-password" minlength="8" maxlength="64" required>
-      <div><button type="submit">重设密码</button></div>
-    </form>
-    <div class="msg" id="msg2"></div>
-  </div>
+    <div id="step1">
+      <form id="form1">
+        <label>账号<span class="req">*</span></label>
+        <div class="field">
+          <span class="fico" aria-hidden="true">👤</span>
+          <input id="user" autocomplete="username" maxlength="32" placeholder="请输入账号" aria-label="账号" required>
+        </div>
+        <button type="submit" class="primary">下一步</button>
+      </form>
+      <div class="msg" id="msg1"></div>
+    </div>
 
-  <div class="switch">想起来了？<a href="/login">回登录页</a></div>
-  <footer>数据存储于服务器，仅本人可见</footer>
+    <div id="step2" class="hidden">
+      <div class="qbox" id="question"></div>
+      <form id="form2">
+        <label>密保答案</label>
+        <div class="field">
+          <span class="fico" aria-hidden="true">✎</span>
+          <input id="answer" autocomplete="off" maxlength="64" placeholder="不区分大小写" aria-label="密保答案" required>
+        </div>
+        <label>新密码</label>
+        <div class="field">
+          <span class="fico" aria-hidden="true">🔒</span>
+          <input id="pass" type="password" autocomplete="new-password" minlength="8" maxlength="64" placeholder="至少 8 位" aria-label="新密码" required>
+        </div>
+        <div class="strength"><i id="strengthBar"></i></div>
+        <label>确认新密码</label>
+        <div class="field">
+          <span class="fico" aria-hidden="true">🔒</span>
+          <input id="pass2" type="password" autocomplete="new-password" minlength="8" maxlength="64" placeholder="再输一次" aria-label="确认新密码" required>
+        </div>
+        <button type="submit" class="primary">重设密码</button>
+      </form>
+      <div class="msg" id="msg2"></div>
+    </div>
+
+    <footer>数据存储于服务器，仅本人可见</footer>
+  </section>
 </div>
 <script>
 (function () {
@@ -456,6 +796,7 @@ const char kRecoverHtml[] = R"HTML(<!DOCTYPE html>
 </body>
 </html>
 )HTML";
+
 
 std::string nowText() {
     std::time_t t = std::time(nullptr);
