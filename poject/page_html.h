@@ -2534,6 +2534,13 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .sub-pill:hover { color: var(--red); border-color: var(--red); }
   li .row-top { gap: 10px; }
   li .title { font-size: 15.5px; }
+  .sound-preview { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sound-preview button {
+    font: inherit; font-size: 12px; color: var(--ink-soft); cursor: pointer;
+    background: #fffdf4; border: 1px solid #e0d3b0; border-radius: 999px;
+    padding: 4px 12px;
+  }
+  .sound-preview button:hover { color: var(--red); border-color: var(--red); background: #fff6d6; }
 </style>
 </head>
 <body>
@@ -5850,6 +5857,21 @@ window.addEventListener("error", function (event) {
     box.innerHTML = EMPTY_ART[kind] || EMPTY_ART.list;
     return box;
   }
+  if ($("soundPreview")) {
+    $("soundPreview").addEventListener("click", function (event) {
+      var button = event.target.closest("button[data-clip]");
+      if (!button) return;
+      var clip = button.dataset.clip;
+      try {
+        var spec = CLICK_SOUNDS[clip];
+        if (!spec) return;
+        var audio = new Audio(spec.url);
+        audio.volume = Math.max(0.2, volume());
+        audio.play().catch(function () {});
+        setTimeout(function () { try { audio.pause(); } catch (err) {} }, spec.limit * 1000);
+      } catch (err) {}
+    });
+  }
   /* ---------- 宽屏侧栏 ---------- */
   function localTodayISO() {
     var d = new Date();
@@ -6267,8 +6289,15 @@ window.addEventListener("error", function (event) {
       return;
     }
     try {
-      if (element.classList.contains("check")) return void playClip("pencil");
-      if (element.id === "addBtn") return void playClip("pen");
+      if (element.classList.contains("check")) return void playClip("underline");
+      if (element.id === "addBtn") return void playClip("pencil");
+      if (element.classList.contains("stamp-chip") || element.closest("#buddiesDrawer") ||
+          element.closest("#sharedTasks")) {
+        return void playClip("punch");
+      }
+      if (element.dataset.pop || element.closest(".sortseg") || element.closest("[data-sort]")) {
+        return void playClip("wood");
+      }
       if (element.classList.contains("danger") || (element.title || "").indexOf("移除") >= 0) {
         return void playClip("punch");
       }
@@ -6276,11 +6305,11 @@ window.addEventListener("error", function (event) {
           element.closest(".note-actions") || element.id === "saveImport") {
         return void playClip("underline");
       }
-      if (element.id === "openImport" || element.id === "openReview" || element.id === "openStats" ||
-          element.id === "openTrash" || element.id === "openTags" || element.id === "openSound") {
+      if (element.id.indexOf("open") === 0 || element.id === "moreBtn" ||
+          element.classList.contains("close") || element.closest(".drawer") || element.closest("#moreMenu")) {
         return void playClip("page");
       }
-      return void playClip("wood");
+      return void playClip("pen");
     } catch (err) {}
   }
 
