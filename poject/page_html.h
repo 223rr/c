@@ -3782,8 +3782,14 @@ window.addEventListener("error", function (event) {
   function refresh(freshId) {
     var q = $("search").value.trim();
     currentQuery = q;
-    return api("/api/tasks?sort=" + encodeURIComponent(state.sort) + "&q=" + encodeURIComponent(q))
-      .then(function (data) {
+    var statsPromise = api("/api/stats?today=" + localTodayISO()).catch(function () { return null; });
+    return Promise.all([
+      api("/api/tasks?sort=" + encodeURIComponent(state.sort) + "&q=" + encodeURIComponent(q)),
+      statsPromise
+    ])
+      .then(function (results) {
+        var data = results[0];
+        var stats = results[1];
         var list = data.tasks;
         if (state.tag) {
           list = list.filter(function (task) {
@@ -3794,7 +3800,7 @@ window.addEventListener("error", function (event) {
         render(list, freshId);
         applyCustomMode();
         updateFilterLine();
-        if (typeof loadRails === "function") loadRails();
+        if (typeof loadRails === "function") loadRails(data.tasks, stats);
         setStatus(q ? "找到 " + list.length + " 条" : "");
         if (!q) maybeRemind(data.tasks);
 
@@ -3894,10 +3900,14 @@ window.addEventListener("error", function (event) {
     refresh().catch(function (err) { setStatus(err.message, "err"); });
   });
 
+    var searchTimer = null;
   $("search").addEventListener("input", function () {
-    // 搜索时把排序弱化，视觉焦点留给“找不找得到”
+    // 搜索时把排序弱化；输入做 180ms 防抖，避免每敲一个字都刷新
     $("sort").classList.toggle("dim", this.value.trim().length > 0);
-    refresh().catch(function (err) { setStatus(err.message, "err"); });
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(function () {
+      refresh().catch(function (err) { setStatus(err.message, "err"); });
+    }, 180);
   });
 
   $("clearDone").addEventListener("click", function () {
@@ -4579,6 +4589,14 @@ window.addEventListener("error", function (event) {
     }).catch(function () {});
   }
   refreshMailDot();
+  if (window.TJ_MULTI) {
+    loadBuddySummary();
+    setInterval(function () {
+      if (document.visibilityState !== "hidden") loadBuddySummary();
+    }, 60000);
+  } else if ($("railBuddies")) {
+    $("railBuddies").textContent = "本机单用户模式";
+  }
   /* ---------- 隐身窗帘 / 纸飞机音效 / 印章吧唧 ---------- */
   function playCurtain(on) {
     var layer = $("curtain");
@@ -6068,9 +6086,9 @@ window.addEventListener("error", function (event) {
     return d.getFullYear() + "-" + m + "-" + day;
   }
 
-  function loadRails() {
+  function loadRails(tasks, stats) {
     if (!$("railDone")) return;
-    api("/api/stats?today=" + localTodayISO()).then(function (stats) {
+    if (stats) {
       var today = stats.days && stats.days.length ? stats.days[stats.days.length - 1].count : 0;
       $("railDone").textContent = String(today);
       var streak = 0;
@@ -6079,27 +6097,32 @@ window.addEventListener("error", function (event) {
       }
       $("railStreak").textContent = "连续 " + streak + " 天";
       $("railTotal").textContent = "一共 " + stats.total + " 条 · 完成 " + stats.done;
-    }).catch(function () {});
-    api("/api/tasks").then(function (data) {
+    }
+    if (tasks) {
       var tomorrow = addDays(1);
-      var soon = data.tasks.filter(function (t) { return !t.done && t.due && t.due <= tomorrow; });
+      var soon = tasks.filter(function (t) { return !t.done && t.due && t.due <= tomorrow; });
       $("railRemind").textContent = soon.length ? "有 " + soon.length + " 项快到截止日" : "明天没有到期任务";
       var statsBtn = $("openStats");
       if (statsBtn) {
-        var locked = data.tasks.length === 0;
+        var locked = tasks.length === 0;
         statsBtn.setAttribute("aria-disabled", locked ? "true" : "false");
         statsBtn.title = locked ? "完成任务后解锁进度足迹" : "进度足迹";
       }
-    }).catch(function () {});
-    if (window.TJ_MULTI) {
-      api("/api/buddies").then(function (data) {
-        $("railBuddies").textContent = data.presence > 0
-          ? data.presence + " 位搭子今天动笔"
-          : (data.items.length ? "搭子今天还没动笔" : "还没有搭子");
-      }).catch(function () {});
-    } else {
-      $("railBuddies").textContent = "本机单用户模式";
     }
+  }
+
+  // 搭子摘要不随每次列表刷新去请求，单独按需/定时刷新
+  function loadBuddySummary() {
+    if (!$("railBuddies")) return;
+    if (!window.TJ_MULTI) {
+      $("railBuddies").textContent = "本机单用户模式";
+      return;
+    }
+    api("/api/buddies").then(function (data) {
+      $("railBuddies").textContent = data.presence > 0
+        ? data.presence + " 位搭子今天动笔"
+        : (data.items.length ? "搭子今天还没动笔" : "还没有搭子");
+    }).catch(function () {});
   }
   if ($("railOpenBuddies")) {
     $("railOpenBuddies").addEventListener("click", openBuddies);

@@ -873,6 +873,7 @@ bool magicMatchesExtension(const std::string& ext, const std::string& data) {
 std::string mediaHeaders(const std::string& ext, const std::string& name, bool forceDownload) {
     std::string headers;
     const bool inlineOk = isImageExtension(ext) && !forceDownload;
+    headers += "Cache-Control: private, max-age=86400\r\n";
     headers += "X-Content-Type-Options: nosniff\r\n";
     headers += std::string("Content-Disposition: ") + (inlineOk ? "inline" : "attachment") +
                "; filename=\"" + name + "\"\r\n";
@@ -1145,6 +1146,46 @@ int main(int argc, char* argv[]) {
     std::map<std::string, std::vector<Task>> trashes;
     std::set<std::string> loadedUsers;
     const bool multiUser = !users.empty() || std::getenv("TJ_USERS") != nullptr;
+
+    // ---- 性能优化：把主页面拆成可长期缓存的 CSS/JS，并预计算 ETag ----
+    auto fnv1aHex = [](const std::string& text) -> std::string {
+        unsigned long long hash = 1469598103934665603ULL;
+        for (unsigned char c : text) {
+            hash ^= c;
+            hash *= 1099511628211ULL;
+        }
+        char buf[24];
+        std::snprintf(buf, sizeof(buf), "%016llx", hash);
+        return std::string(buf);
+    };
+    std::string appCss, appJs, appPage, appCssHash, appJsHash, appPageHash;
+    {
+        std::string page = kIndexHtml;
+        const std::size_t cs = page.find("<style>");
+        const std::size_t ce = (cs == std::string::npos) ? std::string::npos : page.find("</style>", cs);
+        if (cs != std::string::npos && ce != std::string::npos) {
+            appCss = page.substr(cs + 7, ce - (cs + 7));
+            appCssHash = fnv1aHex(appCss);
+            page.replace(cs, ce + 8 - cs,
+                         "<link rel=\"stylesheet\" href=\"/app.css?v=" + appCssHash + "\">");
+        }
+        const std::size_t js = page.find("<script>");
+        const std::size_t je = (js == std::string::npos) ? std::string::npos : page.find("</script>", js);
+        if (js != std::string::npos && je != std::string::npos) {
+            appJs = page.substr(js + 8, je - (js + 8));
+            appJsHash = fnv1aHex(appJs);
+            page.replace(js, je + 9 - js,
+                         "<script src=\"/app.js?v=" + appJsHash + "\" defer></script>");
+        }
+        if (multiUser) {
+            const std::size_t at = page.find("<head>");
+            if (at != std::string::npos) {
+                page.insert(at + 6, "<script>window.TJ_MULTI=true;</script>");
+            }
+        }
+        appPage = page;
+        appPageHash = fnv1aHex(appPage);
+    }
     TaskManager localManager;
     std::vector<Task> localTrash;
     if (localManager.load(localDataPath)) {
@@ -1263,7 +1304,8 @@ int main(int argc, char* argv[]) {
                 }
             }
         }
-        const bool publicPath = (path == "/login" || path == "/register" || path == "/recover" || path == "/privacy" || path == "/favicon.ico" || path == "/api/client-error" || path == "/api/config" ||
+        const bool publicPath = (path == "/login" || path == "/register" || path == "/recover" || path == "/privacy" || path == "/favicon.ico" || path == "/api/client-error" ||
+                                 path == "/app.css" || path == "/app.js" || path == "/api/config" ||
                                  path == "/api/login" || path == "/api/register" ||
                                  path == "/api/recover" || path == "/api/recover/question");
         if (multiUser && currentUser.empty() && !publicPath) {
@@ -1366,7 +1408,20 @@ int main(int argc, char* argv[]) {
             }
         }
 
-        if (path == "/api/config") {
+        if (path == "/app.css" || path == "/app.js") {
+            const bool isCss = (path == "/app.css");
+            const std::string& body = isCss ? appCss : appJs;
+            const std::string& hash = isCss ? appCssHash : appJsHash;
+            const std::string etag = "\"" + hash + "\"";
+            const std::string inm = trim(headerValue(request, "If-None-Match:"));
+            if (!inm.empty() && (inm == etag || inm == "W/" + etag)) {
+                respond(client, 304, "Not Modified", isCss ? "text/css" : "application/javascript", "",
+                        "ETag: " + etag + "\r\nCache-Control: public, max-age=31536000, immutable\r\n");
+            } else {
+                respond(client, 200, "OK", isCss ? "text/css" : "application/javascript", body,
+                        "ETag: " + etag + "\r\nCache-Control: public, max-age=31536000, immutable\r\n");
+            }
+        } else if (path == "/api/config") {
             const bool inviteRequired = std::getenv("TJ_INVITE") != nullptr;
             respond(client, 200, "OK", "application/json",
                     std::string("{\"inviteRequired\":") + (inviteRequired ? "true" : "false") + "}");
@@ -1577,15 +1632,16 @@ int main(int argc, char* argv[]) {
             respond(client, 405, "Method Not Allowed", "application/json",
                     errorJson("only GET is supported"));
         } else if (path == "/" || path == "/index.html") {
-            std::string page = kIndexHtml;
-            if (multiUser) {
-                // 注入标记（放在 <head> 里，确保页面脚本执行前就已存在）
-                const std::size_t at = page.find("<head>");
-                if (at != std::string::npos) {
-                    page.insert(at + 6, "<script>window.TJ_MULTI=true;</script>");
-                }
+            // 页面已预生成；仅做 ETag 协商，未改动时回 304，重复访问几乎零流量
+            const std::string pageEtag = "\"" + appPageHash + "\"";
+            const std::string inm = trim(headerValue(request, "If-None-Match:"));
+            if (!inm.empty() && (inm == pageEtag || inm == "W/" + pageEtag)) {
+                respond(client, 304, "Not Modified", "text/html", "",
+                        "ETag: " + pageEtag + "\r\nCache-Control: no-cache\r\n");
+            } else {
+                respond(client, 200, "OK", "text/html", appPage,
+                        "ETag: " + pageEtag + "\r\nCache-Control: no-cache\r\n");
             }
-            respond(client, 200, "OK", "text/html", page);
         } else if (path == "/api/tasks") {
             const std::string sortKey = toLower(queryValue(query, "sort", "id"));
             SortMode mode = SortMode::Id;
@@ -2660,7 +2716,7 @@ int main(int argc, char* argv[]) {
                 respond(client, 404, "Not Found", "application/json", errorJson("no such sound"));
             } else {
                 respond(client, 200, "OK", mimeOf(safe), data,
-                        "Cache-Control: max-age=86400\r\nAccept-Ranges: none\r\n");
+                        "Cache-Control: public, max-age=31536000, immutable\r\nAccept-Ranges: none\r\n");
             }
         } else if (path == "/audio") {
             const std::string kind = queryValue(query, "kind");

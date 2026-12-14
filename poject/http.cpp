@@ -253,24 +253,23 @@ void respond(SOCKET client, int status, const char* statusText, const char* cont
     head << "HTTP/1.1 " << status << " " << statusText << "\r\n"
          << "Content-Type: " << contentType << "; charset=utf-8\r\n";
     if (!extraHeaders.empty()) head << extraHeaders;
-    head << "Content-Length: " << body.size() << "\r\n"
-         << "Cache-Control: no-store\r\n"
-         << "Connection: close\r\n\r\n";
+    head << "Content-Length: " << body.size() << "\r\n";
+    if (extraHeaders.find("Cache-Control:") == std::string::npos) {
+        head << "Cache-Control: no-store\r\n";
+    }
+    head << "Connection: close\r\n\r\n";
     writeAll(client, head.str() + body);
 }
 
 std::size_t contentLengthOf(const std::string& request) {
-    const std::string key = "Content-Length:";
-    std::size_t at = request.find(key);
-    if (at == std::string::npos) return 0;
-    at += key.size();
-    while (at < request.size() && (request[at] == ' ' || request[at] == '\t')) ++at;
-    std::size_t end = at;
-    while (end < request.size() && std::isdigit(static_cast<unsigned char>(request[end]))) ++end;
-    if (end == at) return 0;
-    return static_cast<std::size_t>(std::stoull(request.substr(at, end - at)));
+    const std::string value = trim(headerValue(request, "Content-Length:"));
+    if (value.empty()) return 0;
+    try {
+        return static_cast<std::size_t>(std::stoull(value));
+    } catch (...) {
+        return 0;
+    }
 }
-
 std::string readBody(SOCKET client, const std::string& request, std::size_t length) {
     std::string body;
     const std::size_t headEnd = request.find("\r\n\r\n");
@@ -302,20 +301,31 @@ const char* mimeOf(const std::string& name) {    const std::size_t dot = name.fi
 }
 
 std::string headerValue(const std::string& request, const std::string& name) {
-    std::size_t at = request.find("\r\n" + name);
-    if (at == std::string::npos) {
-        if (request.compare(0, name.size(), name) == 0) at = 0;
-        else return {};
-    } else {
-        at += 2;
+    // 按行匹配、大小写不敏感：HTTP/2 会把请求头名全部转成小写
+    std::size_t pos = 0;
+    while (pos < request.size()) {
+        const std::size_t lineEnd = request.find("\r\n", pos);
+        const std::size_t end = (lineEnd == std::string::npos) ? request.size() : lineEnd;
+        if (end > pos && end - pos >= name.size()) {
+            bool match = true;
+            for (std::size_t i = 0; i < name.size(); ++i) {
+                if (std::tolower(static_cast<unsigned char>(request[pos + i])) !=
+                    std::tolower(static_cast<unsigned char>(name[i]))) {
+                    match = false;
+                    break;
+                }
+            }
+            if (match) {
+                std::size_t start = pos + name.size();
+                while (start < end && (request[start] == ' ' || request[start] == '\t')) ++start;
+                return request.substr(start, end - start);
+            }
+        }
+        if (lineEnd == std::string::npos) break;
+        pos = lineEnd + 2;
     }
-    std::size_t start = at + name.size();
-    while (start < request.size() && (request[start] == ' ' || request[start] == '\t')) ++start;
-    std::size_t end = start;
-    while (end < request.size() && request[end] != '\r' && request[end] != '\n') ++end;
-    return request.substr(start, end - start);
+    return {};
 }
-
 std::string cookieValue(const std::string& cookies, const std::string& key) {
     std::size_t start = 0;
     while (start <= cookies.size()) {
