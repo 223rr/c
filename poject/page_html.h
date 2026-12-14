@@ -2338,6 +2338,37 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     padding: 5px 14px;
   }
   .empty-action:hover { background: var(--red-wash); }
+  /* 顶部导航恢复为最初的彩色索引贴样式 */
+  .corner-tools {
+    position: fixed; top: 14px; right: 18px; z-index: 20;
+    display: flex; gap: 3px; align-items: flex-start;
+    background: transparent; border: 0; box-shadow: none; padding: 0;
+  }
+  .corner-tools .icon-btn.tab-btn {
+    width: auto; height: 30px; border-radius: 3px 3px 0 0;
+    padding: 0 9px; font-size: 12.5px; letter-spacing: .04em;
+    display: inline-flex; align-items: center; gap: 3px;
+    background: #fdf4d8; border: 1px solid #e0d3b0; border-bottom: 0;
+    box-shadow: 0 3px 6px -4px rgba(90, 74, 40, .7);
+    color: #7a6d54; transform: translateY(3px);
+    transition: transform .15s, background .15s, color .15s;
+  }
+  .corner-tools .icon-btn.tab-btn .ti { font-size: 12px; filter: grayscale(.25); }
+  .corner-tools .icon-btn.tab-btn:hover {
+    color: var(--red); background: #fff9e6; transform: translateY(-2px);
+  }
+  .corner-tools .icon-btn.tab-btn.active {
+    color: var(--red); background: #fff6d6;
+    border-color: #cdbf9f; box-shadow: 0 2px 0 rgba(158, 66, 50, .35);
+  }
+  .corner-tools .icon-btn.tab-btn[aria-disabled="true"] {
+    color: #b3a88e; background: #f6efdd; cursor: not-allowed;
+  }
+  .corner-tools .icon-btn.tab-btn[aria-disabled="true"]:hover { transform: translateY(3px); background: #f6efdd; }
+  .corner-tools .icon-btn.tab-btn:nth-child(2) { background: #fbeede; }
+  .corner-tools .icon-btn.tab-btn:nth-child(3) { background: #f6efe0; }
+  .corner-tools .icon-btn.tab-btn:nth-child(4) { background: #f8f0d6; }
+  .corner-tools .icon-btn.tab-btn:nth-child(5) { background: #f2eee1; }
 </style>
 </head>
 <body>
