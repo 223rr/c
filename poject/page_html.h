@@ -2238,6 +2238,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
   body.focus-mode .focus-timer { display: inline-flex; }
   body.focus-mode .corner-tools,
+  body.focus-mode .appbar,
   body.focus-mode .rail,
   body.focus-mode .decor-fab,
   body.focus-mode .paper-menu,
@@ -2452,6 +2453,87 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .empty-art-svg { display: block; margin: 4px auto 8px; width: 96px; height: 68px; color: #c9bb9c; }
   .empty-art-svg svg { width: 100%; height: 100%; }
   .empty-action { margin-top: 4px; }
+  /* ---------- 统一顶栏（对齐概念稿） ---------- */
+  body { padding: 0 18px 90px; }
+  .appbar {
+    position: sticky; top: 0; z-index: 40;
+    display: flex; align-items: center; gap: 26px;
+    margin: 0 -18px 22px; padding: 10px 26px;
+    background: rgba(255, 253, 244, .97);
+    border-bottom: 1px solid #e7ddc6;
+    box-shadow: 0 8px 18px -16px rgba(90, 74, 40, .8);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
+  .brand-stamp {
+    font: 700 9.5px/1.2 "Segoe UI", system-ui, sans-serif;
+    letter-spacing: .18em; color: var(--red);
+    border: 1.5px solid var(--red); border-radius: 2px;
+    padding: 4px 8px; transform: rotate(-2deg);
+  }
+  .brand-name { font-size: 17px; letter-spacing: .06em; color: var(--ink); }
+  .appnav { display: flex; align-items: center; gap: 18px; flex: 1 1 auto; }
+  .appnav .icon-btn.tab-btn {
+    background: transparent; border: 0; box-shadow: none; transform: none;
+    border-radius: 0; height: auto; padding: 4px 1px;
+    font-size: 13.5px; color: #5f5340; gap: 5px;
+  }
+  .appnav .icon-btn.tab-btn .ti { font-size: 12.5px; filter: grayscale(.4); }
+  .appnav .icon-btn.tab-btn:hover {
+    color: var(--red); background: transparent; transform: none;
+  }
+  .appnav .icon-btn.tab-btn:hover .ti { filter: none; }
+  .appnav .icon-btn.tab-btn.active {
+    color: var(--red); background: transparent; box-shadow: inset 0 -2px 0 var(--red);
+  }
+  .appnav .icon-btn.tab-btn[aria-disabled="true"] { color: #b3a88e; background: transparent; }
+  .appbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .appbar .sync-badge { margin: 0; }
+
+  /* 概念稿风格的录入按钮与属性胶囊 */
+  .composer .stamp-btn#addBtn {
+    flex: 0 0 auto; width: auto; height: 42px; padding: 0 26px;
+    border-radius: 9px; border: 1px solid rgba(120, 45, 32, .5);
+    background: linear-gradient(180deg, #b5534a, #9e4232);
+    color: #fff6e6; font-size: 15px; letter-spacing: .05em;
+    box-shadow: 0 10px 18px -12px rgba(110, 42, 30, .95), inset 0 1px 0 rgba(255,255,255,.18);
+  }
+  .composer .stamp-btn#addBtn:hover { filter: brightness(1.05); }
+  .chips .chip {
+    background: #fbf3df; border: 1px solid #e6dcc2; border-radius: 999px;
+    padding: 5px 12px; font-size: 12.5px; color: #5f5340;
+  }
+  .chips .chip:hover { background: #fff6d6; border-color: #d8c9a6; color: var(--red); }
+  .chips .chip[aria-expanded="true"], .chips .chip.on {
+    background: #f1d9d4; border-color: #d9b3a9; color: var(--red);
+  }
+
+  /* 排序：文本页签 + 砖红下划线 */
+  .sortseg { display: flex; align-items: center; gap: 18px; }
+  #sort button {
+    background: transparent; border: 0; border-radius: 0; padding: 4px 1px;
+    font-size: 13.5px; color: #6d6656; box-shadow: none;
+  }
+  #sort button:hover { color: var(--red); background: transparent; }
+  #sort button[aria-pressed="true"] {
+    color: var(--red); font-weight: 700; box-shadow: inset 0 -2px 0 var(--red);
+  }
+
+  /* 纸面孔洞列 */
+  .sheet::before {
+    content: ""; position: absolute; left: 12px; top: 22px; bottom: 22px; width: 10px;
+    background-image: radial-gradient(circle, rgba(120, 100, 60, .28) 0 2.4px, transparent 2.6px);
+    background-size: 10px 26px; background-repeat: repeat-y;
+    pointer-events: none;
+  }
+  .meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+  .meta-id { font-size: 11.5px; color: #a2977c; letter-spacing: .04em; }
+  .sub-pill {
+    font: inherit; font-size: 11.5px; color: #8a7d63; background: #fbf3df;
+    border: 1px solid #e6dcc2; border-radius: 999px; padding: 1px 8px; cursor: pointer;
+  }
+  .sub-pill:hover { color: var(--red); border-color: var(--red); }
+  li .row-top { gap: 10px; }
+  li .title { font-size: 15.5px; }
 </style>
 </head>
 <body>
@@ -2470,8 +2552,9 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   <path d="M50 50c9 0 14-5 14-13-9 0-14 5-14 13z"/>
 </svg>
 
-<div class="wrap">
-  <div class="corner-tools">
+<header class="appbar">
+  <div class="brand"><span class="brand-stamp">TO-DO DIARY</span><strong class="brand-name">任务手账</strong></div>
+  <nav class="appnav" aria-label="主导航">
     <button type="button" id="openTags" class="icon-btn tab-btn" title="标签" aria-label="标签"><span class="ti">🏷</span>标签</button>
     <button type="button" id="openStats" class="icon-btn tab-btn" title="进度足迹" aria-label="进度足迹"><span class="ti">📍</span>足迹</button>
     <button type="button" id="openBuddies" class="icon-btn tab-btn" title="集邮册（搭子）" aria-label="集邮册"><span class="ti">👥</span>集邮</button>
@@ -2505,7 +2588,15 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         <button type="button" id="deleteAccount" class="danger-item" hidden><span class="ico">⚠</span>删除账号</button>
       </div>
     </div>
+  
+  </nav>
+  <div class="appbar-right">
+    <div class="sub sync-badge" id="syncBadge" title="已同步到本机手账"><span class="cloud">☁</span><span class="sync-text" id="syncText">已同步</span></div>
   </div>
+</header>
+
+<div class="wrap">
+  
   <aside class="rail" id="railLeft">
     <div class="rail-card">
       <div class="rail-title">今日概览</div>
@@ -2530,9 +2621,6 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <header>
       <span class="eyebrow">to-do diary</span>
       <h1>任务手账</h1>
-      <div class="sub sync-badge" id="syncBadge" title="已同步到本机手账">
-        <span class="cloud">☁</span><span class="sync-text" id="syncText">已同步</span>
-      </div>
       <div class="note"><span>今日</span><strong id="noteDate">--/--</strong></div>
     </header>
 
@@ -2542,7 +2630,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
           <input type="text" id="title" placeholder="写点什么…试试「明天开会 ！高」"
                  maxlength="200" autocomplete="off" aria-label="任务内容">
         </label>
-        <button class="stamp-btn" type="submit" id="addBtn">记下</button>
+        <button class="stamp-btn" type="submit" id="addBtn">＋ 记下</button>
       </div>
       <div class="hint-err" id="hint">请写下任务内容</div>
       <div class="parsed" id="parsed"></div>
