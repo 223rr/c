@@ -3001,9 +3001,11 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .foot-marks .mark-btn {
     display: inline-flex; align-items: center; gap: 5px; font: inherit; font-size: 12.5px; color: #5c503f;
     background: #fbf3df; border: 1px solid #e6dcc2; border-radius: 9px; padding: 6px 10px; cursor: pointer;
+    width: auto; height: auto; min-width: 0; line-height: 1.2; opacity: 1;
+    clip-path: none; transform: none; white-space: nowrap; flex: 0 0 auto;
   }
   .foot-marks .mark-btn .m-ico { font-size: 14px; line-height: 1; }
-  .foot-marks .mark-btn[aria-pressed="true"] { background: #fff6d6; border-color: var(--red); color: var(--red); box-shadow: 0 0 0 2px rgba(var(--red-rgb), .12); }
+  .foot-marks .mark-btn[aria-pressed="true"] { background: #fff6d6; border-color: var(--red); color: var(--red); box-shadow: 0 0 0 2px rgba(var(--red-rgb), .12); opacity: 1; clip-path: none; transform: none; }
   .foot-marks .mark-btn:hover { border-color: var(--red); }
   .mark-preview { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #7f745c; margin-top: 10px; }
   .mark-preview .pv {
