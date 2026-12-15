@@ -4619,8 +4619,11 @@ window.addEventListener("error", function (event) {
           button.title = "给 TA 盖个章";
           button.addEventListener("click", function () {
             api("/api/buddy/stamp?name=" + encodeURIComponent(item.name) + "&kind=" + kind)
-              .then(loadBuddies)
-              .catch(function (err) { setStatus(err.message, "err"); });
+              .then(function () { $("buddyErr").hidden = true; return loadBuddies(); })
+              .catch(function (err) {
+                $("buddyErr").hidden = false;
+                $("buddyErr").textContent = err.message || "盖章失败";
+              });
           });
           stamps.appendChild(button);
         });
@@ -4628,8 +4631,11 @@ window.addEventListener("error", function (event) {
         remove.type = "button";
         remove.addEventListener("click", function () {
           api("/api/buddy/remove?name=" + encodeURIComponent(item.name))
-            .then(loadBuddies)
-            .catch(function (err) { setStatus(err.message, "err"); });
+            .then(function () { $("buddyErr").hidden = true; return loadBuddies(); })
+            .catch(function (err) {
+              $("buddyErr").hidden = false;
+              $("buddyErr").textContent = err.message || "移除失败";
+            });
         });
         li.appendChild(stamps);
         var letter = el("button", "buddy-remove", "寄信");
@@ -4873,6 +4879,13 @@ window.addEventListener("error", function (event) {
     }).catch(function (err) { setStatus(err.message, "err"); });
   }
 
+  function sharedDetailError(message) {
+    var box = $("sharedInviteMsg");
+    if (!box) return;
+    box.hidden = false;
+    box.style.color = "#b5534a";
+    box.textContent = message || "操作失败，请再试一次";
+  }
   function openSharedDetail(item) {
     currentShared = item;
     $("sharedTitle").textContent = item.name;
@@ -4896,7 +4909,7 @@ window.addEventListener("error", function (event) {
         check.textContent = task.done ? "✓" : "○";
         check.addEventListener("click", function () {
           api("/api/shared/done" + q + "&task=" + task.id).then(loadSharedTasks)
-            .catch(function (err) { setStatus(err.message, "err"); });
+            .catch(function (err) { sharedDetailError(err.message); });
         });
         var title = el("span", "t", task.title);
         var noteBtn = document.createElement("button");
@@ -4906,7 +4919,7 @@ window.addEventListener("error", function (event) {
           var text = window.prompt("给「" + task.title + "」贴一张便利贴：");
           if (!text) return;
           api("/api/shared/note" + q + "&task=" + task.id + "&text=" + encodeURIComponent(text))
-            .then(loadSharedTasks).catch(function (err) { setStatus(err.message, "err"); });
+            .then(loadSharedTasks).catch(function (err) { sharedDetailError(err.message); });
         });
         li.appendChild(check);
         li.appendChild(title);
@@ -4952,10 +4965,11 @@ window.addEventListener("error", function (event) {
     var title = $("sharedTaskTitle").value.trim();
     if (!title || !currentShared) return;
     var q = "?owner=" + encodeURIComponent(currentShared.owner) + "&id=" + encodeURIComponent(currentShared.id);
+    $("sharedInviteMsg").hidden = true;
     api("/api/shared/add" + q + "&title=" + encodeURIComponent(title)).then(function () {
       $("sharedTaskTitle").value = "";
       return loadSharedTasks();
-    }).catch(function (err) { setStatus(err.message, "err"); });
+    }).catch(function (err) { sharedDetailError(err.message); });
   });
 
   $("sharedInviteForm").addEventListener("submit", function (event) {
