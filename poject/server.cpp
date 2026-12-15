@@ -1440,7 +1440,7 @@ int main(int argc, char* argv[]) {
             const std::string cookieCsrf = cookieValue(headerValue(request, "Cookie:"), "tj_csrf");
             const std::string headerCsrf = headerValue(request, "X-CSRF:");
             if (cookieCsrf.empty() || cookieCsrf != headerCsrf) {
-                respond(client, 403, "Forbidden", "application/json", errorJson("csrf blocked"));
+                respond(client, 403, "Forbidden", "application/json", errorJson("csrf blocked"), "X-CSRF-Failed: 1\r\n");
                 shutdown(client, SD_SEND);
                 closesocket(client);
                 return;

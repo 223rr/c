@@ -3054,6 +3054,19 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     .confirm-mask { border-radius: 20px 20px 8px 8px; }
     .undo-bar { bottom: 14px; }
   }
+  /* 寄信选搭子 */
+  .letter-pals { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 10px; }
+  .lp-label { flex: 0 0 auto; font-size: 12px; color: var(--ink-soft); padding-top: 6px; }
+  .lp-list { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 auto; min-width: 0; }
+  .lp-chip {
+    font: inherit; font-size: 12.5px; color: #5c503f; cursor: pointer;
+    background: #fbf3df; border: 1px solid #e6dcc2; border-radius: 999px; padding: 4px 11px;
+    max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .lp-chip:hover { border-color: var(--red); color: var(--red); }
+  .lp-chip.on { background: var(--red); border-color: var(--red); color: #fff6e6; font-weight: 700; }
+  .lp-chip.off { color: #a79c86; border-style: dashed; background: #f7f1e3; }
+  .lp-empty { font-size: 12px; color: #8a7d63; padding-top: 5px; }
 </style>
 </head>
 <body>
@@ -3432,8 +3445,12 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <button class="close" id="letterClose" type="button" aria-label="关闭">×</button>
   </div>
   <div class="drawer-body">
+    <div class="letter-pals" id="letterPals">
+      <span class="lp-label">选搭子</span>
+      <div class="lp-list" id="lpList"></div>
+    </div>
     <form class="letter-form" id="letterForm">
-      <input type="text" id="letterTo" placeholder="寄给谁（输入对方账号）" maxlength="20" required>
+      <input type="text" id="letterTo" placeholder="点上面的搭子，或直接输入对方账号" maxlength="20" required>
       <select id="letterStyle">
         <option value="postcard">复古明信片</option>
         <option value="kraft">牛皮纸信纸</option>
@@ -3836,8 +3853,8 @@ window.addEventListener("error", function (event) {
       location.href = "/login";
       throw new Error("login required");
     }
-    if (res.status === 403) {
-      // CSRF 失效（例如升级前的老会话），回登录页重新拿令牌
+    // 只有「CSRF 失效」的 403 才回登录页；业务 403（对方拉窗帘、密码不对等）按普通错误内联提示
+    if (res.status === 403 && res.headers && res.headers.get("X-CSRF-Failed") === "1") {
       location.href = "/login";
       throw new Error("csrf expired");
     }
@@ -5964,6 +5981,47 @@ window.addEventListener("error", function (event) {
     });
   });
   /* ---------- 信箱 ---------- */
+  function syncLetterPals() {
+    var to = ($("letterTo") && $("letterTo").value || "").trim();
+    Array.prototype.forEach.call(document.querySelectorAll("#lpList .lp-chip"), function (btn) {
+      var on = btn.dataset.name === to;
+      btn.classList.toggle("on", on);
+      btn.setAttribute("aria-pressed", String(on));
+    });
+  }
+  function renderLetterPals() {
+    var box = $("lpList");
+    if (!box) return;
+    box.innerHTML = "";
+    api("/api/buddies").then(function (data) {
+      var items = data.items || [];
+      if (!items.length) {
+        box.appendChild(el("span", "lp-empty", "还没有搭子，直接输入账号也能寄"));
+        return;
+      }
+      items.forEach(function (item) {
+        var hidden = item.today < 0;
+        var btn = el("button", "lp-chip" + (hidden ? " off" : ""), item.name);
+        btn.type = "button";
+        btn.dataset.name = item.name;
+        btn.title = hidden ? "对方拉上了窗帘，暂时收不到信" : "寄给 " + item.name;
+        btn.addEventListener("click", function () {
+          if (hidden) {
+            toast("对方拉上了窗帘，暂时收不到信", "ok");
+            return;
+          }
+          $("letterTo").value = item.name;
+          syncLetterPals();
+          $("letterText").focus();
+        });
+        box.appendChild(btn);
+      });
+      syncLetterPals();
+    }).catch(function () {});
+  }
+  if ($("letterTo")) {
+    $("letterTo").addEventListener("input", syncLetterPals);
+  }
   function openLetters() {
     closeAllDrawers();
     setTabActive("openLetters");
@@ -5973,6 +6031,7 @@ window.addEventListener("error", function (event) {
     $("letterDrawer").setAttribute("aria-hidden", "false");
     loadLetters();
     loadPrefs();
+    renderLetterPals();
     localStorage.setItem("tj_mail_seen", new Date().toLocaleDateString());
     if ($("mailDot") && !$("mailDot").hidden) showStampPop();
     $("mailDot").hidden = true;
