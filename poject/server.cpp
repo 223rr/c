@@ -2297,12 +2297,40 @@ self.addEventListener("fetch", function (event) {
                 prefs["privacy"] = wanted;
                 savePrefs(dataPath, prefs);
             }
+            // 自定义标签列表（标签抽屉里新建、删除时维护；逗号或空格分隔）
+            bool hasTagsParam = false;
+            for (const auto& item : query) {
+                if (item.first == "tags") { hasTagsParam = true; break; }
+            }
+            if (hasTagsParam) {
+                std::string cleaned = queryValue(query, "tags");
+                std::replace(cleaned.begin(), cleaned.end(), ',', ' ');
+                std::istringstream parts(cleaned);
+                std::string tag;
+                std::vector<std::string> uniqueTags;
+                std::string joined;
+                while (parts >> tag) {
+                    while (!tag.empty() && tag[0] == '#') tag.erase(tag.begin());
+                    if (tag.empty()) continue;
+                    if (tag.size() > 12) tag = tag.substr(0, 12);
+                    if (std::find(uniqueTags.begin(), uniqueTags.end(), tag) != uniqueTags.end()) continue;
+                    uniqueTags.push_back(tag);
+                    if (uniqueTags.size() >= 20) break;
+                    if (!joined.empty()) joined += ' ';
+                    joined += tag;
+                }
+                prefs["tags"] = joined;
+                savePrefs(dataPath, prefs);
+            }
             std::string privacy = "buddies";
             if (prefs.count("privacy") && !prefs["privacy"].empty()) privacy = prefs["privacy"];
             std::string email;
             if (prefs.count("email")) email = prefs["email"];
+            std::string tagList;
+            if (prefs.count("tags")) tagList = prefs["tags"];
             respond(client, 200, "OK", "application/json",
-                    "{\"privacy\":\"" + jsonEscape(privacy) + "\",\"email\":\"" + jsonEscape(email) + "\"}");
+                    "{\"privacy\":\"" + jsonEscape(privacy) + "\",\"email\":\"" + jsonEscape(email) +
+                    "\",\"tags\":\"" + jsonEscape(tagList) + "\"}");
         } else if (path == "/api/letters") {
             std::ostringstream out;
             out << "{\"items\":[";

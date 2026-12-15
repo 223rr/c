@@ -2660,6 +2660,19 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     .meta { font-size: 11.5px; }
     .buddy-item.stamp { width: calc(50% - 8px); }
   }
+  .tag-add { display: flex; gap: 8px; margin-bottom: 10px; }
+  .tag-add input {
+    flex: 1 1 auto; min-width: 0; font: inherit; font-size: 14px; color: var(--ink);
+    background: transparent; border: 0; border-bottom: 1px dashed rgba(205, 193, 165, .9);
+    padding: 5px 2px; outline: none;
+  }
+  .tag-add input:focus { border-bottom: 1.5px solid var(--red); }
+  .tag-suggest { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .tag-suggest button {
+    font: inherit; font-size: 11.5px; color: #6d6656; cursor: pointer;
+    background: #fbf3df; border: 1px solid #e6dcc2; border-radius: 999px; padding: 2px 8px;
+  }
+  .tag-suggest button:hover { color: var(--red); border-color: var(--red); }
 </style>
 </head>
 <body>
@@ -2794,6 +2807,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       <div class="pop" id="popTags" hidden>
         <span class="pop-label">标签（空格分隔）</span>
         <input type="text" id="tags" placeholder="工作 生活" maxlength="60" aria-label="标签">
+        <div class="tag-suggest" id="tagSuggest"></div>
       </div>
       <div class="pop" id="popRepeat" hidden>
         <span class="pop-label">重复</span>
@@ -2943,8 +2957,13 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <button class="close" id="tagClose" type="button" aria-label="关闭">×</button>
   </div>
   <div class="drawer-body">
+    <form class="tag-add" id="tagAddForm">
+      <input type="text" id="newTag" placeholder="新建标签，比如 读书" maxlength="12" aria-label="新标签名">
+      <button type="submit" class="btn-paper">新建</button>
+    </form>
+    <div class="form-err" id="tagErr" role="alert" hidden></div>
     <ul class="taglist" id="tagList"></ul>
-    <p class="drawer-hint" id="tagHint">标签会出现在任务行上，点标签可以筛出同类任务。</p>
+    <p class="drawer-hint" id="tagHint">标签会出现在任务行上，点标签可以筛出同类任务；右边的 ✎ ⤳ ✕ 可以重命名、合并或删除。</p>
   </div>
 </aside>
 
@@ -4007,6 +4026,9 @@ window.addEventListener("error", function (event) {
   });
 
   $("clearDone").addEventListener("click", function () {
+    var doneCount = (lastList || []).filter(function (task) { return task.done; }).length;
+    if (!doneCount) { setStatus("没有已完成的任务", "ok"); return; }
+    if (!window.confirm("永久清空 " + doneCount + " 条已完成任务？它们不会进入回收站。")) return;
     api("/api/clear-done").then(function (data) {
       return refresh().then(function () {
         setStatus(data.removed ? "已清空 " + data.removed + " 条已完成任务" : "没有已完成的任务", "ok");
@@ -4485,10 +4507,20 @@ window.addEventListener("error", function (event) {
       });
       return chain;
     }).then(function () {
+      // 同步自定义标签列表
+      if (to) {
+        customTags = customTags.filter(function (item) { return item !== from; });
+        if (customTags.indexOf(to) < 0) customTags.push(to);
+      } else {
+        customTags = customTags.filter(function (item) { return item !== from; });
+      }
+      return saveCustomTags().catch(function () {});
+    }).then(function () {
       toast(to ? (merge ? "已合并到 #" + to : "已重命名为 #" + to) : "标签已删除", "ok");
       return openTags();
     }).catch(function (err) { setStatus(err.message, "err"); });
   }
+  function itemExists() { return true; }
   function openTags() {
     api("/api/tasks").then(function (data) {
       var counts = {};
@@ -4500,7 +4532,10 @@ window.addEventListener("error", function (event) {
 
       var list = $("tagList");
       list.innerHTML = "";
-      var names = Object.keys(counts).sort();
+      var nameSet = {};
+      Object.keys(counts).forEach(function (tag) { nameSet[tag] = true; });
+      customTags.forEach(function (tag) { nameSet[tag] = true; });
+      var names = Object.keys(nameSet).sort();
       if (!names.length) {
         var empty = document.createElement("li");
         empty.className = "empty-line";
@@ -4522,7 +4557,7 @@ window.addEventListener("error", function (event) {
           refresh().catch(function (err) { setStatus(err.message, "err"); });
         });
         li.appendChild(btn);
-        li.appendChild(el("span", "tagcount", counts[tag] + " 条"));
+        li.appendChild(el("span", "tagcount", (counts[tag] || 0) + " 条"));
         li.appendChild(makeTagAction("✎", "重命名标签 #" + tag, function () {
           var next = window.prompt("把 #" + tag + " 重命名为：", tag);
           if (next === null) return;
@@ -4550,6 +4585,32 @@ window.addEventListener("error", function (event) {
     }).catch(function (err) { setStatus(err.message, "err"); });
   }
 
+  $("tagAddForm").addEventListener("submit", function (event) {
+    event.preventDefault();
+    var raw = $("newTag").value.trim().replace(/^#+/, "");
+    var err = $("tagErr");
+    err.hidden = true;
+    if (!raw) { err.hidden = false; err.textContent = "写一个标签名"; return; }
+    if (raw.indexOf(" ") >= 0 || raw.length > 12) {
+      err.hidden = false;
+      err.textContent = "标签最多 12 个字，也不能带空格";
+      return;
+    }
+    if (customTags.indexOf(raw) >= 0) {
+      err.hidden = false;
+      err.textContent = "已经有这个标签了";
+      return;
+    }
+    customTags.push(raw);
+    saveCustomTags().then(function () {
+      $("newTag").value = "";
+      toast("已新建标签 #" + raw, "ok");
+      return openTags();
+    }).catch(function (e) {
+      err.hidden = false;
+      err.textContent = e.message || "新建失败";
+    });
+  });
   $("openTags").addEventListener("click", openTags);
   $("tagClose").addEventListener("click", closeTags);
   $("tagBack").addEventListener("click", closeTags);
@@ -5015,11 +5076,39 @@ window.addEventListener("error", function (event) {
   $("letterClose").addEventListener("click", closeLetters);
   $("letterBack").addEventListener("click", closeLetters);
 
+  var customTags = [];
   function loadPrefs() {
     return api("/api/prefs").then(function (data) {
       if ($("privacySel")) $("privacySel").value = data.privacy || "buddies";
       syncCurtain(data.privacy || "buddies");
+      var raw = (data.tags || "").trim();
+      customTags = raw ? raw.split(/\s+/) : [];
+      renderTagSuggest();
+      if ($("tagDrawer") && $("tagDrawer").classList.contains("show")) openTags();
     }).catch(function () {});
+  }
+
+  function saveCustomTags() {
+    return api("/api/prefs?tags=" + encodeURIComponent(customTags.join(" ")));
+  }
+
+  function renderTagSuggest() {
+    var box = $("tagSuggest");
+    if (!box) return;
+    box.innerHTML = "";
+    customTags.forEach(function (tag) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = "#" + tag;
+      b.addEventListener("click", function () {
+        var input = $("tags");
+        var current = input.value.trim().split(/\s+/).filter(Boolean);
+        if (current.indexOf(tag) < 0) current.push(tag);
+        input.value = current.join(" ");
+        input.focus();
+      });
+      box.appendChild(b);
+    });
   }
   if ($("privacySel")) {
     $("privacySel").addEventListener("change", function () {
@@ -5213,7 +5302,17 @@ window.addEventListener("error", function (event) {
         "&text=" + encodeURIComponent(text))
       .then(function () {
         $("reviewModal").classList.remove("show");
-        toast(text || moodValue ? "今日回顾已保存" : "今日回顾已清除", "ok");
+        var baseMsg = text || moodValue ? "今日回顾已保存" : "今日回顾已清除";
+        return api("/api/reviews").then(function (data) {
+          var weekDays = 0;
+          var cutoff = new Date();
+          cutoff.setHours(0, 0, 0, 0);
+          cutoff.setDate(cutoff.getDate() - 6);
+          data.items.forEach(function (item) {
+            if (new Date(item.date + "T00:00:00") >= cutoff) weekDays += 1;
+          });
+          toast(baseMsg + " · 本周已复盘 " + weekDays + " 天", "ok");
+        }).catch(function () { toast(baseMsg, "ok"); });
       })
       .catch(function (err) { setStatus(err.message, "err"); });
   });
@@ -6329,7 +6428,10 @@ window.addEventListener("error", function (event) {
     var dots = $("guideDots").children;
     for (var i = 0; i < dots.length; i++) dots[i].classList.toggle("on", i === guideIndex);
     var spot = $("guideSpot");
-    var el = step.target ? document.querySelector(step.target) : null;
+    var targetSel = step.target;
+    if (window.innerWidth <= 860 && targetSel && targetSel.indexOf("#open") === 0) targetSel = "#moreBtn";
+    var el = targetSel ? document.querySelector(targetSel) : null;
+    if (el && el.getBoundingClientRect().width === 0) el = document.querySelector(".appbar");
     if (el) {
       var box = el.getBoundingClientRect();
       spot.hidden = false;
