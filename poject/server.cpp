@@ -2207,12 +2207,20 @@ self.addEventListener("fetch", function (event) {
                 const std::string privacy = privacyOf(baseDir, name);
                 const bool hidden = (privacy == "private");
                 const BuddyState state = hidden ? BuddyState{ name, -1, -1 } : buddyStateOf(baseDir, name);
-                if (!hidden && state.today > 0) ++presence;
+                bool atDesk = false;
+                if (!hidden && state.today > 0) {
+                    const std::map<std::string, std::string> buddyPrefs = loadPrefs(userDataDir(baseDir, sanitizeUser(name)) + TJ_SEP + "tasks.txt");
+                    auto offIt = buddyPrefs.find("offdesk");
+                    const std::string buddyOff = offIt == buddyPrefs.end() ? std::string() : offIt->second;
+                    atDesk = buddyOff != todayStr;
+                }
+                if (atDesk) ++presence;
                 if (!firstItem) items << ",";
                 firstItem = false;
                 items << "{\"name\":\"" << jsonEscape(name) << "\""
                       << ",\"today\":" << state.today
-                      << ",\"streak\":" << state.streak;
+                      << ",\"streak\":" << state.streak
+                      << ",\"desk\":" << (atDesk ? "true" : "false");
                 // 我有没有给 TA 盖过章、TA 今天收到几枚
                 std::string myStamp;
                 const std::vector<std::string> targetStamps =
@@ -2341,6 +2349,18 @@ self.addEventListener("fetch", function (event) {
             saveAppearance("paper", {"plain", "lined", "grid", "kraft", "white"});
             saveAppearance("font", {"hand", "print", "round"});
             saveAppearance("accent", {"red", "blue", "green"});
+            // 手账桌「收工」：记录今天已结束在场（空值=回到桌前）
+            for (const auto& item : query) {
+                if (item.first != "offdesk") continue;
+                const std::string value = trim(item.second);
+                if (value.empty()) {
+                    prefs.erase("offdesk");
+                    savePrefs(dataPath, prefs);
+                } else if (value.size() == 10 && value[4] == '-' && value[7] == '-') {
+                    prefs["offdesk"] = value;
+                    savePrefs(dataPath, prefs);
+                }
+            }
             // 新手引导是否已看过（跨设备持久化，避免换浏览器/清缓存后重复弹出）
             for (const auto& item : query) {
                 if (item.first != "guided") continue;
@@ -2356,11 +2376,12 @@ self.addEventListener("fetch", function (event) {
             if (prefs.count("email")) email = prefs["email"];
             std::string tagList;
             if (prefs.count("tags")) tagList = prefs["tags"];
-            std::string paperPref, fontPref, accentPref, guidedPref;
+            std::string paperPref, fontPref, accentPref, guidedPref, offDeskPref;
             if (prefs.count("paper") && !prefs["paper"].empty()) paperPref = prefs["paper"];
             if (prefs.count("font") && !prefs["font"].empty()) fontPref = prefs["font"];
             if (prefs.count("accent") && !prefs["accent"].empty()) accentPref = prefs["accent"];
             if (prefs.count("guided")) guidedPref = prefs["guided"];
+            if (prefs.count("offdesk")) offDeskPref = prefs["offdesk"];
             respond(client, 200, "OK", "application/json",
                     "{\"privacy\":\"" + jsonEscape(privacy) + "\",\"email\":\"" + jsonEscape(email) +
                     "\",\"tags\":\"" + jsonEscape(tagList) +
@@ -2368,6 +2389,7 @@ self.addEventListener("fetch", function (event) {
                     "\",\"font\":\"" + jsonEscape(fontPref) +
                     "\",\"accent\":\"" + jsonEscape(accentPref) +
                     "\",\"guided\":\"" + jsonEscape(guidedPref) +
+                    "\",\"offdesk\":\"" + jsonEscape(offDeskPref) +
                     "\",\"me\":\"" + jsonEscape(currentUser) + "\"}");
         } else if (path == "/api/letters") {
             std::ostringstream out;

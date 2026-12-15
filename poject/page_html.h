@@ -2867,6 +2867,96 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     .bc-links { margin-left: 0; width: 100%; justify-content: flex-end; margin-top: 4px; }
     .seg-privacy button { font-size: 12px; padding: 6px 0; }
   }
+  /* ---------- 今日手账桌 v2（在场 / 收工） ---------- */
+  .desk-modal { max-width: 640px; position: relative; }
+  .desk-modal h2 { margin-bottom: 4px; }
+  .desk-date { margin: 0 0 8px; }
+  .desk-presence { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: #4a4438; margin: 0 0 12px; line-height: 1.6; }
+  .desk-dot { width: 9px; height: 9px; border-radius: 50%; background: #b9ad93; display: inline-block; flex: 0 0 auto; }
+  .desk-dot.on { background: #4c9a55; box-shadow: 0 0 0 3px rgba(76, 154, 85, .18); }
+  .desk-dot.off { background: #b9ad93; }
+  .desk-surface {
+    min-height: 250px; padding: 26px 18px 22px; gap: 16px; align-items: flex-start;
+    background:
+      repeating-linear-gradient(90deg, rgba(70, 45, 20, .10) 0 1px, transparent 1px 22px),
+      repeating-linear-gradient(90deg, rgba(255, 230, 180, .08) 0 2px, transparent 2px 44px),
+      linear-gradient(180deg, #c99a5e, #b9864b 55%, #a9783f);
+    border-radius: 12px;
+    box-shadow: inset 0 0 34px rgba(60, 38, 18, .38), 0 12px 22px -16px rgba(50, 30, 10, .9);
+  }
+  .desk-card {
+    position: relative; width: 232px; max-width: 100%; padding: 12px 12px 10px;
+    border-radius: 4px; color: #3f3324;
+    background: linear-gradient(180deg, #fbf1d6, #f4e6c2);
+    box-shadow: 0 10px 16px -10px rgba(40, 25, 10, .85);
+    transform: rotate(-1.2deg);
+  }
+  .desk-card:nth-of-type(even) { transform: rotate(1.2deg); }
+  .desk-card.mine { background: linear-gradient(180deg, #fff3c2, #f6e4a0); }
+  .desk-card.active { cursor: pointer; }
+  .desk-card.active:hover { box-shadow: 0 12px 18px -10px rgba(40, 25, 10, .95); }
+  .desk-card.selected { outline: 2px solid var(--red); outline-offset: 2px; }
+  .desk-card.dim { opacity: .72; }
+  .desk-card.curtain { background: linear-gradient(180deg, #e9e1cf, #ded4bd); color: #6f6652; }
+  .desk-card::before {
+    content: ""; position: absolute; top: -8px; left: 50%; width: 44px; height: 14px;
+    transform: translateX(-50%) rotate(-2deg); background: rgba(238, 219, 148, .82); border-radius: 1px;
+  }
+  .dc-head { display: flex; align-items: center; gap: 7px; }
+  .dc-avatar {
+    width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(160deg, #c98a5a, #a8673c);
+    color: #fff7ea; font: 700 12px/1 "KaiTi","STKaiti",serif; display: grid; place-items: center; flex: 0 0 auto;
+  }
+  .dc-avatar.me { background: linear-gradient(160deg, #b5534a, #8b3a2b); }
+  .dc-name { font-size: 14.5px; overflow-wrap: anywhere; }
+  .dc-meta { font-size: 12px; color: #6d6350; margin: 6px 0 8px; line-height: 1.6; }
+  .dc-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .dc-chip {
+    font-size: 11px; color: #6d6350; background: rgba(255, 253, 244, .85);
+    border: 1px solid rgba(180, 160, 120, .45); border-radius: 5px; padding: 2px 7px;
+  }
+  .dc-chip.on { color: #3f6140; border-color: #cfdec0; background: #eef5e4; }
+  .dc-chip.off { color: #8a7d63; }
+  .dc-actions { display: flex; gap: 6px; margin-top: 9px; }
+  .dc-btn {
+    font: inherit; font-size: 11.5px; color: #4a4438; cursor: pointer;
+    background: rgba(255, 253, 244, .9); border: 1px solid rgba(180, 160, 120, .55);
+    border-radius: 6px; padding: 4px 10px;
+  }
+  .dc-btn:hover { color: var(--red); border-color: var(--red); }
+  .desk-empty { align-self: center; width: 100%; text-align: center; color: #fff3dd; font-size: 13px; padding: 52px 10px; }
+  .desk-stamp-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 14px 0 4px; border-radius: 8px; padding: 2px 0; }
+  .desk-stamp-row.flash { animation: deskFlash .6s ease; }
+  @keyframes deskFlash { 0% { background: rgba(255, 246, 214, .95); } 100% { background: transparent; } }
+  .desk-stamp-label { font-size: 13px; color: var(--ink-soft); }
+  .desk-stamp-hint { font-size: 12px; color: #8a7d63; }
+  .desk-stamp-chip {
+    font: inherit; font-size: 12.5px; color: #4a4438; cursor: pointer;
+    background: #fffdf4; border: 1px solid #e0d4b8; border-radius: 999px; padding: 5px 14px;
+    box-shadow: var(--shadow-1);
+  }
+  .desk-stamp-chip:hover { color: var(--red); border-color: var(--red); background: #fff6d6; }
+  .desk-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; align-items: stretch; }
+  .desk-btn.ghost {
+    font: inherit; font-size: 13px; color: #4a4438; cursor: pointer; background: #fffdf4;
+    border: 1px solid #e0d4b8; border-radius: 8px; padding: 9px 16px;
+  }
+  .desk-btn.ghost:hover { border-color: var(--red); color: var(--red); }
+  .desk-btn.primary {
+    flex: 1 1 220px; font: inherit; font-size: 14px; font-weight: 700; color: #fff6e6; cursor: pointer;
+    background: linear-gradient(180deg, #b5534a, #9e4232); border: 1px solid rgba(120, 45, 32, .5);
+    border-radius: 8px; padding: 10px 18px; box-shadow: 0 8px 14px -10px rgba(120, 45, 32, .8);
+  }
+  .desk-btn.primary:hover { filter: brightness(1.05); }
+  .desk-footnote { font-size: 11.5px; color: #8a7d63; margin: 10px 0 0; line-height: 1.7; }
+  @media (max-width: 640px) {
+    .desk-modal { max-width: 100%; }
+    .desk-surface { padding: 22px 12px 16px; gap: 12px; }
+    .desk-card { width: 100%; }
+    .desk-actions { flex-direction: column; }
+    .desk-btn.primary { flex: 0 0 auto; order: -1; }
+    .desk-stamp-row { justify-content: center; }
+  }
 </style>
 </head>
 <body>
@@ -3225,15 +3315,20 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 </aside>
 <div class="modal-backdrop" id="deskModal" role="dialog" aria-modal="true" aria-labelledby="deskTitle">
   <div class="modal desk-modal drop-in">
+    <button class="close stats-close" id="deskClose" type="button" aria-label="关闭手账桌">×</button>
     <h2 id="deskTitle">今日手账桌</h2>
-    <p class="hint" id="deskHint"></p>
+    <p class="hint desk-date" id="deskDate"></p>
+    <p class="desk-presence"><span class="desk-dot" id="deskDot"></span><span id="deskPresenceText"></span></p>
     <div class="desk-surface" id="deskSurface"></div>
-    <div class="actions-row center" style="margin-top:14px">
-      <button type="button" class="tape-btn" id="deskClose">收工</button>
+    <div class="desk-stamp-row" id="deskStampRow"></div>
+    <div class="desk-actions">
+      <button type="button" class="desk-btn ghost" id="deskInvite">邀请搭子</button>
+      <button type="button" class="desk-btn ghost" id="deskToStamps">查看邮票</button>
+      <button type="button" class="desk-btn primary" id="deskLeave">收工 · 结束今日在场</button>
     </div>
+    <p class="desk-footnote" id="deskFootnote">「收工」会结束你今天在桌上的在场状态并自动保存手账；仅关闭弹窗不会结束在场。</p>
   </div>
-</div>
-<div class="drawer-backdrop" id="letterBack"></div>
+</div><div class="drawer-backdrop" id="letterBack"></div>
 <aside class="drawer" id="letterDrawer" aria-hidden="true" aria-label="信箱">
   <div class="drawer-head">
     <h2>信箱</h2>
@@ -5145,23 +5240,26 @@ window.addEventListener("error", function (event) {
   }
 
   var myAccountName = "";
+  function copyText(text, okMessage) {
+    if (!text) return;
+    var done = function () { toast(okMessage || "已复制", "ok"); };
+    var fallback = function () {
+      var area = document.createElement("textarea");
+      area.value = text;
+      document.body.appendChild(area);
+      area.select();
+      try { document.execCommand("copy"); done(); } catch (err) { setStatus("复制失败，请手动选择复制", "err"); }
+      area.remove();
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(fallback);
+    } else {
+      fallback();
+    }
+  }
   if ($("copyAccount")) {
     $("copyAccount").addEventListener("click", function () {
-      if (!myAccountName) return;
-      var done = function () { toast("账号已复制：" + myAccountName, "ok"); };
-      var fallback = function () {
-        var area = document.createElement("textarea");
-        area.value = myAccountName;
-        document.body.appendChild(area);
-        area.select();
-        try { document.execCommand("copy"); done(); } catch (err) {}
-        area.remove();
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(myAccountName).then(done).catch(fallback);
-      } else {
-        fallback();
-      }
+      copyText(myAccountName, "账号已复制：" + myAccountName);
     });
   }
 
@@ -5243,46 +5341,238 @@ window.addEventListener("error", function (event) {
     setTimeout(function () { pop.remove(); }, 3100);
   }
   /* ---------- 今日手账桌 / 拍立得视图 / 折纸小鸟 ---------- */
+  /* ---------- 今日手账桌（在场 / 收工） ---------- */
+  var deskData = null;
+  var deskSelected = "";
+
   function openDesk() {
     closeAllDrawers();
-    api("/api/buddies").then(function (data) {
-      var surface = $("deskSurface");
-      surface.innerHTML = "";
-      var mine = el("div", "desk-note mine");
-      mine.appendChild(el("span", "who", "我"));
-      mine.appendChild(el("span", "", "正在这张桌子上写手账"));
-      surface.appendChild(mine);
-
-      data.items.forEach(function (item) {
-        var note = el("div", "desk-note");
-        if (item.today < 0) {
-          note.classList.add("hidden-note");
-          note.appendChild(el("span", "who", item.name));
-          note.appendChild(el("span", "", "拉上了窗帘"));
-        } else if (item.today > 0) {
-          note.classList.add("active");
-          note.appendChild(el("span", "who", item.name));
-          note.appendChild(el("span", "", "今天完成 " + item.today + " 项 · 坚持 " + item.streak + " 天"));
-        } else {
-          note.classList.add("idle");
-          note.appendChild(el("span", "who", item.name));
-          note.appendChild(el("span", "", "今天还没动笔"));
-        }
-        surface.appendChild(note);
-      });
-
-      $("deskHint").textContent = data.presence > 0
-        ? "今天有 " + data.presence + " 位搭子在这张桌子上"
-        : "桌子还空着，等搭子来";
+    Promise.all([
+      api("/api/buddies"),
+      api("/api/prefs"),
+      api("/api/stats?today=" + localTodayISO()).catch(function () { return null; })
+    ]).then(function (results) {
+      var prefs = results[1] || {};
+      if (prefs.me) myAccountName = prefs.me;
+      deskData = { buddies: results[0], prefs: prefs, stats: results[2] };
+      renderDesk();
       $("deskModal").classList.add("show");
     }).catch(function (err) { setStatus(err.message, "err"); });
   }
-  $("deskBtn").addEventListener("click", openDesk);
-  $("deskClose").addEventListener("click", function () { $("deskModal").classList.remove("show"); });
-  $("deskModal").addEventListener("click", function (event) {
-    if (event.target === this) this.classList.remove("show");
-  });
 
+  function deskBuddyCard(item, dim) {
+    var hidden = item.today < 0;
+    var card = el("div", "desk-card" + (hidden ? " curtain" : (item.desk ? " active" : " idle")) + (dim ? " dim" : ""));
+    card.dataset.name = item.name;
+    var head = el("div", "dc-head");
+    head.appendChild(el("span", "dc-avatar", (item.name || "?").slice(0, 1).toUpperCase()));
+    head.appendChild(el("strong", "dc-name", item.name));
+    card.appendChild(head);
+    if (hidden) {
+      card.appendChild(el("div", "dc-meta", "拉上了窗帘，今天只露出「来过」"));
+      return card;
+    }
+    card.appendChild(el("div", "dc-meta", item.desk
+      ? "正在这张桌子上写手账"
+      : (item.today > 0 ? "今天已经收工了" : "今天还没动笔")));
+    var chips = el("div", "dc-chips");
+    if (item.desk) chips.appendChild(el("span", "dc-chip on", "在桌前"));
+    chips.appendChild(el("span", "dc-chip", "今日 " + item.today + " 项"));
+    chips.appendChild(el("span", "dc-chip", "连续 " + item.streak + " 天"));
+    card.appendChild(chips);
+    if (!item.desk) return card;
+    var actions = el("div", "dc-actions");
+    var detail = el("button", "dc-btn", "搭档详情");
+    detail.type = "button";
+    detail.addEventListener("click", function (event) {
+      event.stopPropagation();
+      $("deskModal").classList.remove("show");
+      openBuddyProfile(item);
+    });
+    actions.appendChild(detail);
+    var stampBtn = el("button", "dc-btn", "盖个章");
+    stampBtn.type = "button";
+    stampBtn.addEventListener("click", function (event) {
+      event.stopPropagation();
+      deskSelected = item.name;
+      renderDesk();
+      var row = $("deskStampRow");
+      row.classList.remove("flash");
+      void row.offsetWidth;
+      row.classList.add("flash");
+    });
+    actions.appendChild(stampBtn);
+    card.appendChild(actions);
+    card.addEventListener("click", function () {
+      if (!item.desk) return;
+      deskSelected = item.name;
+      renderDesk();
+    });
+    return card;
+  }
+
+  function renderDesk() {
+    if (!deskData) return;
+    var buddies = deskData.buddies;
+    var prefs = deskData.prefs || {};
+    var stats = deskData.stats;
+    var today = localTodayISO();
+    var offToday = prefs.offdesk === today;
+    var meName = prefs.me || myAccountName || "我";
+    var todayDone = 0;
+    if (stats && stats.days && stats.days.length) {
+      var hit = stats.days.filter(function (d) { return d.date === today; })[0];
+      todayDone = hit ? hit.count : 0;
+    }
+    var dt = new Date();
+    var week = ["日", "一", "二", "三", "四", "五", "六"][dt.getDay()];
+    $("deskDate").textContent = dt.getFullYear() + "年" + (dt.getMonth() + 1) + "月" + dt.getDate() + "日 周" + week +
+      " · 手账桌仅展示今日在场状态";
+
+    var atDesk = buddies.items.filter(function (item) { return item.desk; });
+    var others = buddies.items.filter(function (item) { return !item.desk; });
+
+    var dot = $("deskDot");
+    dot.classList.toggle("on", !offToday);
+    dot.classList.toggle("off", offToday);
+    if (offToday) {
+      $("deskPresenceText").textContent = "你今天已经收工了，点「回到桌前」可以继续写手账。";
+    } else if (atDesk.length) {
+      $("deskPresenceText").textContent = "你正在桌前写手账，" + atDesk.map(function (x) { return x.name; }).join("、") + " 也在桌上。";
+    } else if (buddies.items.length) {
+      $("deskPresenceText").textContent = "你正在桌前写手账，桌上还没有搭子。";
+    } else {
+      $("deskPresenceText").textContent = "你正在桌前写手账；加个搭子一起写更有劲。";
+    }
+
+    var surface = $("deskSurface");
+    surface.innerHTML = "";
+    var mine = el("div", "desk-card mine");
+    var mhead = el("div", "dc-head");
+    mhead.appendChild(el("span", "dc-avatar me", "我"));
+    mhead.appendChild(el("strong", "dc-name", meName));
+    mine.appendChild(mhead);
+    mine.appendChild(el("div", "dc-meta", offToday ? "今天已收工，手账已保存" : "正在这张桌子上写手账"));
+    var mchips = el("div", "dc-chips");
+    mchips.appendChild(el("span", "dc-chip" + (offToday ? " off" : " on"), offToday ? "已收工" : "写作中"));
+    mchips.appendChild(el("span", "dc-chip", "今日 " + todayDone + " 项"));
+    mine.appendChild(mchips);
+    surface.appendChild(mine);
+
+    atDesk.forEach(function (item) { surface.appendChild(deskBuddyCard(item, false)); });
+    others.forEach(function (item) { surface.appendChild(deskBuddyCard(item, true)); });
+    if (!buddies.items.length) {
+      surface.appendChild(el("div", "desk-empty", "桌上还没有搭子，点「邀请搭子」把你的账号发给朋友吧"));
+    }
+
+    if (atDesk.length) {
+      var stillThere = atDesk.some(function (x) { return x.name === deskSelected; });
+      if (!deskSelected || !stillThere) deskSelected = atDesk[0].name;
+    } else {
+      deskSelected = "";
+    }
+    Array.prototype.forEach.call(surface.querySelectorAll(".desk-card[data-name]"), function (node) {
+      node.classList.toggle("selected", node.dataset.name === deskSelected);
+    });
+
+    var row = $("deskStampRow");
+    row.innerHTML = "";
+    row.appendChild(el("span", "desk-stamp-label", atDesk.length ? "给桌上的搭子盖章：" : "给桌上的搭子盖章："));
+    if (!atDesk.length) {
+      row.appendChild(el("span", "desk-stamp-hint", "等搭子也来桌前就能盖章"));
+    } else {
+      if (atDesk.length > 1) {
+        row.appendChild(el("span", "desk-stamp-hint", "已选 " + deskSelected));
+      }
+      ["great", "fire", "hug"].forEach(function (kind) {
+        var chip = el("button", "desk-stamp-chip", STAMP_TEXT[kind]);
+        chip.type = "button";
+        chip.title = "盖给 " + deskSelected;
+        chip.addEventListener("click", function () { deskStamp(kind); });
+        row.appendChild(chip);
+      });
+    }
+
+    var leave = $("deskLeave");
+    leave.textContent = offToday ? "回到桌前 · 继续写手账" : "收工 · 结束今日在场";
+    leave.classList.toggle("ghost", offToday);
+    leave.classList.toggle("primary", !offToday);
+    $("deskFootnote").textContent = offToday
+      ? "你已收工；「回到桌前」会重新出现在搭子的手账桌上。"
+      : "「收工」会结束你今天在桌上的在场状态并自动保存手账；仅关闭弹窗不会结束在场。";
+  }
+
+  function deskStamp(kind) {
+    if (!deskSelected) {
+      setStatus("先选一位桌上的搭子", "err");
+      return;
+    }
+    var target = deskSelected;
+    api("/api/buddy/stamp?name=" + encodeURIComponent(target) + "&kind=" + kind)
+      .then(function () {
+        toast("给 " + target + " 盖了一枚「" + STAMP_TEXT[kind] + "」", "ok");
+        return Promise.all([api("/api/buddies"), api("/api/prefs")]);
+      })
+      .then(function (res) {
+        if (deskData) { deskData.buddies = res[0]; deskData.prefs = res[1] || {}; }
+        renderDesk();
+        loadBuddies();
+      })
+      .catch(function (err) {
+        setStatus(err.message || "盖章失败", "err");
+      });
+  }
+
+  function refreshDeskBuddies() {
+    Promise.all([api("/api/buddies"), api("/api/prefs")]).then(function (res) {
+      if (deskData) { deskData.buddies = res[0]; deskData.prefs = res[1] || {}; }
+      renderDesk();
+    }).catch(function () {});
+  }
+
+  if ($("deskBtn")) {
+    $("deskBtn").addEventListener("click", function () {
+      if ($("buddyDrawer").classList.contains("show")) openDesk();
+      else openDesk();
+    });
+  }
+  if ($("deskClose")) {
+    $("deskClose").addEventListener("click", function () { $("deskModal").classList.remove("show"); });
+  }
+  if ($("deskModal")) {
+    $("deskModal").addEventListener("click", function (event) {
+      if (event.target === this) this.classList.remove("show");
+    });
+  }
+  if ($("deskLeave")) {
+    $("deskLeave").addEventListener("click", function () {
+      if (!deskData) return;
+      var today = localTodayISO();
+      var off = deskData.prefs.offdesk === today;
+      api("/api/prefs?offdesk=" + (off ? "" : encodeURIComponent(today)))
+        .then(function () { return api("/api/prefs"); })
+        .then(function (prefs) {
+          if (deskData) deskData.prefs = prefs || {};
+          renderDesk();
+          toast(off ? "已回到桌前，继续写手账吧" : "已收工，今天的手账保存好了", "ok");
+          return loadBuddies();
+        })
+        .catch(function (err) { setStatus(err.message, "err"); });
+    });
+  }
+  if ($("deskInvite")) {
+    $("deskInvite").addEventListener("click", function () {
+      var name = (deskData && deskData.prefs && deskData.prefs.me) || myAccountName || "";
+      if (!name) { setStatus("还没拿到账号，稍后再试", "err"); return; }
+      copyText(name, "账号已复制：" + name + "，发给朋友即可加你");
+    });
+  }
+  if ($("deskToStamps")) {
+    $("deskToStamps").addEventListener("click", function () {
+      $("deskModal").classList.remove("show");
+      openBuddies();
+    });
+  }
   // 邮票 / 拍立得视图切换
   function applyBuddyView(mode) {
     var polaroid = mode === "polaroid";
