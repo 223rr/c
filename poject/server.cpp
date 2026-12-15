@@ -1421,7 +1421,7 @@ int main(int argc, char* argv[]) {
                 "/api/sticker",   "/api/tagadd", "/api/tagremove", "/api/review", "/api/restore", "/api/trash/purge",
                 "/api/undo",      "/api/clear-done", "/api/decor/update", "/api/decor/remove",
                 "/api/logout",    "/api/account/delete", "/api/buddy/add", "/api/buddy/remove", "/api/buddy/stamp", "/api/prefs", "/api/letter/send",
-                "/api/password", "/api/email/set", "/api/logout-all", "/api/reorder"};
+                "/api/password", "/api/email/set", "/api/logout-all", "/api/reorder", "/api/shared/remind"};
             for (const char* writePath : kWritePaths) {
                 if (path == writePath) {
                     respond(client, 405, "Method Not Allowed", "application/json",
@@ -2454,6 +2454,44 @@ self.addEventListener("fetch", function (event) {
                                     owner, id);
                 }
                 respond(client, 200, "OK", "application/json", "{\"ok\":true}");
+            }
+        } else if (path == "/api/shared/remind") {
+            // 给清单里还没完成的搭子各寄一封提醒信（不走每日一封信额度，仅限清单成员）
+            const std::string owner = trim(queryValue(query, "owner"));
+            const std::string id = trim(queryValue(query, "id"));
+            std::vector<std::string> members;
+            if (!multiUser || currentUser.empty()) {
+                respond(client, 401, "Unauthorized", "application/json", errorJson("login required"));
+            } else if (!sharedAccess(baseDir, currentUser, owner, id, members)) {
+                respond(client, 404, "Not Found", "application/json", errorJson("清单不存在或没有权限"));
+            } else {
+                std::string listName, realOwner;
+                loadSharedMeta(sharedListDir(baseDir, owner, id), listName, realOwner, members);
+                TaskManager sharedTasks;
+                sharedTasks.load(sharedListDir(baseDir, owner, id) + TJ_SEP + "tasks.txt");
+                int openCount = 0;
+                for (const Task& task : sharedTasks.sorted(SortMode::Id)) {
+                    if (!task.done) ++openCount;
+                }
+                if (openCount == 0) {
+                    respond(client, 400, "Bad Request", "application/json", errorJson("清单里的任务都完成了，不用提醒啦"));
+                } else {
+                    int sent = 0;
+                    const std::string text = "「" + (listName.empty() ? id : listName) + "」还有 " +
+                                             std::to_string(openCount) + " 项没完成，一起收个尾吧";
+                    for (const std::string& member : members) {
+                        if (member == currentUser) continue;
+                        if (users.find(member) == users.end()) continue;
+                        if (privacyOf(baseDir, member) == "private") continue;
+                        const std::string dir = userDataDir(baseDir, sanitizeUser(member));
+                        ensureDir(dir);
+                        appendLetter(dir + TJ_SEP + "tasks.txt",
+                                     currentUser + "\t" + localDateString() + "\tdove\t" + escapeLine(text));
+                        ++sent;
+                    }
+                    respond(client, 200, "OK", "application/json",
+                            "{\"ok\":true,\"sent\":" + std::to_string(sent) + ",\"open\":" + std::to_string(openCount) + "}");
+                }
             }
         } else if (path == "/api/shared/list") {
             std::ostringstream out;

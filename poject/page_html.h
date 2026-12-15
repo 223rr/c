@@ -2727,6 +2727,35 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
   .filter-chip.on { background: var(--red); color: #fff6e6; border-color: var(--red); }
   .shared-empty { font-size: 12.5px; color: #8a7d63; padding: 8px 0; list-style: none; }
+  .shared-actions { display: flex; justify-content: flex-end; margin: -2px 0 8px; }
+  /* 搭子主页 */
+  .buddy-profile-modal { position: relative; max-width: 420px; }
+  .bp-head { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+  .bp-face { width: 64px; height: 64px; font-size: 28px; border-radius: 10px; flex: 0 0 auto; }
+  .bp-title h2 { margin: 0 0 2px; font-size: 20px; }
+  .bp-title .hint { margin: 0; }
+  .bp-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+  .bp-stat {
+    background: #fbf3df; border: 1px solid #e6dcc2; border-radius: 8px;
+    padding: 10px 6px; text-align: center;
+  }
+  .bp-stat b { display: block; font-size: 22px; color: var(--red); line-height: 1.2; }
+  .bp-stat span { font-size: 11.5px; color: #6d6656; }
+  .bp-stamps { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .bp-stamps .stamp-chip { font-size: 13px; padding: 6px 12px; }
+  .bp-stamps .muted { font-size: 12.5px; color: #8a7d63; margin: 0; }
+  .bp-stamps button:disabled, .actions-row button:disabled { opacity: .45; cursor: not-allowed; }
+  .buddy-item.stamp .stamp-face, .buddy-item.stamp .buddy-name { cursor: pointer; }
+  .weekly-nav {
+    display: flex; align-items: center; justify-content: center; gap: 14px;
+    margin: 2px 0 8px; font-size: 13px; color: var(--ink-soft);
+  }
+  .weekly-nav button {
+    font: inherit; font-size: 12.5px; color: var(--red); cursor: pointer;
+    background: #fffdf4; border: 1px solid #d8cbb0; border-radius: 999px; padding: 3px 12px;
+  }
+  .weekly-nav button:hover:not(:disabled) { background: #fff6d6; border-color: var(--red); }
+  .weekly-nav button:disabled { opacity: .4; cursor: default; }
 </style>
 </head>
 <body>
@@ -3114,6 +3143,9 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       <strong class="shared-title" id="sharedTitle">清单</strong>
       <div class="shared-summary" id="sharedSummary"></div>
       <div class="shared-filter" id="sharedFilter"></div>
+      <div class="shared-actions">
+        <button type="button" class="inline-icon-btn" id="sharedRemind">提醒未完成搭子</button>
+      </div>
       <ul class="shared-tasks" id="sharedTasks"></ul>
       <form class="inline-form" id="sharedAddForm">
         <input type="text" id="sharedTaskTitle" placeholder="往清单里加一条…" maxlength="120" required>
@@ -3339,11 +3371,35 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   </div>
 </div>
 
+<div class="modal-backdrop" id="buddyProfileModal" role="dialog" aria-modal="true" aria-labelledby="buddyProfileName">
+  <div class="modal drop-in buddy-profile-modal">
+    <button class="close stats-close" id="buddyProfileClose" type="button" aria-label="关闭搭子主页">×</button>
+    <div class="bp-head">
+      <div class="stamp-face bp-face" id="buddyProfileFace">A</div>
+      <div class="bp-title">
+        <h2 id="buddyProfileName">搭子</h2>
+        <p class="hint" id="buddyProfileMeta"></p>
+      </div>
+    </div>
+    <div class="bp-stats" id="buddyProfileStats"></div>
+    <div class="bp-stamps" id="buddyProfileStamps"></div>
+    <div class="actions-row" style="margin-top:14px">
+      <button type="button" class="tape-btn" id="buddyProfileLetter">寄信</button>
+      <button type="button" class="tape-btn" id="buddyProfileDispatch">派活</button>
+      <button type="button" class="cancel" id="buddyProfileDone">收起</button>
+    </div>
+  </div>
+</div>
 <div class="modal-backdrop" id="weeklyModal" role="dialog" aria-modal="true" aria-labelledby="weeklyTitle">
   <div class="modal wide">
     <button class="close stats-close" id="weeklyClose" type="button" aria-label="关闭周报">×</button>
     <h2 id="weeklyTitle">本周手账周报</h2>
     <p class="hint" id="weeklyHint"></p>
+    <div class="weekly-nav">
+      <button type="button" id="weeklyPrev">‹ 上一周</button>
+      <span id="weeklyRange"></span>
+      <button type="button" id="weeklyNext">下一周 ›</button>
+    </div>
     <div class="weekly-preview"><canvas id="weeklyCanvas" width="720" height="960" aria-label="本周周报卡片预览"></canvas></div>
     <div class="weekly-tools">
       <label>遮挡词（空格分隔，含这些词的行会被涂黑）
@@ -4807,9 +4863,12 @@ window.addEventListener("error", function (event) {
         var hidden = item.today < 0;
         li.className = "buddy-item stamp" + (!hidden && item.today > 0 ? "" : " dim");
         var face = el("div", "stamp-face", (item.name || "?").slice(0, 1).toUpperCase());
-        face.title = hidden ? "对方拉上了窗帘" : "今天完成 " + item.today + " 项";
+        face.title = hidden ? "对方拉上了窗帘" : "点开看看 " + item.name + " 的主页";
+        face.addEventListener("click", function () { openBuddyProfile(item); });
         li.appendChild(face);
-        li.appendChild(el("div", "buddy-name", item.name));
+        var nameNode = el("div", "buddy-name", item.name);
+        nameNode.addEventListener("click", function () { openBuddyProfile(item); });
+        li.appendChild(nameNode);
         li.appendChild(el("div", "buddy-meta",
           hidden ? "拉上了窗帘" :
           ("今天 " + item.today + " 项 · 坚持 " + item.streak + " 天" +
@@ -5177,6 +5236,23 @@ window.addEventListener("error", function (event) {
     }).catch(function (err) { setStatus(err.message, "err"); });
   }
 
+  if ($("sharedRemind")) {
+    $("sharedRemind").addEventListener("click", function () {
+      if (!currentShared) return;
+      if (!window.confirm("给清单里还没完成的搭子各寄一封提醒信？")) return;
+      var q = "?owner=" + encodeURIComponent(currentShared.owner) + "&id=" + encodeURIComponent(currentShared.id);
+      $("sharedInviteMsg").hidden = true;
+      api("/api/shared/remind" + q).then(function (data) {
+        var box = $("sharedInviteMsg");
+        box.hidden = false;
+        box.style.color = "#3f6140";
+        box.textContent = data.sent > 0
+          ? "已给 " + data.sent + " 位搭子寄去提醒信"
+          : "搭子今天都拉上了窗帘或没有其他成员可提醒";
+        toast("提醒已寄出", "ok");
+      }).catch(function (err) { sharedDetailError(err.message); });
+    });
+  }
   $("sharedCreate").addEventListener("submit", function (event) {
     event.preventDefault();
     var name = $("sharedName").value.trim();
@@ -6572,26 +6648,115 @@ window.addEventListener("error", function (event) {
       return this;
     };
   }
+  /* ---------- 搭子主页 ---------- */
+  var profileBuddy = null;
+
+  function openBuddyProfile(item) {
+    profileBuddy = item;
+    var hidden = item.today < 0;
+    $("buddyProfileFace").textContent = (item.name || "?").slice(0, 1).toUpperCase();
+    $("buddyProfileName").textContent = item.name;
+    $("buddyProfileMeta").textContent = hidden
+      ? "对方拉上了窗帘，今天只露出「来过」"
+      : "今天完成 " + item.today + " 项 · 连续 " + item.streak + " 天";
+    var stats = $("buddyProfileStats");
+    stats.innerHTML = "";
+    [["今天完成", hidden ? "—" : item.today + " 项"],
+     ["连续天数", hidden ? "—" : item.streak + " 天"],
+     ["今日印章", hidden ? "—" : (item.stamps || 0) + " 枚"]].forEach(function (pair) {
+      var cell = el("div", "bp-stat");
+      cell.appendChild(el("b", "", pair[1]));
+      cell.appendChild(el("span", "", pair[0]));
+      stats.appendChild(cell);
+    });
+    var stamps = $("buddyProfileStamps");
+    stamps.innerHTML = "";
+    if (hidden) {
+      stamps.appendChild(el("p", "muted", "拉上了窗帘，暂时不能盖章或派活；寄信也可能被婉拒"));
+    } else {
+      ["great", "fire", "hug"].forEach(function (kind) {
+        var button = el("button", "stamp-chip" + (item.mine === kind ? " on" : ""), STAMP_TEXT[kind] + (item.mine === kind ? " ✓" : ""));
+        button.type = "button";
+        button.title = "给 TA 盖个章";
+        button.addEventListener("click", function () {
+          api("/api/buddy/stamp?name=" + encodeURIComponent(item.name) + "&kind=" + kind)
+            .then(function () {
+              $("buddyErr").hidden = true;
+              return api("/api/buddies");
+            })
+            .then(function (data) {
+              loadBuddies();
+              var next = (data.items || []).filter(function (x) { return x.name === item.name; })[0];
+              if (next) openBuddyProfile(next);
+              toast("印章已盖给 " + item.name, "ok");
+            })
+            .catch(function (err) {
+              $("buddyErr").hidden = false;
+              $("buddyErr").textContent = err.message || "盖章失败";
+            });
+        });
+        stamps.appendChild(button);
+      });
+    }
+    $("buddyProfileLetter").disabled = hidden;
+    $("buddyProfileDispatch").disabled = hidden;
+    $("buddyProfileModal").classList.add("show");
+  }
+
+  if ($("buddyProfileModal")) {
+    $("buddyProfileClose").addEventListener("click", function () { $("buddyProfileModal").classList.remove("show"); });
+    $("buddyProfileDone").addEventListener("click", function () { $("buddyProfileModal").classList.remove("show"); });
+    $("buddyProfileModal").addEventListener("click", function (event) {
+      if (event.target === this) this.classList.remove("show");
+    });
+    $("buddyProfileLetter").addEventListener("click", function () {
+      if (!profileBuddy) return;
+      $("buddyProfileModal").classList.remove("show");
+      openLetters();
+      $("letterTo").value = profileBuddy.name;
+      $("letterText").focus();
+    });
+    $("buddyProfileDispatch").addEventListener("click", function () {
+      if (!profileBuddy) return;
+      var title = window.prompt("派给 " + profileBuddy.name + " 一项任务：");
+      if (!title) return;
+      api("/api/dispatch?to=" + encodeURIComponent(profileBuddy.name) + "&title=" + encodeURIComponent(title))
+        .then(function () {
+          $("buddyProfileModal").classList.remove("show");
+          flyDove();
+          toast("飞鸽已出发", "ok");
+          return loadBuddies();
+        })
+        .catch(function (err) {
+          $("buddyErr").hidden = false;
+          $("buddyErr").textContent = err.message || "派发失败";
+        });
+    });
+  }
   /* ---------- 周报卡片 ---------- */
   var weeklyData = null;
 
-  function weekDates() {
+  var weeklyWeek = 0;
+
+  function weekDates(shiftDays) {
     var out = [];
     var now = new Date();
     now.setHours(0, 0, 0, 0);
+    var shift = shiftDays || 0;
     for (var i = 6; i >= 0; i--) {
-      var d = new Date(now.getTime() - i * 86400000);
+      var d = new Date(now.getTime() - (i + shift) * 86400000);
       out.push(d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"));
     }
     return out;
   }
 
-  function buildWeekly(data) {
-    var dates = weekDates();
-    var dayCounts = dates.map(function (d) {
-      var hit = data.stats.days.filter(function (x) { return x.date === d; })[0];
-      return hit ? hit.count : 0;
+  function buildWeekly(data, shiftDays) {
+    var dates = weekDates(shiftDays);
+    var doneByDate = {};
+    data.tasks.forEach(function (task) {
+      if (task.doneAt) doneByDate[task.doneAt] = (doneByDate[task.doneAt] || 0) + 1;
     });
+    var dayCounts = dates.map(function (d) { return doneByDate[d] || 0; });
     var weekDone = dayCounts.reduce(function (a, b) { return a + b; }, 0);
     var streak = 0;
     for (var i = data.stats.days.length - 1; i >= 0; i--) {
@@ -6759,6 +6924,19 @@ window.addEventListener("error", function (event) {
     ctx.textAlign = "left";
   }
 
+  var weeklyRaw = null;
+
+  function refreshWeeklyView() {
+    if (!weeklyRaw) return;
+    weeklyData = buildWeekly(weeklyRaw, -weeklyWeek * 7);
+    $("weeklyRange").textContent = weeklyData.dates[0] + " ～ " + weeklyData.dates[6];
+    $("weeklyNext").disabled = weeklyWeek >= 0;
+    $("weeklyPrev").disabled = weeklyWeek <= -11;
+    var label = weeklyWeek === 0 ? "本周" : (Math.abs(weeklyWeek) + " 周前");
+    $("weeklyHint").textContent = label + " · 共 " + weeklyData.total + " 条任务 · 完成 " + weeklyData.done +
+      " 条；可输入遮挡词后保存图片";
+    drawWeekly();
+  }
   function openWeekly() {
     $("moreMenu").hidden = true;
     api("/api/tasks").then(function (taskData) {
@@ -6768,16 +6946,22 @@ window.addEventListener("error", function (event) {
         });
       });
     }).then(function (data) {
-      weeklyData = buildWeekly(data);
-      $("weeklyHint").textContent = "共 " + weeklyData.total + " 条任务 · 完成 " + weeklyData.done + " 条；可输入遮挡词后保存图片";
+      weeklyRaw = data;
+      weeklyWeek = 0;
       $("weeklyMask").value = localStorage.getItem("tj_weekly_mask") || "";
-      drawWeekly();
+      refreshWeeklyView();
       $("weeklyModal").classList.add("show");
     }).catch(function (err) { setStatus(err.message, "err"); });
   }
 
   if ($("openWeekly")) {
     $("openWeekly").addEventListener("click", openWeekly);
+    $("weeklyPrev").addEventListener("click", function () {
+      if (weeklyWeek > -11) { weeklyWeek -= 1; refreshWeeklyView(); }
+    });
+    $("weeklyNext").addEventListener("click", function () {
+      if (weeklyWeek < 0) { weeklyWeek += 1; refreshWeeklyView(); }
+    });
     $("weeklyClose").addEventListener("click", function () { $("weeklyModal").classList.remove("show"); });
     $("weeklyDone").addEventListener("click", function () { $("weeklyModal").classList.remove("show"); });
     $("weeklyModal").addEventListener("click", function (event) {
