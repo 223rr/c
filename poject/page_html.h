@@ -22,7 +22,8 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     /* 主色：砖红 */
     --red: #9e4232;
     --red-deep: #8b3a2b;
-    --red-wash: rgba(158, 66, 50, .10);
+    --red-wash: rgba(var(--red-rgb), .10);
+    --red-rgb: 158, 66, 50;
     --tape: rgba(238, 219, 148, .72);
     /* 圆角与阴影 */
     --radius-sm: 4px;
@@ -322,7 +323,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     background: rgba(255, 246, 214, .9);
   }
   .chip[aria-expanded="true"] {
-    box-shadow: 0 0 0 1px rgba(158, 66, 50, .22) inset;
+    box-shadow: 0 0 0 1px rgba(var(--red-rgb), .22) inset;
   }
   .chip-ico { font-size: 12px; line-height: 1; opacity: .8; }
   /* 悬停时提示可添加；已设置的显示可编辑的铅笔 */
@@ -452,7 +453,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .icon-btn:hover::after {
     content: "";
     position: absolute; left: 2px; right: 2px; bottom: -2px;
-    border-bottom: 1.4px dashed rgba(158, 66, 50, .55);
+    border-bottom: 1.4px dashed rgba(var(--red-rgb), .55);
     border-radius: 50%;
   }
   .icon-btn:active { transform: rotate(-5deg) translateY(1px); }
@@ -770,7 +771,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .buddy-stamps { display: flex; gap: 4px; margin-top: 6px; flex-wrap: wrap; }
   .stamp-chip {
     font: inherit; font-size: 11.5px; line-height: 1; padding: 4px 7px 5px;
-    border: 1px solid rgba(158, 66, 50, .5); border-radius: 50%;
+    border: 1px solid rgba(var(--red-rgb), .5); border-radius: 50%;
     background: rgba(255, 246, 214, .6); color: var(--red); cursor: pointer;
     transition: transform .12s, background .15s;
   }
@@ -838,7 +839,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .shared-notes { list-style: none; margin: 0; padding: 0; }
   .shared-note {
     font-size: 13px; color: #6b6152; background: rgba(255, 246, 214, .8);
-    border-left: 3px solid rgba(158, 66, 50, .35); padding: 6px 9px; margin-bottom: 6px;
+    border-left: 3px solid rgba(var(--red-rgb), .35); padding: 6px 9px; margin-bottom: 6px;
   }
 
   .letter-list { list-style: none; margin: 0; padding: 0; }
@@ -852,7 +853,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .letter-card[data-style="letter"] { background: linear-gradient(180deg, #fffdf6, #f8f4e6); border: 1px solid #e6dfcc; }
   .letter-card::after {
     content: "❤"; position: absolute; right: 10px; bottom: 8px;
-    color: rgba(158, 66, 50, .55); font-size: 12px;
+    color: rgba(var(--red-rgb), .55); font-size: 12px;
   }
   .letter-from { font-size: 12.5px; color: #96896d; }
   .letter-text { font-size: 14.5px; line-height: 1.75; margin-top: 4px; white-space: pre-wrap; }
@@ -881,7 +882,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .upload {
     display: inline-block; margin-top: 8px;
     font-size: 13.5px; color: var(--red); cursor: pointer;
-    border-bottom: 1px dashed rgba(158, 66, 50, .6);
+    border-bottom: 1px dashed rgba(var(--red-rgb), .6);
   }
 
   /* 摆拍：宝丽来风格照片 */
@@ -936,7 +937,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     filter: drop-shadow(0 8px 12px rgba(60, 48, 30, .28));
   }
   .decor img { display: block; width: 100%; height: auto; pointer-events: none; user-select: none; }
-  .decor.selected { outline: 1px dashed rgba(158, 66, 50, .75); outline-offset: 3px; }
+  .decor.selected { outline: 1px dashed rgba(var(--red-rgb), .75); outline-offset: 3px; }
   .decor.selected:active { cursor: grabbing; }
   .decor-tools {
     position: absolute; top: -24px; right: -4px;
@@ -1030,7 +1031,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .trash button {
     font: inherit; font-size: 13px; color: var(--red);
     background: none; border: 0; padding: 0; cursor: pointer;
-    border-bottom: 1px dashed rgba(158, 66, 50, .6);
+    border-bottom: 1px dashed rgba(var(--red-rgb), .6);
   }
   .trash .empty-line { color: #a2977c; font-size: 14px; border: 0; }
 
@@ -1080,7 +1081,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .stat-num {
     display: block; font-size: 30px; line-height: 1.15; color: var(--red);
     letter-spacing: .02em;
-    text-shadow: 0 0 1.5px rgba(158, 66, 50, .35), .6px .8px 0 rgba(158, 66, 50, .18);
+    text-shadow: 0 0 1.5px rgba(var(--red-rgb), .35), .6px .8px 0 rgba(var(--red-rgb), .18);
   }
   .stat-label {
     display: block; margin-top: 5px; font-size: 11.5px; letter-spacing: .14em;
@@ -1252,7 +1253,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
 
   /* ---------- 到期提醒弹窗 ---------- */
-  .remind-modal h2 { display: flex; align-items: center; gap: 8px; border-bottom-color: rgba(158, 66, 50, .18); }
+  .remind-modal h2 { display: flex; align-items: center; gap: 8px; border-bottom-color: rgba(var(--red-rgb), .18); }
   .remind-modal h2.urgent { color: #b03a28; }
   .remind-icon { font-size: 18px; transform: rotate(-8deg); display: inline-block; }
   .remind-modal ul {
@@ -1293,7 +1294,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     transition: color .18s, border-color .18s, transform .18s;
     box-shadow: none;
   }
-  .modal .remind-check:hover { border-color: var(--red); color: rgba(158, 66, 50, .25); }
+  .modal .remind-check:hover { border-color: var(--red); color: rgba(var(--red-rgb), .25); }
   .modal .remind-check.done {
     color: var(--red); border-color: var(--red);
     transform: rotate(-8deg) scale(1.06);
@@ -1306,7 +1307,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
   .remind-title::after {
     content: ""; position: absolute; left: 0; top: 55%; width: 100%; height: 1.6px;
-    background: rgba(158, 66, 50, .72);
+    background: rgba(var(--red-rgb), .72);
     transform: scaleX(0); transform-origin: left;
     transition: transform .34s cubic-bezier(.4, 0, .2, 1);
     pointer-events: none;
@@ -1479,7 +1480,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .tagchip {
     font: inherit; font-size: 12.5px; color: var(--red);
     background: rgba(255, 246, 214, .9);
-    border: 1px solid rgba(158, 66, 50, .45);
+    border: 1px solid rgba(var(--red-rgb), .45);
     border-radius: 999px; padding: 1px 10px; cursor: pointer;
   }
   .filterline[hidden] { display: none; }
@@ -1560,7 +1561,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     content: "";
     position: absolute; left: 0; right: 0; top: 55%;
     height: 1.6px;
-    background: rgba(158, 66, 50, .5);
+    background: rgba(var(--red-rgb), .5);
     transform: scaleX(0); transform-origin: left;
     transition: transform .38s cubic-bezier(.4,0,.2,1);
     pointer-events: none;
@@ -1623,7 +1624,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .empty button {
     font: inherit; font-size: 13.5px; color: var(--red);
     background: transparent; border: 0; cursor: pointer;
-    border-bottom: 1px dashed rgba(158,66,50,.6);
+    border-bottom: 1px dashed rgba(var(--red-rgb),.6);
     margin-top: 6px;
   }
 
@@ -1671,7 +1672,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
   .modal h2 {
     margin: 0 0 6px; font-size: 20px; letter-spacing: .08em; color: var(--red);
-    padding-bottom: 8px; border-bottom: 1px solid rgba(158, 66, 50, .18);
+    padding-bottom: 8px; border-bottom: 1px solid rgba(var(--red-rgb), .18);
   }
   .modal .hint { margin: 0 0 6px; font-size: 12.5px; line-height: 1.7; color: #9b9077; }
   .modal ul { margin: 6px 0 14px; max-height: 40vh; overflow: auto; }
@@ -1762,7 +1763,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .moods button {
     display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
     font: inherit; font-size: 13px; color: var(--red);
-    background: #fffdf4; border: 1px solid rgba(158, 66, 50, .55);
+    background: #fffdf4; border: 1px solid rgba(var(--red-rgb), .55);
     border-radius: 999px; padding: 5px 12px; cursor: pointer;
     transition: background .15s, color .15s, border-color .15s;
   }
@@ -1823,7 +1824,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .icon-btn.tab-btn { color: #5f5340; border-color: #d8c9a6; }
   .icon-btn.tab-btn:hover, .icon-btn.tab-btn:focus-visible {
     color: #8a3a2b; background: #fff6d6; transform: translateY(-2px);
-    outline: 2px solid rgba(158, 66, 50, .45); outline-offset: 1px;
+    outline: 2px solid rgba(var(--red-rgb), .45); outline-offset: 1px;
   }
   .icon-btn.tab-btn:active { transform: translateY(1px); }
 
@@ -1838,7 +1839,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .drawer-attrs .chip { font-size: 12px; padding: 3px 10px; }
   .dropzone {
     display: flex; align-items: center; justify-content: center; gap: 6px;
-    border: 1px dashed rgba(158, 66, 50, .45); border-radius: 6px;
+    border: 1px dashed rgba(var(--red-rgb), .45); border-radius: 6px;
     padding: 12px; margin: 8px 0 10px; font-size: 12.5px; color: #96896d;
     cursor: pointer; background: rgba(255, 246, 214, .35);
   }
@@ -1900,7 +1901,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .btn-primary:disabled { opacity: .55; cursor: default; }
   .btn-outline {
     font: inherit; font-size: var(--fs-sm); cursor: pointer; color: var(--red);
-    background: transparent; border: 1px solid rgba(158, 66, 50, .5);
+    background: transparent; border: 1px solid rgba(var(--red-rgb), .5);
     border-radius: var(--radius-sm); padding: 6px 14px;
   }
   .btn-outline:hover { background: var(--red-wash); }
@@ -1950,7 +1951,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
   .toast.ok { background: rgba(63, 97, 64, .95); }
-  .toast.err { background: rgba(158, 66, 50, .95); }
+  .toast.err { background: rgba(var(--red-rgb), .95); }
 
   /* 骨架屏与失败态 */
   .skeleton-row { padding: 14px 6px; border-bottom: 1px dashed var(--rule); }
@@ -1966,7 +1967,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .load-error .art { color: var(--ink-soft); margin-bottom: 10px; }
   .load-error button {
     font: inherit; font-size: var(--fs-sm); color: var(--red);
-    background: transparent; border: 1px solid rgba(158, 66, 50, .5);
+    background: transparent; border: 1px solid rgba(var(--red-rgb), .5);
     border-radius: var(--radius-sm); padding: 5px 14px; cursor: pointer;
   }
 
@@ -2089,7 +2090,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .inline-icon-btn {
     flex: 0 0 auto; font: inherit; font-size: 12px; line-height: 1; white-space: nowrap;
     color: var(--red); background: #fffdf4; cursor: pointer;
-    border: 1px solid rgba(158, 66, 50, .45); border-radius: var(--radius-pill);
+    border: 1px solid rgba(var(--red-rgb), .45); border-radius: var(--radius-pill);
     padding: 5px 9px; transition: background .15s, transform .15s;
   }
   .inline-icon-btn:hover { background: var(--red-wash); transform: translateY(-1px); }
@@ -2201,8 +2202,8 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     animation: urgentPulse 2.8s ease-in-out infinite;
   }
   @keyframes urgentPulse {
-    0%, 100% { opacity: 1; box-shadow: 0 0 0 rgba(158, 66, 50, 0); }
-    50% { opacity: .55; box-shadow: 0 0 6px rgba(158, 66, 50, .55); }
+    0%, 100% { opacity: 1; box-shadow: 0 0 0 rgba(var(--red-rgb), 0); }
+    50% { opacity: .55; box-shadow: 0 0 6px rgba(var(--red-rgb), .55); }
   }
 
   /* 页脚：手写语录 + 清空金印 */
@@ -2291,7 +2292,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .sort-hint {
     display: flex; align-items: center; gap: 8px; margin: 6px 0 8px;
     font-size: 12px; color: #7a6c50; background: rgba(255, 246, 214, .8);
-    border-left: 3px solid rgba(158, 66, 50, .4); border-radius: 3px;
+    border-left: 3px solid rgba(var(--red-rgb), .4); border-radius: 3px;
     padding: 6px 8px 6px 10px; transform: rotate(-.4deg);
   }
   .sort-hint[hidden] { display: none; }
@@ -2335,7 +2336,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .empty-action {
     display: block; margin: 8px auto 4px; font: inherit; font-size: 12.5px;
     color: var(--red); background: #fffdf4; cursor: pointer;
-    border: 1px solid rgba(158, 66, 50, .45); border-radius: 999px;
+    border: 1px solid rgba(var(--red-rgb), .45); border-radius: 999px;
     padding: 5px 14px;
   }
   .empty-action:hover { background: var(--red-wash); }
@@ -2360,7 +2361,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
   .corner-tools .icon-btn.tab-btn.active {
     color: var(--red); background: #fff6d6;
-    border-color: #cdbf9f; box-shadow: 0 2px 0 rgba(158, 66, 50, .35);
+    border-color: #cdbf9f; box-shadow: 0 2px 0 rgba(var(--red-rgb), .35);
   }
   .corner-tools .icon-btn.tab-btn[aria-disabled="true"] {
     color: #b3a88e; background: #f6efdd; cursor: not-allowed;
@@ -2611,7 +2612,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
   .trash-foot button {
     font: inherit; font-size: 12px; color: var(--red); background: transparent;
-    border: 1px solid rgba(158, 66, 50, .45); border-radius: 6px; padding: 4px 10px; cursor: pointer;
+    border: 1px solid rgba(var(--red-rgb), .45); border-radius: 6px; padding: 4px 10px; cursor: pointer;
   }
   /* ---------- P0 统一与移动端收口 ---------- */
   .buddy-add button {
@@ -2686,6 +2687,46 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .appnav .icon-btn.tab-btn[aria-disabled="true"]:hover {
     transform: none;
   }
+  /* 强调色主题（跨设备同步） */
+  body[data-accent="blue"] {
+    --red: #2f5d8a; --red-deep: #244b70;
+    --red-wash: rgba(47, 93, 138, .10); --red-rgb: 47, 93, 138;
+  }
+  body[data-accent="green"] {
+    --red: #3f6140; --red-deep: #33503a;
+    --red-wash: rgba(63, 97, 64, .10); --red-rgb: 63, 97, 64;
+  }
+  .offline-banner {
+    position: sticky; top: 58px; z-index: 18;
+    margin: 0 0 12px; padding: 8px 12px; font-size: 12.5px; line-height: 1.7;
+    color: #6b4a12; background: #fff3cf; border: 1px solid #ecd9a4;
+    border-radius: 6px; box-shadow: var(--shadow-1);
+  }
+  .offline-banner[hidden] { display: none; }
+  /* 周报卡片 */
+  .weekly-preview { text-align: center; margin: 6px 0 12px; }
+  #weeklyCanvas {
+    width: 100%; max-width: 330px; height: auto; border-radius: 10px;
+    box-shadow: 0 18px 34px -22px rgba(90, 74, 40, .8); border: 1px solid #e3d8bd;
+  }
+  .weekly-tools {
+    display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; color: var(--ink-soft);
+  }
+  .weekly-tools label { display: flex; flex-direction: column; gap: 4px; letter-spacing: 0; font-family: inherit; }
+  .weekly-tools input {
+    font: inherit; font-size: 13.5px; color: var(--ink); background: transparent;
+    border: 0; border-bottom: 1px dashed rgba(205, 193, 165, .9); padding: 4px 2px; outline: none;
+  }
+  .weekly-tools input:focus { border-bottom: 1.5px solid var(--red); }
+  .weekly-tools .tape-btn { align-self: flex-end; }
+  .shared-summary { font-size: 12px; color: #7f745c; margin: -4px 0 8px; }
+  .shared-filter { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .filter-chip {
+    font: inherit; font-size: 11.5px; color: #6d6656; cursor: pointer;
+    background: #fbf3df; border: 1px solid #e6dcc2; border-radius: 999px; padding: 2px 10px;
+  }
+  .filter-chip.on { background: var(--red); color: #fff6e6; border-color: var(--red); }
+  .shared-empty { font-size: 12.5px; color: #8a7d63; padding: 8px 0; list-style: none; }
 </style>
 </head>
 <body>
@@ -2718,6 +2759,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         <span class="grp-title">数据</span>
         <button type="button" id="openTrash"><span class="ico">🗑</span>回收站</button>
         <button type="button" id="openImport"><span class="ico">📥</span>导入任务</button>
+        <button type="button" id="openWeekly"><span class="ico">📊</span>本周周报卡片</button>
         <a href="/api/export.md"><span class="ico">📄</span>导出 Markdown</a>
         <a href="/api/export.json"><span class="ico">💾</span>导出备份 JSON</a>
         <a href="/api/backup.txt"><span class="ico">🕰</span>下载每日快照</a>
@@ -2763,6 +2805,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     </div>
   </aside>
   <section class="sheet">
+    <div class="offline-banner" id="offlineBanner" hidden role="status"></div>
     <div class="decor-layer" id="decorLayer" aria-hidden="true"></div>
     <span class="tape" aria-hidden="true"></span>
     <svg class="clip" viewBox="0 0 34 64" fill="none" stroke="currentColor" stroke-width="2.4"
@@ -3069,6 +3112,8 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <div class="shared-detail" id="sharedDetail" hidden>
       <button type="button" class="back-link" id="sharedBackBtn">‹ 返回列表</button>
       <strong class="shared-title" id="sharedTitle">清单</strong>
+      <div class="shared-summary" id="sharedSummary"></div>
+      <div class="shared-filter" id="sharedFilter"></div>
       <ul class="shared-tasks" id="sharedTasks"></ul>
       <form class="inline-form" id="sharedAddForm">
         <input type="text" id="sharedTaskTitle" placeholder="往清单里加一条…" maxlength="120" required>
@@ -3153,8 +3198,8 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 </div>
 <div class="modal-backdrop" id="soundModal" role="dialog" aria-modal="true" aria-labelledby="soundTitle">
   <div class="modal sound-modal">
-    <h2 id="soundTitle">声音</h2>
-    <p class="hint">按钮音效与背景音乐都可以换成自己的音频文件</p>
+    <h2 id="soundTitle">外观与声音</h2>
+    <p class="hint">字体、强调色与音频都会同步到你的账号</p>
 
     <div class="set-row">
       <span class="set-label">字体</span>
@@ -3162,6 +3207,15 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         <option value="hand">手写体</option>
         <option value="print">印刷体</option>
         <option value="round">圆体</option>
+      </select>
+    </div>
+
+    <div class="set-row">
+      <span class="set-label">强调色</span>
+      <select id="accentSel" class="mini-select" aria-label="强调色">
+        <option value="red">砖红</option>
+        <option value="blue">黛蓝</option>
+        <option value="green">墨绿</option>
       </select>
     </div>
 
@@ -3285,6 +3339,23 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   </div>
 </div>
 
+<div class="modal-backdrop" id="weeklyModal" role="dialog" aria-modal="true" aria-labelledby="weeklyTitle">
+  <div class="modal wide">
+    <button class="close stats-close" id="weeklyClose" type="button" aria-label="关闭周报">×</button>
+    <h2 id="weeklyTitle">本周手账周报</h2>
+    <p class="hint" id="weeklyHint"></p>
+    <div class="weekly-preview"><canvas id="weeklyCanvas" width="720" height="960" aria-label="本周周报卡片预览"></canvas></div>
+    <div class="weekly-tools">
+      <label>遮挡词（空格分隔，含这些词的行会被涂黑）
+        <input type="text" id="weeklyMask" placeholder="例如：公司名 客户名">
+      </label>
+      <button type="button" class="tape-btn" id="weeklyDownload">保存图片</button>
+    </div>
+    <div class="actions-row center" style="margin-top:12px">
+      <button type="button" class="tape-btn" id="weeklyDone">收好</button>
+    </div>
+  </div>
+</div>
 <div class="modal-backdrop" id="reminder" role="dialog" aria-modal="true" aria-labelledby="remindTitle">
   <div class="modal remind-modal drop-in">
     <h2 id="remindTitle"><span class="remind-icon" id="remindIcon">⏰</span><span id="remindTitleText">明天到期</span></h2>
@@ -3873,6 +3944,50 @@ window.addEventListener("error", function (event) {
     });
   }
 
+  /* ---------- 离线只读快照 ---------- */
+  function saveSnapshot(tasks) {
+    try {
+      var payload = JSON.stringify({ at: Date.now(), tasks: tasks || [] });
+      if (payload.length <= 600000) localStorage.setItem("tj_snapshot", payload);
+    } catch (err) {}
+  }
+  function loadSnapshot() {
+    try {
+      var raw = localStorage.getItem("tj_snapshot");
+      if (!raw) return null;
+      var data = JSON.parse(raw);
+      if (!data || !Array.isArray(data.tasks)) return null;
+      return data;
+    } catch (err) { return null; }
+  }
+  function applySnapshotOffline() {
+    var snap = loadSnapshot();
+    if (!snap) return false;
+    var list = snap.tasks.slice();
+    if (state.tag) {
+      list = list.filter(function (task) { return (task.tags || []).indexOf(state.tag) >= 0; });
+    }
+    if (state.dir === "desc") list = list.slice().reverse();
+    render(list);
+    applyCustomMode();
+    updateFilterLine();
+    var banner = $("offlineBanner");
+    if (banner) {
+      var at = new Date(snap.at || Date.now());
+      banner.hidden = false;
+      banner.textContent = "离线中 · 正在显示 " + (at.getMonth() + 1) + "/" + at.getDate() + " " +
+        String(at.getHours()).padStart(2, "0") + ":" + String(at.getMinutes()).padStart(2, "0") +
+        " 同步的手账，恢复网络后会自动刷新（离线时无法修改）";
+    }
+    setStatus("离线：先看看上次同步的手账", "err");
+    return true;
+  }
+  function clearOfflineBanner() {
+    if ($("offlineBanner")) $("offlineBanner").hidden = true;
+  }
+  window.addEventListener("online", function () {
+    refresh().catch(function () {});
+  });
   // 首屏聚合加载：一次请求拿齐 任务 + 统计 + 装饰
   function bootstrapLoad() {
     if (!tasksEl.children.length) showSkeleton();
@@ -3897,6 +4012,12 @@ window.addEventListener("error", function (event) {
           renderDecor();
         }
         lastAllDone = list.length > 0 && list.every(function (task) { return task.done; });
+        saveSnapshot(data.tasks);
+        clearOfflineBanner();
+      })
+      .catch(function (err) {
+        if (applySnapshotOffline()) return;
+        throw err;
       });
   }
   function refresh(freshId) {
@@ -3931,6 +4052,13 @@ window.addEventListener("error", function (event) {
           setTimeout(openReview, 900);
         }
         lastAllDone = allDone;
+        saveSnapshot(data.tasks);
+        clearOfflineBanner();
+      })
+      .catch(function (err) {
+        if (err && err.business) throw err;
+        if (applySnapshotOffline()) return;
+        throw err;
       });
   }
 
@@ -4894,6 +5022,7 @@ window.addEventListener("error", function (event) {
   }
   /* ---------- 共享清单 ---------- */
   var currentShared = null;
+  var sharedFilter = "all";
 
   function openShared() {
     closeAllDrawers();
@@ -4962,6 +5091,7 @@ window.addEventListener("error", function (event) {
   }
   function openSharedDetail(item) {
     currentShared = item;
+    sharedFilter = "all";
     $("sharedTitle").textContent = item.name;
     $("sharedListView").hidden = true;
     $("sharedDetail").hidden = false;
@@ -4975,7 +5105,40 @@ window.addEventListener("error", function (event) {
     return api("/api/shared/tasks" + q).then(function (data) {
       var list = $("sharedTasks");
       list.innerHTML = "";
-      data.tasks.forEach(function (task) {
+      var all = data.tasks || [];
+      var me = data.me || "";
+      var doneCount = all.filter(function (task) { return task.done; }).length;
+      $("sharedSummary").textContent = all.length
+        ? "共 " + all.length + " 项 · 已完成 " + doneCount + " 项 · 还剩 " + (all.length - doneCount) + " 项"
+        : "还没有任务，在下面加一条吧";
+      var filterBox = $("sharedFilter");
+      filterBox.innerHTML = "";
+      [["all", "全部"], ["open", "未完成"], ["done", "已完成"], ["mine", "我完成的"]].forEach(function (pair) {
+        var chip = el("button", "filter-chip" + (sharedFilter === pair[0] ? " on" : ""), pair[1]);
+        chip.type = "button";
+        chip.setAttribute("aria-pressed", String(sharedFilter === pair[0]));
+        chip.addEventListener("click", function () {
+          sharedFilter = pair[0];
+          loadSharedTasks();
+        });
+        filterBox.appendChild(chip);
+      });
+      var visible = all.filter(function (task) {
+        if (sharedFilter === "open") return !task.done;
+        if (sharedFilter === "done") return task.done;
+        if (sharedFilter === "mine") {
+          var by = (task.tags || []).filter(function (tag) { return tag.indexOf("by:") === 0; })[0];
+          return task.done && by && by.slice(3) === me;
+        }
+        return true;
+      });
+      if (!visible.length && all.length) {
+        var emptyLine = document.createElement("li");
+        emptyLine.className = "shared-empty";
+        emptyLine.textContent = "这个筛选下暂时没有任务";
+        list.appendChild(emptyLine);
+      }
+      visible.forEach(function (task) {
         var li = document.createElement("li");
         li.className = "shared-task" + (task.done ? " done" : "");
         var check = document.createElement("button");
@@ -5097,6 +5260,9 @@ window.addEventListener("error", function (event) {
       var raw = (data.tags || "").trim();
       customTags = raw ? raw.split(/\s+/) : [];
       renderTagSuggest();
+      if (data.paper) applyPaper(data.paper, true);
+      if (data.font) applyFont(data.font, true);
+      if (data.accent) applyAccent(data.accent, true);
       if ($("tagDrawer") && $("tagDrawer").classList.contains("show")) openTags();
     }).catch(function () {});
   }
@@ -5810,7 +5976,7 @@ window.addEventListener("error", function (event) {
 
   /* ---------- 纸面风格 ---------- */
   var PAPER_NAME = { plain: "默认", lined: "横线本", grid: "方格本", kraft: "牛皮纸", white: "纯白手绘" };
-  function applyPaper(kind) {
+  function applyPaper(kind, silent) {
     var key = PAPER_NAME[kind] ? kind : "plain";
     document.body.classList.remove("theme-lined", "theme-grid", "theme-kraft", "theme-white");
     if (key !== "plain") document.body.classList.add("theme-" + key);
@@ -5818,6 +5984,7 @@ window.addEventListener("error", function (event) {
     Array.prototype.forEach.call(document.querySelectorAll("#paperMenu button[data-paper]"), function (btn) {
       btn.setAttribute("aria-pressed", String((btn.dataset.paper || "plain") === key));
     });
+    if (!silent) api("/api/prefs?paper=" + encodeURIComponent(key)).catch(function () {});
   }
   applyPaper(localStorage.getItem("tj_paper") || "plain");
 
@@ -6170,15 +6337,30 @@ window.addEventListener("error", function (event) {
     print: 'Georgia,"Songti SC","思源宋体","Noto Serif SC",serif',
     round: '"ZCOOL KuaiLe","STHupo","YouYuan","幼圆","KaiTi",sans-serif'
   };
-  function applyFont(name) {
+  function applyFont(name, silent) {
     var stack = FONT_STACKS[name] || FONT_STACKS.hand;
     document.documentElement.style.setProperty("--font-main", stack);
     if ($("fontSel")) $("fontSel").value = name;
     localStorage.setItem("tj_font", name);
+    if (!silent) api("/api/prefs?font=" + encodeURIComponent(name)).catch(function () {});
   }
-  applyFont(localStorage.getItem("tj_font") || "hand");
+  applyFont(localStorage.getItem("tj_font") || "hand", true);
+
+  var ACCENT_NAME = { red: "砖红", blue: "黛蓝", green: "墨绿" };
+  function applyAccent(name, silent) {
+    var key = ACCENT_NAME[name] ? name : "red";
+    if (key === "red") document.body.removeAttribute("data-accent");
+    else document.body.setAttribute("data-accent", key);
+    if ($("accentSel")) $("accentSel").value = key;
+    localStorage.setItem("tj_accent", key);
+    if (!silent) api("/api/prefs?accent=" + encodeURIComponent(key)).catch(function () {});
+  }
+  applyAccent(localStorage.getItem("tj_accent") || "red", true);
   if ($("fontSel")) {
     $("fontSel").addEventListener("change", function () { applyFont(this.value); });
+  }
+  if ($("accentSel")) {
+    $("accentSel").addEventListener("change", function () { applyAccent(this.value); });
   }
 
   // 专注模式
@@ -6376,6 +6558,248 @@ window.addEventListener("error", function (event) {
     $("railReview").addEventListener("click", function () { $("openReview").click(); });
     $("railStats").addEventListener("click", function () { $("openStats").click(); });
     loadRails();
+  }
+  // 兼容旧浏览器：Canvas roundRect
+  if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.roundRect) {
+    CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+      var radius = Math.min(r || 0, w / 2, h / 2);
+      this.moveTo(x + radius, y);
+      this.arcTo(x + w, y, x + w, y + h, radius);
+      this.arcTo(x + w, y + h, x, y + h, radius);
+      this.arcTo(x, y + h, x, y, radius);
+      this.arcTo(x, y, x + w, y, radius);
+      this.closePath();
+      return this;
+    };
+  }
+  /* ---------- 周报卡片 ---------- */
+  var weeklyData = null;
+
+  function weekDates() {
+    var out = [];
+    var now = new Date();
+    now.setHours(0, 0, 0, 0);
+    for (var i = 6; i >= 0; i--) {
+      var d = new Date(now.getTime() - i * 86400000);
+      out.push(d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"));
+    }
+    return out;
+  }
+
+  function buildWeekly(data) {
+    var dates = weekDates();
+    var dayCounts = dates.map(function (d) {
+      var hit = data.stats.days.filter(function (x) { return x.date === d; })[0];
+      return hit ? hit.count : 0;
+    });
+    var weekDone = dayCounts.reduce(function (a, b) { return a + b; }, 0);
+    var streak = 0;
+    for (var i = data.stats.days.length - 1; i >= 0; i--) {
+      if (data.stats.days[i].count > 0) streak++;
+      else break;
+    }
+    var weekReviews = data.reviews.filter(function (item) { return dates.indexOf(item.date) >= 0; });
+    var texts = weekReviews
+      .filter(function (item) { return (item.text || "").trim(); })
+      .map(function (item) { return item.text.trim(); })
+      .slice(-3);
+    var tagCounts = {};
+    data.tasks.forEach(function (task) {
+      (task.tags || []).forEach(function (tag) { tagCounts[tag] = (tagCounts[tag] || 0) + 1; });
+    });
+    var tags = Object.keys(tagCounts).sort(function (a, b) { return tagCounts[b] - tagCounts[a]; }).slice(0, 5);
+    var maxDay = Math.max.apply(null, dayCounts);
+    var bestDay = maxDay > 0 ? dates[dayCounts.indexOf(maxDay)] : "";
+    return {
+      dates: dates, dayCounts: dayCounts, weekDone: weekDone, streak: streak,
+      weekReviews: weekReviews.length, texts: texts, tags: tags, bestDay: bestDay,
+      total: data.tasks.length, done: data.tasks.filter(function (t) { return t.done; }).length
+    };
+  }
+
+  function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
+    var line = "";
+    for (var i = 0; i < text.length; i++) {
+      var test = line + text[i];
+      if (ctx.measureText(test).width > maxWidth && line) {
+        ctx.fillText(line, x, y);
+        y += lineHeight;
+        line = text[i];
+      } else {
+        line = test;
+      }
+    }
+    if (line) { ctx.fillText(line, x, y); y += lineHeight; }
+    return y;
+  }
+
+  function drawWeekly() {
+    var cv = $("weeklyCanvas");
+    if (!cv || !weeklyData) return;
+    var ctx = cv.getContext("2d");
+    var W = cv.width, H = cv.height;
+    var w = weeklyData;
+    var maskWords = $("weeklyMask").value.trim().split(/\s+/).filter(Boolean);
+    function masked(text) {
+      for (var i = 0; i < maskWords.length; i++) {
+        if (text.indexOf(maskWords[i]) >= 0) return true;
+      }
+      return false;
+    }
+    // 纸面
+    ctx.fillStyle = "#fffdf4"; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = "#e3d8bd"; ctx.lineWidth = 4; ctx.strokeRect(10, 10, W - 20, H - 20);
+    // 胶带
+    ctx.save(); ctx.translate(W / 2, 30); ctx.rotate(-0.03);
+    ctx.fillStyle = "rgba(238,219,148,.85)"; ctx.fillRect(-92, -15, 184, 30); ctx.restore();
+    // 标题
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#2b2a26";
+    ctx.font = '700 46px "KaiTi","STKaiti","楷体",serif';
+    ctx.fillText("任务手账 · 本周周报", 56, 118);
+    ctx.font = '22px "KaiTi","STKaiti","楷体",serif';
+    ctx.fillStyle = "#6d6656";
+    ctx.fillText(w.dates[0] + " ～ " + w.dates[6], 58, 156);
+    // 三个数字
+    var stats = [
+      { label: "本周完成", value: String(w.weekDone), unit: "项" },
+      { label: "连续打卡", value: String(w.streak), unit: "天" },
+      { label: "本周复盘", value: String(w.weekReviews), unit: "天" }
+    ];
+    stats.forEach(function (item, i) {
+      var x = 56 + i * 208, y = 200;
+      ctx.fillStyle = "#fbf3df"; ctx.strokeStyle = "#e6dcc2"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(x, y, 188, 128, 12); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#9e4232";
+      ctx.font = '700 56px "KaiTi","STKaiti","楷体",serif';
+      ctx.fillText(item.value, x + 24, y + 76);
+      ctx.font = '22px "KaiTi","STKaiti","楷体",serif';
+      ctx.fillStyle = "#6d6656";
+      ctx.fillText(item.unit, x + 24 + ctx.measureText(item.value).width + 8, y + 76);
+      ctx.font = '20px "KaiTi","STKaiti","楷体",serif';
+      ctx.fillText(item.label, x + 24, y + 108);
+    });
+    // 七日柱状
+    var baseY = 500, chartH = 110;
+    var maxCount = Math.max.apply(null, w.dayCounts);
+    var scale = maxCount > 0 ? chartH / maxCount : 0;
+    ctx.fillStyle = "#6d6656";
+    ctx.font = '22px "KaiTi","STKaiti","楷体",serif';
+    ctx.fillText("这一周的节奏", 56, 392);
+    var names = ["一", "二", "三", "四", "五", "六", "日"];
+    for (var i = 0; i < 7; i++) {
+      var bx = 76 + i * 86;
+      var bh = Math.max(6, Math.round(w.dayCounts[i] * scale));
+      ctx.fillStyle = w.dayCounts[i] > 0 ? "#b5534a" : "#ece0c4";
+      ctx.beginPath(); ctx.roundRect(bx, baseY - bh, 40, bh, 6); ctx.fill();
+      ctx.fillStyle = "#8a7d63";
+      ctx.font = '20px "KaiTi","STKaiti","楷体",serif';
+      var d = new Date(w.dates[i] + "T00:00:00");
+      ctx.fillText(names[(d.getDay() + 6) % 7], bx + 12, baseY + 28);
+      if (w.dayCounts[i] > 0) {
+        ctx.fillStyle = "#9e4232";
+        ctx.fillText(String(w.dayCounts[i]), bx + 12, baseY - bh - 10);
+      }
+    }
+    if (w.bestDay) {
+      ctx.fillStyle = "#6d6656";
+      ctx.font = '21px "KaiTi","STKaiti","楷体",serif';
+      ctx.fillText("最投入的一天：" + w.bestDay + "（完成 " + Math.max.apply(null, w.dayCounts) + " 项）", 56, 574);
+    }
+    // 关键词
+    ctx.fillStyle = "#2b2a26";
+    ctx.font = '24px "KaiTi","STKaiti","楷体",serif';
+    ctx.fillText("本周关键词", 56, 626);
+    ctx.fillStyle = "#7a5b46";
+    ctx.font = '23px "KaiTi","STKaiti","楷体",serif';
+    ctx.fillText(w.tags.length ? w.tags.map(function (t) { return "#" + t; }).join("　") : "还没有标签，下周试试给任务加上标签", 56, 662);
+    // 复盘摘录（支持涂黑遮挡）
+    ctx.fillStyle = "#2b2a26";
+    ctx.font = '24px "KaiTi","STKaiti","楷体",serif';
+    ctx.fillText("复盘摘录", 56, 722);
+    var y = 762;
+    if (!w.texts.length) {
+      ctx.fillStyle = "#8a7d63";
+      ctx.font = '22px "KaiTi","STKaiti","楷体",serif';
+      ctx.fillText("这周还没有写复盘，去记一句吧", 56, y);
+    } else {
+      var maskLines = 0;
+      ctx.font = '23px "KaiTi","STKaiti","楷体",serif';
+      for (var k = 0; k < w.texts.length && y < 880; k++) {
+        var text = "“" + w.texts[k].slice(0, 60) + "”";
+        var lines = 0;
+        var probe = "";
+        for (var c = 0; c < text.length; c++) {
+          probe += text[c];
+          if (ctx.measureText(probe).width > 598) { lines++; probe = "" + text[c]; }
+        }
+        if (probe) lines++;
+        lines = Math.max(1, lines);
+        if (masked(w.texts[k])) {
+          ctx.fillStyle = "#2b2a26";
+          ctx.beginPath(); ctx.roundRect(56, y - 26, 600, lines * 34 + 8, 6); ctx.fill();
+          maskLines++;
+        } else {
+          ctx.fillStyle = "#4a4438";
+          y = wrapCanvasText(ctx, text, 56, y, 600, 34);
+        }
+        if (masked(w.texts[k])) y += lines * 34;
+      }
+      if (maskLines) {
+        ctx.fillStyle = "#8a7d63";
+        ctx.font = '19px "KaiTi","STKaiti","楷体",serif';
+        ctx.fillText("（已涂黑 " + maskLines + " 行敏感内容）", 56, 906);
+      }
+    }
+    // 页脚
+    ctx.fillStyle = "#9d9179";
+    ctx.font = '20px "KaiTi","STKaiti","楷体",serif';
+    ctx.textAlign = "center";
+    ctx.fillText("任务手账 · 慢慢来，比较快", W / 2, 930);
+    ctx.textAlign = "left";
+  }
+
+  function openWeekly() {
+    $("moreMenu").hidden = true;
+    api("/api/tasks").then(function (taskData) {
+      return api("/api/stats?today=" + localTodayISO()).then(function (stats) {
+        return api("/api/reviews").then(function (reviews) {
+          return { tasks: taskData.tasks, stats: stats, reviews: reviews.items };
+        });
+      });
+    }).then(function (data) {
+      weeklyData = buildWeekly(data);
+      $("weeklyHint").textContent = "共 " + weeklyData.total + " 条任务 · 完成 " + weeklyData.done + " 条；可输入遮挡词后保存图片";
+      $("weeklyMask").value = localStorage.getItem("tj_weekly_mask") || "";
+      drawWeekly();
+      $("weeklyModal").classList.add("show");
+    }).catch(function (err) { setStatus(err.message, "err"); });
+  }
+
+  if ($("openWeekly")) {
+    $("openWeekly").addEventListener("click", openWeekly);
+    $("weeklyClose").addEventListener("click", function () { $("weeklyModal").classList.remove("show"); });
+    $("weeklyDone").addEventListener("click", function () { $("weeklyModal").classList.remove("show"); });
+    $("weeklyModal").addEventListener("click", function (event) {
+      if (event.target === this) this.classList.remove("show");
+    });
+    $("weeklyMask").addEventListener("input", function () {
+      localStorage.setItem("tj_weekly_mask", this.value);
+      drawWeekly();
+    });
+    $("weeklyDownload").addEventListener("click", function () {
+      var cv = $("weeklyCanvas");
+      if (!cv || !weeklyData) return;
+      try {
+        var link = document.createElement("a");
+        link.download = "任务手账周报-" + weeklyData.dates[0] + ".png";
+        link.href = cv.toDataURL("image/png");
+        link.click();
+        toast("周报已导出为图片", "ok");
+      } catch (err) {
+        setStatus("导出失败，请换个浏览器再试", "err");
+      }
+    });
   }
   /* ---------- 账号设置 ---------- */
   function openAccount() {

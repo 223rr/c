@@ -2322,15 +2322,37 @@ self.addEventListener("fetch", function (event) {
                 prefs["tags"] = joined;
                 savePrefs(dataPath, prefs);
             }
+            // 外观偏好：纸面 / 字体 / 强调色（跨设备同步）
+            auto saveAppearance = [&](const std::string& key, const std::vector<std::string>& allowed) {
+                bool present = false;
+                std::string value;
+                for (const auto& item : query) {
+                    if (item.first == key) { present = true; value = trim(item.second); break; }
+                }
+                if (!present) return;
+                if (std::find(allowed.begin(), allowed.end(), value) == allowed.end()) return;
+                prefs[key] = value;
+                savePrefs(dataPath, prefs);
+            };
+            saveAppearance("paper", {"plain", "lined", "grid", "kraft", "white"});
+            saveAppearance("font", {"hand", "print", "round"});
+            saveAppearance("accent", {"red", "blue", "green"});
             std::string privacy = "buddies";
             if (prefs.count("privacy") && !prefs["privacy"].empty()) privacy = prefs["privacy"];
             std::string email;
             if (prefs.count("email")) email = prefs["email"];
             std::string tagList;
             if (prefs.count("tags")) tagList = prefs["tags"];
+            std::string paperPref, fontPref, accentPref;
+            if (prefs.count("paper") && !prefs["paper"].empty()) paperPref = prefs["paper"];
+            if (prefs.count("font") && !prefs["font"].empty()) fontPref = prefs["font"];
+            if (prefs.count("accent") && !prefs["accent"].empty()) accentPref = prefs["accent"];
             respond(client, 200, "OK", "application/json",
                     "{\"privacy\":\"" + jsonEscape(privacy) + "\",\"email\":\"" + jsonEscape(email) +
-                    "\",\"tags\":\"" + jsonEscape(tagList) + "\"}");
+                    "\",\"tags\":\"" + jsonEscape(tagList) +
+                    "\",\"paper\":\"" + jsonEscape(paperPref) +
+                    "\",\"font\":\"" + jsonEscape(fontPref) +
+                    "\",\"accent\":\"" + jsonEscape(accentPref) + "\"}");
         } else if (path == "/api/letters") {
             std::ostringstream out;
             out << "{\"items\":[";
@@ -2538,7 +2560,7 @@ self.addEventListener("fetch", function (event) {
                           << ",\"date\":\"" << jsonEscape(day) << "\""
                           << ",\"text\":\"" << jsonEscape(unescapeLine(text)) << "\"}";
                 }
-                notes << "]}";
+                notes << "],\"me\":\"" << jsonEscape(currentUser) << "\"}";
                 respond(client, 200, "OK", "application/json", body + notes.str());
             } else if (path == "/api/shared/add") {
                 const std::string title = trim(queryValue(query, "title"));
