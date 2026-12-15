@@ -2756,6 +2756,13 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
   .weekly-nav button:hover:not(:disabled) { background: #fff6d6; border-color: var(--red); }
   .weekly-nav button:disabled { opacity: .4; cursor: default; }
+  /* 抽屉头部胶带移到按钮/标题上方，且不拦截点击 */
+  .drawer-head { position: relative; }
+  .drawer-head > * { position: relative; z-index: 1; }
+  .drawer-head::after {
+    top: -14px; right: 58px; width: 30px; height: 10px;
+    transform: rotate(-3deg); opacity: .8; pointer-events: none; z-index: 0;
+  }
 </style>
 </head>
 <body>
