@@ -2337,22 +2337,33 @@ self.addEventListener("fetch", function (event) {
             saveAppearance("paper", {"plain", "lined", "grid", "kraft", "white"});
             saveAppearance("font", {"hand", "print", "round"});
             saveAppearance("accent", {"red", "blue", "green"});
+            // 新手引导是否已看过（跨设备持久化，避免换浏览器/清缓存后重复弹出）
+            for (const auto& item : query) {
+                if (item.first != "guided") continue;
+                const std::string value = trim(item.second);
+                if (value == "0" || value == "1") {
+                    prefs["guided"] = value;
+                    savePrefs(dataPath, prefs);
+                }
+            }
             std::string privacy = "buddies";
             if (prefs.count("privacy") && !prefs["privacy"].empty()) privacy = prefs["privacy"];
             std::string email;
             if (prefs.count("email")) email = prefs["email"];
             std::string tagList;
             if (prefs.count("tags")) tagList = prefs["tags"];
-            std::string paperPref, fontPref, accentPref;
+            std::string paperPref, fontPref, accentPref, guidedPref;
             if (prefs.count("paper") && !prefs["paper"].empty()) paperPref = prefs["paper"];
             if (prefs.count("font") && !prefs["font"].empty()) fontPref = prefs["font"];
             if (prefs.count("accent") && !prefs["accent"].empty()) accentPref = prefs["accent"];
+            if (prefs.count("guided")) guidedPref = prefs["guided"];
             respond(client, 200, "OK", "application/json",
                     "{\"privacy\":\"" + jsonEscape(privacy) + "\",\"email\":\"" + jsonEscape(email) +
                     "\",\"tags\":\"" + jsonEscape(tagList) +
                     "\",\"paper\":\"" + jsonEscape(paperPref) +
                     "\",\"font\":\"" + jsonEscape(fontPref) +
-                    "\",\"accent\":\"" + jsonEscape(accentPref) + "\"}");
+                    "\",\"accent\":\"" + jsonEscape(accentPref) +
+                    "\",\"guided\":\"" + jsonEscape(guidedPref) + "\"}");
         } else if (path == "/api/letters") {
             std::ostringstream out;
             out << "{\"items\":[";

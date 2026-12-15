@@ -205,3 +205,10 @@
 ### P2 完成情况
 - ✅ 主题/字体/强调色云同步、周报卡片（含遮挡词与导出、历史周）、离线只读快照、搭子主页、共享筛选与提醒
 - 备注：本机无头浏览器仍崩溃，所有改动通过脚本断言、接口实测与线上冒烟验证；真机视觉复核待你确认
+
+### 安全与体验修补（2026-12-15，已上线）
+- 空 src 裂图：灯箱不再预置 `<img>`，打开时动态创建、关闭即移除；照片渲染过滤空文件名，附件区不再出现 `alt="照片"` 空占位
+- 强制 CSP：nginx 由 Report-Only 切换为 `Content-Security-Policy`，`script-src 'self'` + 4 个内联脚本 sha256（登录/注册/找回/TJ_MULTI），无 eval / 无内联事件；`style-src` 暂保留 `'unsafe-inline'`（页面仍有内联 style 属性与关键样式），其余 `object-src 'none'`、`base-uri 'self'`、`frame-ancestors 'self'`、`form-action 'self'` 已启用
+- 新手引导持久化：完成/跳过后写 localStorage + `prefs.txt` 的 `guided=1`；本地无记录时先问服务端，换设备/清缓存不再重复弹出
+- 移动端悬浮按钮：≤860px 底部留白加到 136px、「贴张纸」贴右下角、Toast 上移，底部任务日期不再被压住
+- 校验：线上重算 3 个页面脚本哈希与头部一致；/login /register /recover /app.js /app.css /sw.js /favicon 全部 200；prefs guided 读写/非法值忽略、smoke 通过

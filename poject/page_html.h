@@ -2763,6 +2763,11 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     top: -14px; right: 58px; width: 30px; height: 10px;
     transform: rotate(-3deg); opacity: .8; pointer-events: none; z-index: 0;
   }
+  @media (max-width: 860px) {
+    body { padding-bottom: 136px; }
+    .decor-fab { right: 14px; bottom: 14px; }
+    .toast { bottom: 76px; }
+  }
 </style>
 </head>
 <body>
@@ -2996,7 +3001,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   <button type="button" data-act="delete" class="danger-item"><span class="ico">🗑</span>删除</button>
 </div>
 
-<div class="lightbox" id="lightbox" aria-hidden="true"><img id="lightboxImg" alt="照片"></div>
+<div class="lightbox" id="lightbox" aria-hidden="true"></div>
 
 <div class="toast" id="toast">
   <span id="toastText"></span>
@@ -4293,15 +4298,23 @@ window.addEventListener("error", function (event) {
   }
 
   function openLightbox(name) {
-    $("lightboxImg").src = photoUrl(name);
-    $("lightbox").classList.add("show");
-    $("lightbox").setAttribute("aria-hidden", "false");
+    if (!name) return;
+    var box = $("lightbox");
+    var img = document.createElement("img");
+    img.id = "lightboxImg";
+    img.alt = "照片";
+    img.src = photoUrl(name);
+    box.innerHTML = "";
+    box.appendChild(img);
+    box.classList.add("show");
+    box.setAttribute("aria-hidden", "false");
   }
 
   function closeLightbox() {
-    $("lightbox").classList.remove("show");
-    $("lightbox").setAttribute("aria-hidden", "true");
-    $("lightboxImg").removeAttribute("src");
+    var box = $("lightbox");
+    box.classList.remove("show");
+    box.setAttribute("aria-hidden", "true");
+    box.innerHTML = ""; // 关闭即移除 img，避免空 src 占位/裂图
   }
 
   $("lightbox").addEventListener("click", closeLightbox);
@@ -4322,7 +4335,7 @@ window.addEventListener("error", function (event) {
 
   function renderPhotos(container, task, sizeClass) {
     container.innerHTML = "";
-    (task.files || []).filter(isImage).forEach(function (name) {
+    (task.files || []).filter(function (name) { return name && isImage(name); }).forEach(function (name) {
       container.appendChild(buildPhoto(name, sizeClass));
     });
     container.hidden = !container.children.length;
@@ -7075,6 +7088,7 @@ window.addEventListener("error", function (event) {
     localStorage.setItem("tj_guide_seen", "1");
     $("guide").hidden = true;
     $("guideSpot").hidden = true;
+    if (window.TJ_MULTI) api("/api/prefs?guided=1").catch(function () {});
   }
   $("guideSkip").addEventListener("click", closeGuide);
   $("guideNext").addEventListener("click", function () {
@@ -7082,11 +7096,24 @@ window.addEventListener("error", function (event) {
     guideIndex += 1;
     showGuideStep();
   });
-  if (window.TJ_MULTI && !localStorage.getItem("tj_guide_seen")) {
-    guideIndex = 0;
-    showGuideStep();
-    $("guide").hidden = false;
+  function maybeShowGuide() {
+    if (!window.TJ_MULTI || localStorage.getItem("tj_guide_seen")) return;
+    // 本地没记录时问一下服务端：看过就只写回本地，不再打扰
+    api("/api/prefs").then(function (data) {
+      if (data && data.guided === "1") {
+        localStorage.setItem("tj_guide_seen", "1");
+        return;
+      }
+      guideIndex = 0;
+      showGuideStep();
+      $("guide").hidden = false;
+    }).catch(function () {
+      guideIndex = 0;
+      showGuideStep();
+      $("guide").hidden = false;
+    });
   }
+  maybeShowGuide();
   // 抽屉：标题/备注脏状态、属性快捷修改、拖放上传
   if ($("drawerTitleInput")) {
     $("drawerTitleInput").addEventListener("input", markDirty);
