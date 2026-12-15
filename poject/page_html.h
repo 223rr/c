@@ -2673,6 +2673,19 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     background: #fbf3df; border: 1px solid #e6dcc2; border-radius: 999px; padding: 2px 8px;
   }
   .tag-suggest button:hover { color: var(--red); border-color: var(--red); }
+  /* 顶部导航悬停动效：恢复索引贴上浮 */
+  .appnav .icon-btn.tab-btn {
+    transition: transform .15s ease, color .15s ease;
+  }
+  .appnav .icon-btn.tab-btn:hover {
+    transform: translateY(-2px);
+  }
+  .appnav .icon-btn.tab-btn:active {
+    transform: translateY(0);
+  }
+  .appnav .icon-btn.tab-btn[aria-disabled="true"]:hover {
+    transform: none;
+  }
 </style>
 </head>
 <body>
