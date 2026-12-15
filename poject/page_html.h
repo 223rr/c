@@ -2613,6 +2613,53 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     font: inherit; font-size: 12px; color: var(--red); background: transparent;
     border: 1px solid rgba(158, 66, 50, .45); border-radius: 6px; padding: 4px 10px; cursor: pointer;
   }
+  /* ---------- P0 统一与移动端收口 ---------- */
+  .buddy-add button {
+    color: var(--red); background: #fffdf4; border: 1px solid #d8cbb0;
+    border-radius: 7px; padding: 6px 14px; box-shadow: var(--shadow-1);
+  }
+  .buddy-add button:hover { border-color: var(--red); background: #fff6d6; }
+  .trash .t-meta { color: #7f745c; }
+  .stats-empty-cta {
+    display: block; margin: 4px auto 14px; font: inherit; font-size: 13px;
+    color: #fff6e6; cursor: pointer; padding: 8px 22px; border-radius: 8px;
+    border: 1px solid rgba(120,45,32,.5);
+    background: linear-gradient(180deg, #b5534a, #9e4232);
+  }
+  @media (max-width: 860px) {
+    .appbar { gap: 8px; }
+    .brand-name { max-width: 42vw; overflow: hidden; text-overflow: ellipsis; }
+    .sheet { padding-left: 26px; }
+    #tasks li { padding-right: 0; }
+    .row-top { align-items: baseline; }
+    .chips { gap: 5px; }
+  }
+  @media (max-width: 420px) {
+    .appbar { padding: 8px 10px; }
+    .brand-stamp { display: none; }
+    .brand-name { font-size: 14px; }
+    .sheet { padding: 16px 10px 16px 24px; }
+    .chips .chip { font-size: 11.5px; padding: 4px 8px; }
+    .composer .stamp-btn#addBtn { height: 40px; }
+    .actions button { font-size: 11.5px; }
+    .footmeta { display: none; }
+    .row-top .due { font-size: 11px; }
+    .modal { width: calc(100vw - 12px); padding-left: 14px; padding-right: 14px; }
+    .drawer { padding-left: 14px; padding-right: 14px; }
+    .drawer-head::after { display: none; }
+  }
+  /* 长内容不撑破窄屏 */
+  .title, .drawer-title-input { overflow-wrap: anywhere; }
+  .row-top .title { flex: 1 1 auto; min-width: 0; }
+  .meta .tag, .meta-chip, .row-top .due { overflow-wrap: anywhere; }
+  .shared-item .name, .shared-task .t, .trash .t-title { overflow-wrap: anywhere; }
+  @media (max-width: 420px) {
+    .pomo-card { min-width: 0; width: calc(100vw - 24px); padding: 24px 16px 20px; }
+    .lightbox { padding: 12px; }
+    .quickrow { gap: 8px; }
+    .meta { font-size: 11.5px; }
+    .buddy-item.stamp { width: calc(50% - 8px); }
+  }
 </style>
 </head>
 <body>
@@ -2984,6 +3031,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         <input type="text" id="sharedName" placeholder="新清单名，比如「周末大扫除」" maxlength="24" required>
         <button type="submit" class="inline-icon-btn" title="新建联名清单" aria-label="新建联名清单">＋建</button>
       </form>
+      <div class="form-err" id="sharedErr" role="alert" hidden></div>
       <ul class="shared-list" id="sharedList"></ul>
     </div>
     <div class="shared-detail" id="sharedDetail" hidden>
@@ -3859,6 +3907,13 @@ window.addEventListener("error", function (event) {
       .catch(function (err) { setStatus(err.message, "err"); });
   }
 
+  function flashHint(message) {
+    var hint = $("hint");
+    if (!hint) return;
+    hint.textContent = message;
+    hint.classList.add("show");
+    $("title").classList.remove("bad");
+  }
   /* ---------- 表单 ---------- */
   $("addForm").addEventListener("submit", function (event) {
     event.preventDefault();
@@ -3879,7 +3934,7 @@ window.addEventListener("error", function (event) {
     var due = parsed.due || $("due").value || today();
     var target = $("target").value;
     if (target && target > due) {
-      setStatus("目标完成日不能晚于截止日", "err");
+      flashHint("目标完成日不能晚于截止日");
       return;
     }
 
@@ -3908,8 +3963,9 @@ window.addEventListener("error", function (event) {
       syncChipTexts();
       return refresh(data.id);
     }).then(function () {
+      $("hint").classList.remove("show");
       setStatus("已记下 ✎", "ok");
-    }).catch(function (err) { setStatus(err.message, "err"); });
+    }).catch(function (err) { flashHint(err.message || "没能记下，请再试一次"); });
   });
 
   $("title").addEventListener("keydown", function (event) {
@@ -4330,7 +4386,8 @@ window.addEventListener("error", function (event) {
       if (!data.items.length) {
         var empty = document.createElement("li");
         empty.className = "empty-line";
-        empty.textContent = "回收站是空的";
+        empty.appendChild(emptyArt("list"));
+        empty.appendChild(el("div", "", "回收站是空的，划掉的任务会先来这里，最多保留最近 30 条，还能找回"));
         list.appendChild(empty);
       }
       data.items.forEach(function (item, index) {
@@ -4448,7 +4505,7 @@ window.addEventListener("error", function (event) {
         var empty = document.createElement("li");
         empty.className = "empty-line";
         empty.appendChild(emptyArt("tag"));
-        empty.appendChild(el("div", "", "还没有标签，添加任务时在「标签」里写上 工作 生活"));
+        empty.appendChild(el("div", "", "还没有标签：在录入区点「标签」写上 工作、生活；这里之后可以重命名、合并或删除"));
         list.appendChild(empty);
       }
       names.forEach(function (tag) {
@@ -4874,15 +4931,20 @@ window.addEventListener("error", function (event) {
     event.preventDefault();
     var name = $("sharedName").value.trim();
     if (!name) return;
+    $("sharedErr").hidden = true;
     api("/api/shared/create?name=" + encodeURIComponent(name)).then(function (data) {
       $("sharedName").value = "";
       toast("清单已建好，可以邀请搭子了", "ok");
       return loadSharedLists().then(function () {
         if (data && data.id) {
           openSharedDetail({ owner: data.owner || "", id: data.id, name: name, mine: true });
+          setTimeout(function () { if ($("sharedInviteName")) $("sharedInviteName").focus(); }, 120);
         }
       });
-    }).catch(function (err) { setStatus(err.message, "err"); });
+    }).catch(function (err) {
+      $("sharedErr").hidden = false;
+      $("sharedErr").textContent = err.message || "创建失败";
+    });
   });
 
   $("sharedAddForm").addEventListener("submit", function (event) {
@@ -5261,6 +5323,18 @@ window.addEventListener("error", function (event) {
         }
       }
       $("statsHint").textContent = hint + "（一共 " + stats.total + " 条 · 已完成 " + stats.done + " 条）";
+      var oldCta = document.querySelector(".stats-empty-cta");
+      if (oldCta) oldCta.remove();
+      if (stats.total === 0) {
+        var cta = el("button", "stats-empty-cta", "写下第一条任务");
+        cta.type = "button";
+        cta.addEventListener("click", function () {
+          $("statsModal").classList.remove("show");
+          $("title").focus();
+        });
+        var cards = document.querySelector("#statsModal .stat-cards");
+        if (cards && cards.parentNode) cards.parentNode.insertBefore(cta, cards.nextSibling);
+      }
       // 每次打开给印章一个随手盖下的角度
       var seal = $("statsClose");
       if (seal) seal.style.setProperty("--seal-rot", (-14 + Math.random() * 9).toFixed(1) + "deg");
