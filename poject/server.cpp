@@ -2218,16 +2218,20 @@ self.addEventListener("fetch", function (event) {
                 const std::vector<std::string> targetStamps =
                     loadStampLines(userDataDir(baseDir, sanitizeUser(name)) + TJ_SEP + "tasks.txt");
                 int todayStamps = 0;
+                int totalStamps = 0;
                 for (const std::string& line : targetStamps) {
                     std::istringstream parts(line);
                     std::string from, day, kind;
                     if (!std::getline(parts, from, '\t')) continue;
                     if (!std::getline(parts, day, '\t')) continue;
                     if (!std::getline(parts, kind)) continue;
+                    ++totalStamps;
+                    ++totalStamps;
                     if (!hidden && day == todayStr) ++todayStamps;
                     if (from == currentUser && day == todayStr) myStamp = kind;
                 }
                 items << ",\"stamps\":" << todayStamps
+                      << ",\"totalStamps\":" << totalStamps
                       << ",\"mine\":\"" << jsonEscape(myStamp) << "\"}";
             }
             (void)mine;
@@ -2363,7 +2367,8 @@ self.addEventListener("fetch", function (event) {
                     "\",\"paper\":\"" + jsonEscape(paperPref) +
                     "\",\"font\":\"" + jsonEscape(fontPref) +
                     "\",\"accent\":\"" + jsonEscape(accentPref) +
-                    "\",\"guided\":\"" + jsonEscape(guidedPref) + "\"}");
+                    "\",\"guided\":\"" + jsonEscape(guidedPref) +
+                    "\",\"me\":\"" + jsonEscape(currentUser) + "\"}");
         } else if (path == "/api/letters") {
             std::ostringstream out;
             out << "{\"items\":[";

@@ -2768,6 +2768,105 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     .decor-fab { right: 14px; bottom: 14px; }
     .toast { bottom: 76px; }
   }
+  /* ---------- 集邮册重设计（对齐移动端原型） ---------- */
+  .buddy-list { display: block; }
+  .drawer-card {
+    background: #fffdf4; border: 1px solid #e6dcc2; border-radius: 10px;
+    padding: 12px 14px; margin-bottom: 12px; box-shadow: var(--shadow-1);
+  }
+  .dc-title {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 10px;
+  }
+  .dc-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--red); display: inline-block; }
+  .dc-note { font-size: 11.5px; color: #8a7d63; font-weight: 400; margin-left: 4px; }
+  .seg-privacy {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    background: #faf3e3; border: 1px solid #eee3c9; border-radius: 10px; padding: 4px;
+  }
+  .seg-privacy button {
+    font: inherit; font-size: 13px; color: #6d6656; background: transparent; border: 0;
+    border-radius: 7px; padding: 7px 0; cursor: pointer; text-align: center;
+  }
+  .seg-privacy button.on { background: var(--red); color: #fff6e6; font-weight: 700; box-shadow: var(--shadow-1); }
+  .privacy-state {
+    font-size: 12px; line-height: 1.7; color: #7a5b2a; background: #fff6d9;
+    border: 1px dashed #ecd9a4; border-radius: 8px; padding: 8px 10px; margin-top: 10px;
+  }
+  .my-account { display: flex; align-items: center; gap: 10px; }
+  .acct-id { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.4; }
+  .acct-id span { font-size: 11px; color: #8a7d63; letter-spacing: .08em; }
+  .acct-id strong { font-size: 16px; color: var(--ink); overflow-wrap: anywhere; }
+  .my-account .btn-paper { flex: 0 0 auto; padding: 5px 14px; font-size: 12.5px; }
+  .dc-help { font-size: 12px; color: #8a7d63; margin: 8px 0 0; line-height: 1.7; }
+  .dc-section {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+    margin: 14px 2px 8px; font-size: 14px; font-weight: 600; color: var(--ink);
+  }
+  .buddy-card {
+    background: #fffdf4; border: 1px solid #e6dcc2; border-radius: 12px;
+    padding: 12px 14px 10px; margin-bottom: 12px; box-shadow: var(--shadow-1);
+  }
+  .buddy-card.dim { background: #fbf7ec; }
+  .bc-top { display: flex; align-items: center; gap: 10px; }
+  .bc-avatar {
+    flex: 0 0 auto; width: 44px; height: 44px; border-radius: 12px;
+    background: linear-gradient(160deg, #c98a5a, #a8673c); color: #fff7ea;
+    font: 700 18px/1 "KaiTi","STKaiti",serif; display: grid; place-items: center;
+    border: 1px solid rgba(120, 70, 30, .25); cursor: pointer; padding: 0;
+  }
+  .bc-avatar.me { background: linear-gradient(160deg, #b5534a, #8b3a2b); cursor: default; }
+  .bc-info { flex: 1 1 auto; min-width: 0; }
+  .bc-name-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .bc-name {
+    font: 700 15px/1.3 "KaiTi","STKaiti",serif; color: var(--ink);
+    background: transparent; border: 0; padding: 0; cursor: pointer; text-align: left;
+  }
+  .bc-name:hover { color: var(--red); }
+  .bc-badge {
+    font-size: 10.5px; color: #3f6140; background: #e7f0dc; border: 1px solid #cfdec0;
+    border-radius: 999px; padding: 1px 7px;
+  }
+  .bc-badge.off { color: #8a7d63; background: #f3ece0; border-color: #e6dcc2; }
+  .bc-meta { font-size: 12px; color: #7f745c; margin-top: 3px; line-height: 1.6; }
+  .bc-stats {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 8px;
+    background: #fbf3df; border: 1px solid #efe4c8; border-radius: 8px; padding: 8px 4px;
+  }
+  .bc-stat { text-align: center; }
+  .bc-stat b { display: block; font-size: 18px; color: var(--red); line-height: 1.2; }
+  .bc-stat span { font-size: 11px; color: #7f745c; }
+  .bc-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .buddy-card .stamp-chip { font-size: 12px; padding: 4px 9px; }
+  .buddy-card .stamp-chip:disabled { opacity: .45; cursor: not-allowed; }
+  .bc-links { margin-left: auto; display: inline-flex; gap: 8px; }
+  .bc-link {
+    font: inherit; font-size: 11.5px; color: #8a7d63; background: transparent; border: 0;
+    border-bottom: 1px dashed #c9bb9b; padding: 0 1px; cursor: pointer;
+  }
+  .bc-link:hover { color: var(--red); border-color: var(--red); }
+  .bc-link.danger { color: #b5534a; }
+  .buddy-empty { text-align: center; padding: 18px 6px; color: #7f745c; font-size: 13px; list-style: none; }
+  .seg-view {
+    display: inline-flex; background: #faf3e3; border: 1px solid #eee3c9;
+    border-radius: 999px; padding: 3px; gap: 2px; flex: 0 0 auto;
+  }
+  .seg-view button {
+    font: inherit; font-size: 12.5px; color: #6d6656; background: transparent;
+    border: 0; border-radius: 999px; padding: 4px 12px; cursor: pointer;
+  }
+  .seg-view button.on { background: #fffdf4; color: var(--ink); font-weight: 700; box-shadow: var(--shadow-1); }
+  .buddy-add { margin-bottom: 0; }
+  .buddy-add input {
+    border: 1px solid #e6dcc2; border-radius: 8px; padding: 8px 10px; background: #fffef9;
+  }
+  .buddy-add input:focus { border-color: var(--red); }
+  @media (max-width: 420px) {
+    .drawer-card { padding: 10px 12px; }
+    .buddy-card { padding: 10px 12px 8px; }
+    .bc-links { margin-left: 0; width: 100%; justify-content: flex-end; margin-top: 4px; }
+    .seg-privacy button { font-size: 12px; padding: 6px 0; }
+  }
 </style>
 </head>
 <body>
@@ -3076,30 +3175,52 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 </aside>
 
 <div class="drawer-backdrop" id="buddyBack"></div>
-<aside class="drawer" id="buddyDrawer" aria-hidden="true" aria-label="手账搭子">
+<aside class="drawer" id="buddyDrawer" aria-hidden="true" aria-label="集邮册">
   <div class="drawer-head">
     <h2>集邮册</h2>
-    <button type="button" class="curtain-btn" id="deskBtn" title="看看今天的搭子手账桌">手账桌</button>
-    <button type="button" class="curtain-btn" id="buddyViewBtn" title="切换邮票/拍立得视图">拍立得</button>
+    <div class="seg-view" role="group" aria-label="视图切换">
+      <button type="button" id="deskBtn" title="看看今天的搭子手账桌">手账桌</button>
+      <button type="button" id="viewStampBtn" class="on" aria-pressed="true">邮票</button>
+    </div>
     <button type="button" class="curtain-btn" id="curtainBtn" title="拉上窗帘：隐藏我的打卡">拉窗帘</button>
+    <button type="button" id="buddyViewBtn" hidden></button>
     <button class="close" id="buddyClose" type="button" aria-label="关闭">×</button>
   </div>
   <div class="drawer-body">
-    <div class="buddy-presence" id="buddyPresence">还没有搭子，加一个一起写手账</div>
-    <label class="buddy-privacy">谁可以看到我的打卡
-      <select id="privacySel">
-        <option value="buddies">仅搭子可见</option>
-        <option value="private">完全私密</option>
-        <option value="public">公开</option>
-      </select>
-    </label>
-    <form class="buddy-add" id="buddyForm">
-      <input type="text" id="buddyName" placeholder="输入对方的账号" maxlength="20" autocomplete="off">
-      <button type="submit" class="btn-paper">贴上去</button>
-    </form>
-    <div class="form-err" id="buddyErr" role="alert" hidden></div>
+    <div class="drawer-card">
+      <div class="dc-title"><span class="dc-dot"></span>谁可以看到我的打卡</div>
+      <div class="seg-privacy" id="privacyBtns" role="group" aria-label="隐私等级">
+        <button type="button" data-privacy="buddies">仅搭子</button>
+        <button type="button" data-privacy="private">完全私密</button>
+        <button type="button" data-privacy="public">公开</button>
+      </div>
+      <div class="privacy-state" id="privacyState"></div>
+    </div>
+
+    <div class="drawer-card">
+      <div class="dc-title"><span class="dc-dot"></span>我的账号 <span class="dc-note">发给朋友即可加你</span></div>
+      <div class="my-account">
+        <div class="bc-avatar me">我</div>
+        <div class="acct-id"><span>账号 ID</span><strong id="myAccountName">—</strong></div>
+        <button type="button" class="btn-paper" id="copyAccount">复制</button>
+      </div>
+    </div>
+
+    <div class="drawer-card">
+      <div class="dc-title"><span class="dc-dot"></span>添加搭子</div>
+      <form class="buddy-add" id="buddyForm">
+        <input type="text" id="buddyName" placeholder="输入对方账号，如 w3602623512" maxlength="20" autocomplete="off">
+        <button type="submit" class="btn-paper">贴上去</button>
+      </form>
+      <div class="form-err" id="buddyErr" role="alert" hidden></div>
+      <p class="dc-help">让朋友先把 TA 的账号发给你；添加后可互相盖章、写信、共写清单。</p>
+    </div>
+
+    <div class="dc-section">
+      <span>我的搭子</span>
+      <span class="dc-note" id="buddyPresence">还没有搭子，加一个一起写手账</span>
+    </div>
     <ul class="buddy-list" id="buddyList"></ul>
-    <p class="buddy-hint privacy-note">只看得到对方今天完成几项、连续几天，看不到具体任务内容。</p>
   </div>
 </aside>
 <div class="modal-backdrop" id="deskModal" role="dialog" aria-modal="true" aria-labelledby="deskTitle">
@@ -4865,39 +4986,68 @@ window.addEventListener("error", function (event) {
   function loadBuddies() {
     return api("/api/buddies").then(function (data) {
       var presence = $("buddyPresence");
-      presence.textContent = data.presence > 0
-        ? "今天有 " + data.presence + " 位搭子在写手账"
-        : "今天还没有搭子动笔，你先来一笔？";
+      if (presence) {
+        presence.textContent = data.presence > 0
+          ? "今天有 " + data.presence + " 位搭子在写"
+          : (data.items.length ? "今天还没有搭子动笔" : "还没有搭子，加一个一起写手账");
+      }
       var list = $("buddyList");
       list.innerHTML = "";
       if (!data.items.length) {
         var empty = document.createElement("li");
-        empty.className = "buddy-meta";
+        empty.className = "buddy-empty";
         empty.appendChild(emptyArt("stamp"));
-        empty.appendChild(el("div", "", "还没有搭子。把你的账号发给朋友，互相搜索加入后就能盖章、写信"));
+        empty.appendChild(el("div", "", "还没有搭子。把你的账号发给朋友，互相添加后就能盖章、写信、共写清单"));
         list.appendChild(empty);
         return;
       }
       data.items.forEach(function (item) {
-        var li = document.createElement("li");
         var hidden = item.today < 0;
-        li.className = "buddy-item stamp" + (!hidden && item.today > 0 ? "" : " dim");
-        var face = el("div", "stamp-face", (item.name || "?").slice(0, 1).toUpperCase());
-        face.title = hidden ? "对方拉上了窗帘" : "点开看看 " + item.name + " 的主页";
-        face.addEventListener("click", function () { openBuddyProfile(item); });
-        li.appendChild(face);
-        var nameNode = el("div", "buddy-name", item.name);
+        var li = document.createElement("li");
+        li.className = "buddy-card" + (hidden ? " dim" : "");
+
+        var top = el("div", "bc-top");
+        var avatar = el("button", "bc-avatar", (item.name || "?").slice(0, 1).toUpperCase());
+        avatar.type = "button";
+        avatar.title = hidden ? "对方拉上了窗帘" : "点开 " + item.name + " 的主页";
+        avatar.setAttribute("aria-label", "打开 " + item.name + " 的搭子主页");
+        avatar.addEventListener("click", function () { openBuddyProfile(item); });
+        top.appendChild(avatar);
+
+        var info = el("div", "bc-info");
+        var nameRow = el("div", "bc-name-row");
+        var nameNode = el("button", "bc-name", item.name);
+        nameNode.type = "button";
         nameNode.addEventListener("click", function () { openBuddyProfile(item); });
-        li.appendChild(nameNode);
-        li.appendChild(el("div", "buddy-meta",
-          hidden ? "拉上了窗帘" :
-          ("今天 " + item.today + " 项 · 坚持 " + item.streak + " 天" +
-           (item.stamps ? " · 印章 " + item.stamps : ""))));
-        var stamps = el("div", "buddy-stamps");
+        nameRow.appendChild(nameNode);
+        if (hidden) nameRow.appendChild(el("span", "bc-badge off", "拉上了窗帘"));
+        else if (item.today > 0) nameRow.appendChild(el("span", "bc-badge", "今日已打卡"));
+        else nameRow.appendChild(el("span", "bc-badge off", "今天还没动笔"));
+        info.appendChild(nameRow);
+        info.appendChild(el("div", "bc-meta", hidden
+          ? "对方拉上了窗帘，看不到今天的打卡"
+          : ("今天完成 " + item.today + " 项 · 连续 " + item.streak + " 天" +
+             (item.stamps ? " · 今日收到 " + item.stamps + " 枚印章" : ""))));
+        top.appendChild(info);
+        li.appendChild(top);
+
+        var stats = el("div", "bc-stats");
+        [["今日完成", hidden ? "—" : item.today],
+         ["连续天数", hidden ? "—" : item.streak],
+         ["累计印章", hidden ? "—" : (item.totalStamps || 0)]].forEach(function (pair) {
+          var cell = el("div", "bc-stat");
+          cell.appendChild(el("b", "", String(pair[1])));
+          cell.appendChild(el("span", "", pair[0]));
+          stats.appendChild(cell);
+        });
+        li.appendChild(stats);
+
+        var actions = el("div", "bc-actions");
         ["great", "fire", "hug"].forEach(function (kind) {
           var button = el("button", "stamp-chip" + (item.mine === kind ? " on" : ""), STAMP_TEXT[kind]);
           button.type = "button";
           button.title = "给 TA 盖个章";
+          button.disabled = hidden;
           button.addEventListener("click", function () {
             api("/api/buddy/stamp?name=" + encodeURIComponent(item.name) + "&kind=" + kind)
               .then(function () { $("buddyErr").hidden = true; return loadBuddies(); })
@@ -4906,11 +5056,33 @@ window.addEventListener("error", function (event) {
                 $("buddyErr").textContent = err.message || "盖章失败";
               });
           });
-          stamps.appendChild(button);
+          actions.appendChild(button);
         });
-        var remove = el("button", "buddy-remove", "移除");
+        var links = el("span", "bc-links");
+        var letter = el("button", "bc-link", "寄信");
+        letter.type = "button";
+        letter.addEventListener("click", function () {
+          openLetters();
+          $("letterTo").value = item.name;
+        });
+        links.appendChild(letter);
+        var dispatchBtn = el("button", "bc-link", "派活");
+        dispatchBtn.type = "button";
+        dispatchBtn.addEventListener("click", function () {
+          var title = window.prompt("派给 " + item.name + " 一项任务：");
+          if (!title) return;
+          api("/api/dispatch?to=" + encodeURIComponent(item.name) + "&title=" + encodeURIComponent(title))
+            .then(function () { flyDove(); setStatus("飞鸽已出发 🕊", "ok"); })
+            .catch(function (err) {
+              $("buddyErr").hidden = false;
+              $("buddyErr").textContent = err.message || "派发失败";
+            });
+        });
+        links.appendChild(dispatchBtn);
+        var remove = el("button", "bc-link danger", "移除");
         remove.type = "button";
         remove.addEventListener("click", function () {
+          if (!window.confirm("把 " + item.name + " 从集邮册里移除？")) return;
           api("/api/buddy/remove?name=" + encodeURIComponent(item.name))
             .then(function () { $("buddyErr").hidden = true; return loadBuddies(); })
             .catch(function (err) {
@@ -4918,37 +5090,35 @@ window.addEventListener("error", function (event) {
               $("buddyErr").textContent = err.message || "移除失败";
             });
         });
-        li.appendChild(stamps);
-        var letter = el("button", "buddy-remove", "寄信");
-        letter.type = "button";
-        letter.addEventListener("click", function () {
-          openLetters();
-          $("letterTo").value = item.name;
-        });
-        li.appendChild(letter);
-        var dispatchBtn = el("button", "buddy-remove", "派活");
-        dispatchBtn.type = "button";
-        dispatchBtn.addEventListener("click", function () {
-          var title = window.prompt("派给 " + item.name + " 一项任务：");
-          if (!title) return;
-          api("/api/dispatch?to=" + encodeURIComponent(item.name) + "&title=" + encodeURIComponent(title))
-            .then(function () { flyDove(); setStatus("飞鸽已出发 🕊", "ok"); })
-            .catch(function (err) { setStatus(err.message, "err"); });
-        });
-        li.appendChild(dispatchBtn);
-        li.appendChild(remove);
+        links.appendChild(remove);
+        actions.appendChild(links);
+        li.appendChild(actions);
         list.appendChild(li);
       });
     }).catch(function (err) { setStatus(err.message, "err"); });
   }
-
   // 拉窗帘：一键把自己切成完全私密
   function syncCurtain(privacy) {
+    var key = privacy === "public" ? "public" : (privacy === "private" ? "private" : "buddies");
     var btn = $("curtainBtn");
-    if (!btn) return;
-    var on = privacy === "private";
-    btn.classList.toggle("on", on);
-    btn.textContent = on ? "窗帘已拉上" : "拉窗帘";
+    if (btn) {
+      var on = key === "private";
+      btn.classList.toggle("on", on);
+      btn.textContent = on ? "窗帘已拉上" : "拉窗帘";
+    }
+    Array.prototype.forEach.call(document.querySelectorAll("#privacyBtns button"), function (b) {
+      var active = b.dataset.privacy === key;
+      b.classList.toggle("on", active);
+      b.setAttribute("aria-pressed", String(active));
+    });
+    var state = $("privacyState");
+    if (state) {
+      state.textContent = key === "private"
+        ? "🔒 你已完全隐身，搭子看不到你的任何打卡数据。"
+        : key === "public"
+          ? "🌿 公开：任何人都能看到你今天的完成数和连续天数。"
+          : "👀 仅搭子可见：搭子能看到你今天完成几项、连续几天，看不到具体任务。";
+    }
   }
   if ($("curtainBtn")) {
     $("curtainBtn").addEventListener("click", function () {
@@ -4958,6 +5128,40 @@ window.addEventListener("error", function (event) {
         syncCurtain(next);
         setStatus(next === "private" ? "已拉上窗帘，别人只能看到你来过" : "窗帘拉开了", "ok");
       }).catch(function (err) { setStatus(err.message, "err"); });
+    });
+  }
+
+  if ($("privacyBtns")) {
+    $("privacyBtns").addEventListener("click", function (event) {
+      var btn = event.target.closest("button[data-privacy]");
+      if (!btn) return;
+      var next = btn.dataset.privacy;
+      api("/api/prefs?privacy=" + next).then(function () {
+        if (next === "private") playCurtain(true);
+        syncCurtain(next);
+        toast(next === "private" ? "已拉上窗帘，别人只能看到你来过" : (next === "public" ? "已设为公开" : "已设为仅搭子可见"), "ok");
+      }).catch(function (err) { setStatus(err.message, "err"); });
+    });
+  }
+
+  var myAccountName = "";
+  if ($("copyAccount")) {
+    $("copyAccount").addEventListener("click", function () {
+      if (!myAccountName) return;
+      var done = function () { toast("账号已复制：" + myAccountName, "ok"); };
+      var fallback = function () {
+        var area = document.createElement("textarea");
+        area.value = myAccountName;
+        document.body.appendChild(area);
+        area.select();
+        try { document.execCommand("copy"); done(); } catch (err) {}
+        area.remove();
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(myAccountName).then(done).catch(fallback);
+      } else {
+        fallback();
+      }
     });
   }
 
@@ -5359,6 +5563,10 @@ window.addEventListener("error", function (event) {
       if (data.paper) applyPaper(data.paper, true);
       if (data.font) applyFont(data.font, true);
       if (data.accent) applyAccent(data.accent, true);
+      if (data.me) {
+        myAccountName = data.me;
+        if ($("myAccountName")) $("myAccountName").textContent = data.me;
+      }
       if ($("tagDrawer") && $("tagDrawer").classList.contains("show")) openTags();
     }).catch(function () {});
   }
