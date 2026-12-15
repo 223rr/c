@@ -1784,7 +1784,7 @@ self.addEventListener("fetch", function (event) {
             int dayShift = 0;
             if (clientToday != serverToday) dayShift = clientToday > serverToday ? 1 : -1;
             std::vector<std::pair<std::string, int>> days;
-            for (int i = 83; i >= 0; --i) days.emplace_back(localDateString(-i + dayShift), 0);
+            for (int i = 363; i >= 0; --i) days.emplace_back(localDateString(-i + dayShift), 0);
             std::size_t totalDone = 0;
             std::size_t total = 0;
             long long focusSeconds = 0;
@@ -2021,25 +2021,52 @@ self.addEventListener("fetch", function (event) {
             int dayShift = 0;
             if (clientToday != serverToday) dayShift = clientToday > serverToday ? 1 : -1;
             std::vector<std::pair<std::string, int>> days;
-            for (int i = 83; i >= 0; --i) days.emplace_back(localDateString(-i + dayShift), 0);
+            for (int i = 363; i >= 0; --i) days.emplace_back(localDateString(-i + dayShift), 0);
 
-            std::size_t totalDone = 0;
             std::size_t total = 0;
+            std::size_t totalDone = 0;
             long long focusSeconds = 0;
+            std::size_t todayDone = 0;
+            std::size_t todayTotal = 0;
+            std::set<std::string> doneDates;
             for (const Task& task : manager.sorted(SortMode::Id)) {
                 ++total;
                 focusSeconds += task.spent;
+                if (task.due == clientToday) ++todayTotal;
                 if (task.doneAt.empty()) continue;
                 ++totalDone;
+                doneDates.insert(task.doneAt);
+                if (task.doneAt == clientToday) ++todayDone;
                 for (auto& day : days) {
                     if (day.first == task.doneAt) { ++day.second; break; }
                 }
             }
+            // 今日任务总数 = 今天到期 ∪ 今天完成（去重）
+            for (const Task& task : manager.sorted(SortMode::Id)) {
+                if (task.doneAt == clientToday && task.due != clientToday) ++todayTotal;
+            }
+            // 最佳连续：按完成日统计历史最长连续天数
+            std::size_t bestStreak = 0;
+            std::size_t run = 0;
+            for (int offset = 0; offset < 1200; ++offset) {
+                if (doneDates.count(localDateString(-offset + dayShift))) {
+                    ++run;
+                    if (run > bestStreak) bestStreak = run;
+                } else {
+                    run = 0;
+                }
+            }
+            std::size_t done12w = 0;
+            for (std::size_t i = days.size() > 84 ? days.size() - 84 : 0; i < days.size(); ++i) {
+                done12w += days[i].second;
+            }
 
             std::ostringstream out;
             out << "{\"today\":\"" << clientToday << "\",\"done\":" << totalDone
-                << ",\"total\":" << total << ",\"focus\":" << (focusSeconds / 60) << ",\"days\":[";
-            for (std::size_t i = 0; i < days.size(); ++i) {
+                << ",\"total\":" << total << ",\"focus\":" << (focusSeconds / 60)
+                << ",\"todayDone\":" << todayDone << ",\"todayTotal\":" << todayTotal
+                << ",\"done12w\":" << done12w << ",\"bestStreak\":" << bestStreak
+                << ",\"days\":[";            for (std::size_t i = 0; i < days.size(); ++i) {
                 if (i) out << ',';
                 out << "{\"date\":\"" << days[i].first << "\",\"count\":" << days[i].second << "}";
             }
@@ -2349,6 +2376,7 @@ self.addEventListener("fetch", function (event) {
             saveAppearance("paper", {"plain", "lined", "grid", "kraft", "white"});
             saveAppearance("font", {"hand", "print", "round"});
             saveAppearance("accent", {"red", "blue", "green"});
+            saveAppearance("mark", {"dot", "heart", "clover", "paw", "star"});
             // 手账桌「收工」：记录今天已结束在场（空值=回到桌前）
             for (const auto& item : query) {
                 if (item.first != "offdesk") continue;
@@ -2376,12 +2404,13 @@ self.addEventListener("fetch", function (event) {
             if (prefs.count("email")) email = prefs["email"];
             std::string tagList;
             if (prefs.count("tags")) tagList = prefs["tags"];
-            std::string paperPref, fontPref, accentPref, guidedPref, offDeskPref;
+            std::string paperPref, fontPref, accentPref, guidedPref, offDeskPref, markPref;
             if (prefs.count("paper") && !prefs["paper"].empty()) paperPref = prefs["paper"];
             if (prefs.count("font") && !prefs["font"].empty()) fontPref = prefs["font"];
             if (prefs.count("accent") && !prefs["accent"].empty()) accentPref = prefs["accent"];
             if (prefs.count("guided")) guidedPref = prefs["guided"];
             if (prefs.count("offdesk")) offDeskPref = prefs["offdesk"];
+            if (prefs.count("mark")) markPref = prefs["mark"];
             respond(client, 200, "OK", "application/json",
                     "{\"privacy\":\"" + jsonEscape(privacy) + "\",\"email\":\"" + jsonEscape(email) +
                     "\",\"tags\":\"" + jsonEscape(tagList) +
@@ -2390,6 +2419,7 @@ self.addEventListener("fetch", function (event) {
                     "\",\"accent\":\"" + jsonEscape(accentPref) +
                     "\",\"guided\":\"" + jsonEscape(guidedPref) +
                     "\",\"offdesk\":\"" + jsonEscape(offDeskPref) +
+                    "\",\"mark\":\"" + jsonEscape(markPref) +
                     "\",\"me\":\"" + jsonEscape(currentUser) + "\"}");
         } else if (path == "/api/letters") {
             std::ostringstream out;

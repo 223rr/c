@@ -2957,6 +2957,101 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     .desk-btn.primary { flex: 0 0 auto; order: -1; }
     .desk-stamp-row { justify-content: center; }
   }
+  /* ---------- 进度足迹 v2（对齐重设计原型） ---------- */
+  .stats-modal { position: relative; max-width: 640px; padding-bottom: 16px; }
+  .stats-modal .m-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .stats-modal .titles h2 { margin: 0 0 2px; }
+  .stats-date { margin: 0; font-size: 12.5px; }
+  .stats-modal .stats-close {
+    position: static; flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%;
+    display: grid; place-items: center; font-size: 18px; color: #6d6656;
+    background: #fffdf4; border: 1px solid #e6dcc2; box-shadow: none; padding: 0;
+  }
+  .stats-modal .stats-close:hover { color: var(--red); border-color: var(--red); }
+  .stats-summary { font-size: 13.5px; color: #4a4438; margin: 8px 0 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .stats-summary b { color: var(--red); font-size: 15px; }
+  .progress { flex: 1 1 120px; height: 7px; background: #efe4c8; border-radius: 999px; overflow: hidden; min-width: 90px; }
+  .progress i { display: block; height: 100%; background: linear-gradient(90deg, #d1735a, #b5534a); border-radius: 999px; transition: width .4s ease; }
+  .foot-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 4px 0 14px; }
+  .foot-stat {
+    position: relative; text-align: center; padding: 14px 6px 10px;
+    background: linear-gradient(180deg, #fff4c9, #fae5a2);
+    border-radius: 3px; box-shadow: 0 12px 18px -13px rgba(90, 74, 40, .9), 0 3px 6px -3px rgba(90, 74, 40, .2);
+    transform: rotate(-1.4deg);
+  }
+  .foot-stat:nth-child(2n) { transform: rotate(1.2deg); background: linear-gradient(180deg, #fff8d6, #f8e9ae); }
+  .foot-tape { position: absolute; top: -6px; left: 50%; width: 34px; height: 10px; transform: translateX(-50%) rotate(-2deg); background: rgba(238, 219, 148, .85); border-radius: 1px; }
+  .foot-stat .v { font-size: 26px; font-weight: 700; color: var(--red); line-height: 1.15; }
+  .foot-stat .k { font-size: 12.5px; color: #4a4438; margin-top: 2px; }
+  .foot-stat .sub { font-size: 10.5px; color: #8a7d63; margin-top: 1px; }
+  .heat-card { background: #fffdf4; border: 1px solid #e6dcc2; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; box-shadow: var(--shadow-1); }
+  .hc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .hc-title { font-size: 13.5px; font-weight: 700; color: var(--ink); }
+  .hc-range { display: inline-flex; gap: 2px; background: #faf3e3; border: 1px solid #eee3c9; border-radius: 999px; padding: 2px; }
+  .hc-range button { font: inherit; font-size: 11.5px; color: #6d6656; background: transparent; border: 0; border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+  .hc-range button.on { background: var(--red); color: #fff6e6; font-weight: 700; }
+  .heat-scroll { overflow-x: auto; padding-bottom: 2px; }
+  .heat { padding: 2px 0 6px; }
+  .heat-legend .lab { margin-left: auto; color: #8a7d63; font-size: 10.5px; }
+  .day-detail { margin-top: 6px; font-size: 12px; color: #7a5b2a; background: #fff6d9; border: 1px dashed #ecd9a4; border-radius: 7px; padding: 6px 9px; min-height: 20px; }
+  .foot-marks { background: #fffdf4; border: 1px solid #e6dcc2; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
+  .fm-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .fm-label { font-size: 13px; color: var(--ink); font-weight: 600; }
+  .foot-marks .marks { display: flex; gap: 6px; flex-wrap: wrap; }
+  .foot-marks .mark-btn {
+    display: inline-flex; align-items: center; gap: 5px; font: inherit; font-size: 12.5px; color: #5c503f;
+    background: #fbf3df; border: 1px solid #e6dcc2; border-radius: 9px; padding: 6px 10px; cursor: pointer;
+  }
+  .foot-marks .mark-btn .m-ico { font-size: 14px; line-height: 1; }
+  .foot-marks .mark-btn[aria-pressed="true"] { background: #fff6d6; border-color: var(--red); color: var(--red); box-shadow: 0 0 0 2px rgba(var(--red-rgb), .12); }
+  .foot-marks .mark-btn:hover { border-color: var(--red); }
+  .mark-preview { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #7f745c; margin-top: 10px; }
+  .mark-preview .pv {
+    width: 26px; height: 26px; border-radius: 50%; background: #fbefd0; border: 1px solid #e6d8b6;
+    display: grid; place-items: center; color: var(--red); font-size: 14px;
+  }
+  .stats-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .stats-btn { font: inherit; font-size: 14px; border-radius: 10px; min-height: 44px; padding: 0 18px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .stats-btn.ghost { background: #fffdf4; color: var(--red-deep); border: 1.5px solid #e0c9b6; }
+  .stats-btn.ghost:hover { border-color: var(--red); background: #fff6d6; }
+  .stats-btn.primary { flex: 1 1 180px; background: linear-gradient(180deg, #b5534a, #9e4232); color: #fff6e6; font-weight: 700; border: 1px solid rgba(120, 45, 32, .5); box-shadow: 0 8px 14px -10px rgba(120, 45, 32, .8); }
+  .stats-btn.primary:hover { filter: brightness(1.05); }
+  .stats-btn:active { transform: scale(.98); }
+  .actions-hint { font-size: 11.5px; color: #8a7d63; margin: 9px 0 0; line-height: 1.6; text-align: center; }
+  .stats-modal .actions-hint { margin-bottom: 4px; }
+  .foot-empty { text-align: center; padding: 22px 12px 8px; }
+  .foot-empty[hidden] { display: none; }
+  .foot-empty .fe-ic { font-size: 42px; line-height: 1; margin-bottom: 10px; }
+  .foot-empty .fe-t { font-size: 16px; font-weight: 700; color: #4a3a2c; margin-bottom: 6px; }
+  .foot-empty .fe-d { font-size: 12.5px; color: #7f745c; line-height: 1.7; margin-bottom: 14px; }
+  .foot-empty .fe-cta { font: inherit; font-size: 13.5px; font-weight: 700; color: #fff6e6; background: linear-gradient(180deg, #b5534a, #9e4232); border: 0; border-radius: 10px; padding: 10px 22px; cursor: pointer; box-shadow: 0 8px 14px -10px rgba(120, 45, 32, .8); }
+  /* 保存印记确认层 + 撤销条 */
+  .confirm-mask { position: absolute; inset: 0; z-index: 70; background: rgba(60, 48, 32, .42); display: none; align-items: flex-end; justify-content: center; border-radius: 10px; }
+  .confirm-mask.show { display: flex; animation: fadeIn .18s ease; }
+  .confirm-sheet { width: 100%; background: #fffdf4; border-radius: 16px 16px 10px 10px; padding: 18px 16px; animation: sheetUp2 .22s ease; }
+  .confirm-sheet h3 { margin: 0 0 8px; font-size: 16px; }
+  .confirm-sheet p { margin: 0 0 14px; font-size: 12.5px; color: #6d6656; line-height: 1.7; }
+  .confirm-sheet .row { display: flex; gap: 8px; }
+  .confirm-sheet .row .stats-btn { flex: 1; }
+  .undo-bar {
+    position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 95;
+    width: min(420px, calc(100vw - 24px)); display: flex; align-items: center; gap: 10px;
+    background: #3f3427; color: #fff; border-radius: 13px; padding: 10px 12px;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, .3);
+  }
+  .undo-bar[hidden] { display: none; }
+  .undo-bar .u-text { flex: 1; font-size: 12.5px; }
+  .undo-bar button { background: #e8c56a; border: 0; color: #3f3427; font: inherit; font-weight: 700; font-size: 12.5px; border-radius: 9px; padding: 7px 14px; cursor: pointer; }
+  @media (max-width: 640px) {
+    .stats-modal { max-width: 100%; border-radius: 20px 20px 8px 8px; padding: 12px 14px calc(14px + env(safe-area-inset-bottom)); }
+    .foot-stats { grid-template-columns: repeat(2, 1fr); gap: 9px; }
+    .foot-stat .v { font-size: 22px; }
+    .stats-actions .stats-btn { flex: 1 1 46%; }
+    .heat { grid-auto-columns: 12px; grid-template-rows: repeat(7, 12px); gap: 5px; }
+    .heat i { width: 12px; height: 12px; }
+    .confirm-mask { border-radius: 20px 20px 8px 8px; }
+    .undo-bar { bottom: 14px; }
+  }
 </style>
 </head>
 <body>
@@ -3565,40 +3660,89 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 </div>
 
 <div class="modal-backdrop" id="statsModal" role="dialog" aria-modal="true" aria-labelledby="statsTitle">
-  <div class="modal wide slide-up">
-    <button class="close stats-close" id="statsCloseX" type="button" aria-label="关闭进度足迹">×</button>
-    <h2 id="statsTitle">进度足迹</h2>
-    <p class="hint" id="statsHint"></p>
-
-    <div class="stat-cards">
-      <div class="stat-card"><span class="stat-num" id="statToday">0</span><span class="stat-label">今日完成</span></div>
-      <div class="stat-card"><span class="stat-num" id="statStreak">0</span><span class="stat-label">连续天数</span></div>
-      <div class="stat-card"><span class="stat-num" id="statRatio">0%</span><span class="stat-label">完成率</span></div>
+  <div class="modal wide slide-up stats-modal">
+    <div class="m-head">
+      <div class="titles">
+        <h2 id="statsTitle">进度足迹</h2>
+        <p class="hint stats-date" id="statsDate"></p>
+      </div>
+      <button class="close stats-close" id="statsCloseX" type="button" aria-label="关闭进度足迹">×</button>
     </div>
 
-    <div class="heat-box">
-      <div class="heat-title"><span>最近 12 周的足迹</span></div>
-      <div class="heat" id="heat"></div>
-      <div class="heat-legend"><span>少</span><i></i><i data-l="1"></i><i data-l="2"></i><i data-l="3"></i><i data-l="4"></i><span>多</span></div>
+    <div id="statsData">
+      <p class="stats-summary" id="statsHint"></p>
+
+      <div class="foot-stats">
+        <div class="foot-stat"><span class="foot-tape"></span><div class="v" id="statToday">0</div><div class="k">今日完成</div><div class="sub" id="statTodaySub">共 0 项</div></div>
+        <div class="foot-stat"><span class="foot-tape"></span><div class="v" id="statStreak">0</div><div class="k">连续天数</div><div class="sub">按完成日计</div></div>
+        <div class="foot-stat"><span class="foot-tape"></span><div class="v" id="statTotal">0</div><div class="k">累计完成</div><div class="sub">近 12 周</div></div>
+        <div class="foot-stat"><span class="foot-tape"></span><div class="v" id="statBest">0</div><div class="k">最佳连续</div><div class="sub">历史最高</div></div>
+      </div>
+
+      <div class="heat-card">
+        <div class="hc-head">
+          <span class="hc-title" id="heatTitle">最近 12 周的足迹</span>
+          <div class="hc-range" id="heatRange" role="group" aria-label="时间范围">
+            <button type="button" data-range="12" class="on">12 周</button>
+            <button type="button" data-range="26">6 月</button>
+            <button type="button" data-range="52">1 年</button>
+          </div>
+        </div>
+        <div class="heat-scroll"><div class="heat" id="heat" role="grid" aria-label="完成热力图"></div></div>
+        <div class="heat-legend">
+          <span>少</span><i data-l="0"></i><i data-l="1"></i><i data-l="2"></i><i data-l="3"></i><i data-l="4"></i><span>多</span>
+          <span class="lab">0 · 1–2 · 3–5 · 6–9 · 10+ 项</span>
+        </div>
+        <div class="day-detail" id="dayDetail" aria-live="polite"></div>
+      </div>
+
+      <div class="foot-marks">
+        <div class="fm-row">
+          <span class="fm-label">印记</span>
+          <div class="marks" id="marksRow" role="radiogroup" aria-label="足迹印记样式">
+            <button type="button" class="mark-btn" data-mark="dot" data-name="圆点" aria-pressed="true"><span class="m-ico">●</span><span class="m-name">圆点</span></button>
+            <button type="button" class="mark-btn" data-mark="heart" data-name="爱心" aria-pressed="false"><span class="m-ico">♥</span><span class="m-name">爱心</span></button>
+            <button type="button" class="mark-btn" data-mark="clover" data-name="花朵" aria-pressed="false"><span class="m-ico">✿</span><span class="m-name">花朵</span></button>
+            <button type="button" class="mark-btn" data-mark="paw" data-name="爪印" aria-pressed="false"><span class="m-ico">爪</span><span class="m-name">爪印</span></button>
+            <button type="button" class="mark-btn" data-mark="star" data-name="星星" aria-pressed="false"><span class="m-ico">★</span><span class="m-name">星星</span></button>
+          </div>
+        </div>
+        <div class="mark-preview"><span class="pv" id="markPreview">●</span><span>预览：<b id="markName">圆点</b>（用于足迹标记）</span></div>
+      </div>
+
+      <div class="milestone" id="milestone"><div><b>连续 7 天</b>好习惯纪念印</div></div>
     </div>
 
-    <div class="marks-row" id="marksRow">
-      <span class="set-label">印记</span>
-      <button type="button" class="mark-btn" data-mark="dot" title="圆点" aria-pressed="true">●</button>
-      <button type="button" class="mark-btn" data-mark="heart" title="小爱心" aria-pressed="false">♥</button>
-      <button type="button" class="mark-btn" data-mark="clover" title="四叶草" aria-pressed="false">✿</button>
-      <button type="button" class="mark-btn" data-mark="paw" title="猫爪" aria-pressed="false">爪</button>
-      <button type="button" class="mark-btn" data-mark="star" title="小星星" aria-pressed="false">★</button>
+    <div class="foot-empty" id="statsEmpty" hidden>
+      <div class="fe-ic">🐾</div>
+      <div class="fe-t">今天还是一张白纸</div>
+      <div class="fe-d">完成今天的第一项任务，就能点亮第一枚脚印。<br>连续完成还会累积火焰与周足迹。</div>
+      <button class="fe-cta" id="statsEmptyCta" type="button">去完成今天的任务</button>
     </div>
 
-    <div class="milestone" id="milestone"><div><b>连续 7 天</b>好习惯纪念印</div></div>
+    <div class="stats-actions">
+      <button type="button" class="stats-btn ghost" id="statsWeekly">生成周报卡片</button>
+      <button type="button" class="stats-btn primary" id="statsSave">保存并关闭</button>
+    </div>
+    <p class="actions-hint">印记选择会保存在你的账号偏好里；「保存并关闭」与右上角 × 都会关闭弹窗，Esc / 点击遮罩同样可关闭。</p>
 
-    <div class="actions-row center" style="margin-top:18px">
-      <button type="button" class="tape-btn" id="statsClose">完成</button>
+    <div class="confirm-mask" id="markConfirmMask">
+      <div class="confirm-sheet" role="dialog" aria-modal="true" aria-label="保存印记确认">
+        <h3>保存印记并关闭？</h3>
+        <p>将把当前选择的「<b id="confirmMark">圆点</b>」印记保存为足迹标记样式；足迹数据本身无需手动保存。</p>
+        <div class="row">
+          <button type="button" class="stats-btn ghost" id="markCancel">继续看看</button>
+          <button type="button" class="stats-btn primary" id="markConfirm">保存并关闭</button>
+        </div>
+      </div>
     </div>
   </div>
 </div>
 
+<div class="undo-bar" id="undoBar" hidden>
+  <span class="u-text" id="undoText"></span>
+  <button type="button" id="undoBtn">撤销</button>
+</div>
 <div class="modal-backdrop" id="buddyProfileModal" role="dialog" aria-modal="true" aria-labelledby="buddyProfileName">
   <div class="modal drop-in buddy-profile-modal">
     <button class="close stats-close" id="buddyProfileClose" type="button" aria-label="关闭搭子主页">×</button>
@@ -5853,6 +5997,12 @@ window.addEventListener("error", function (event) {
       if (data.paper) applyPaper(data.paper, true);
       if (data.font) applyFont(data.font, true);
       if (data.accent) applyAccent(data.accent, true);
+      if (data.mark && MARK_NAME[data.mark]) {
+        savedMark = data.mark;
+        setMarkVisual(data.mark);
+        updateMarksUI(data.mark);
+        localStorage.setItem("tj_marks", data.mark);
+      }
       if (data.me) {
         myAccountName = data.me;
         if ($("myAccountName")) $("myAccountName").textContent = data.me;
@@ -6127,6 +6277,60 @@ window.addEventListener("error", function (event) {
     if (heatTip) heatTip.classList.remove("show");
   }
 
+  var statsRange = 12;
+  var heatDaysCache = [];
+
+  function showDayDetail(day) {
+    var box = $("dayDetail");
+    if (!box || !day) return;
+    var d = new Date(day.date + "T00:00:00");
+    var week = ["日", "一", "二", "三", "四", "五", "六"][d.getDay()];
+    box.textContent = "📅 " + (d.getMonth() + 1) + "月" + d.getDate() + "日 周" + week + " · " +
+      (day.count ? "完成 " + day.count + " 项任务" : "没有完成记录，去写一笔吧");
+  }
+
+  function renderStatsHeat(days, range) {
+    heatDaysCache = days || [];
+    var heat = $("heat");
+    if (!heat) return;
+    heat.innerHTML = "";
+    var count = range === 52 ? 364 : (range === 26 ? 182 : 84);
+    var slice = heatDaysCache.slice(Math.max(0, heatDaysCache.length - count));
+    if (!slice.length) return;
+    var first = new Date(slice[0].date + "T00:00:00");
+    var pad = (first.getDay() + 6) % 7;
+    for (var p = 0; p < pad; p++) {
+      var blank = document.createElement("i");
+      blank.className = "blank";
+      heat.appendChild(blank);
+    }
+    var cellIndex = 0;
+    slice.forEach(function (day) {
+      var cell = document.createElement("i");
+      var level = day.count === 0 ? 0 : day.count <= 2 ? 1 : day.count <= 5 ? 2 : day.count <= 9 ? 3 : 4;
+      cell.setAttribute("data-l", String(level));
+      cell.setAttribute("data-date", day.date);
+      cell.setAttribute("role", "gridcell");
+      cell.setAttribute("aria-label", day.date + " 完成 " + day.count + " 项");
+      cell.className = "anim";
+      cell.style.animationDelay = (cellIndex * 4) + "ms";
+      cellIndex += 1;
+      cell.addEventListener("mouseenter", function (event) { showHeatTip(event, day); });
+      cell.addEventListener("mousemove", moveHeatTip);
+      cell.addEventListener("mouseleave", hideHeatTip);
+      cell.addEventListener("click", function () { showDayDetail(day); });
+      heat.appendChild(cell);
+    });
+    var title = $("heatTitle");
+    if (title) title.textContent = range === 52 ? "最近 1 年的足迹" : (range === 26 ? "最近 6 个月的足迹" : "最近 12 周的足迹");
+    Array.prototype.forEach.call(document.querySelectorAll("#heatRange button[data-range]"), function (btn) {
+      var on = Number(btn.dataset.range) === range;
+      btn.classList.toggle("on", on);
+      btn.setAttribute("aria-pressed", String(on));
+    });
+    showDayDetail(slice[slice.length - 1]);
+  }
+
   function openStats() {
     var statsBtn = $("openStats");
     if (statsBtn && statsBtn.getAttribute("aria-disabled") === "true") {
@@ -6135,61 +6339,39 @@ window.addEventListener("error", function (event) {
     }
     api("/api/stats?today=" + localTodayISO()).then(function (stats) {
       lastStats = stats;
-      var heat = $("heat");
-      heat.innerHTML = "";
+      pendingMark = savedMark;
+      setMarkVisual(savedMark);
+      updateMarksUI(savedMark);
+      statsRange = 12;
 
-      var days = stats.days;
-      var first = new Date(days[0].date + "T00:00:00");
-      var pad = (first.getDay() + 6) % 7; // 让每列从周一开始
-      for (var p = 0; p < pad; p++) {
-        var blank = document.createElement("i");
-        blank.className = "blank";
-        heat.appendChild(blank);
-      }
+      var dt = new Date();
+      var week = ["日", "一", "二", "三", "四", "五", "六"][dt.getDay()];
+      $("statsDate").textContent = dt.getFullYear() + "年" + (dt.getMonth() + 1) + "月" + dt.getDate() + "日 周" + week + " · 足迹按完成日统计";
 
-      var cellIndex = 0;
-      days.forEach(function (day) {
-        var cell = document.createElement("i");
-        var level = day.count === 0 ? 0 : day.count === 1 ? 1 : day.count === 2 ? 2 :
-                    day.count <= 4 ? 3 : 4;
-        if (level) cell.setAttribute("data-l", String(level));
-        // 从左到右依次亮起，像一点点填色
-        cell.classList.add("anim");
-        cell.style.animationDelay = (cellIndex * 5) + "ms";
-        cellIndex += 1;
-        cell.addEventListener("mouseenter", function (event) { showHeatTip(event, day); });
-        cell.addEventListener("mousemove", moveHeatTip);
-        cell.addEventListener("mouseleave", hideHeatTip);
-        heat.appendChild(cell);
-      });
-
-      // 概要数字
-      var todayCount = days.length ? days[days.length - 1].count : 0;
+      var days = stats.days || [];
+      var todayCount = stats.todayDone || 0;
+      var todayTotal = stats.todayTotal || 0;
+      var ratio = todayTotal ? Math.round((todayCount / todayTotal) * 100) : 0;
       var streak = 0;
       for (var k = days.length - 1; k >= 0; k--) {
-        if (days[k].count > 0) streak += 1;
-        else break;
+        if (days[k].count > 0) streak += 1; else break;
       }
-      var ratio = stats.total ? Math.round((stats.done / stats.total) * 100) : 0;
+      var empty = !stats.total;
+      $("statsData").hidden = empty;
+      $("statsEmpty").hidden = !empty;
+      $("markConfirmMask").classList.remove("show");
+
+      // 概要行：今天已完成 X/Y 项 · 完成率 Z% + 进度条
+      $("statsHint").innerHTML = "今天已完成 <b id=\"sumToday\">" + todayCount + "</b>/<b id=\"sumTotal\">" + todayTotal + "</b> 项 · 完成率 <b id=\"sumRate\">" + ratio + "%</b>" +
+        "<span class=\"progress\" aria-hidden=\"true\"><i id=\"sumBar\" style=\"width:" + ratio + "%\"></i></span>";
+
+      // 四个数字（空态仍渲染，避免节点为空）
       animateNumber($("statToday"), todayCount, "", 520);
       animateNumber($("statStreak"), streak, "", 620);
-      animateNumber($("statRatio"), ratio, "%", 700);
-
-      // 带点人情味的提示语
-      var hint;
-      if (!stats.total) {
-        hint = "还没有任务，写下第一笔吧";
-      } else if (todayCount === 0) {
-        hint = "今天还是一张白纸，去写下第一笔吧！";
-      } else {
-        hint = "今天已完成 " + todayCount + " 项";
-      }
-      if (streak > 0 && streak % 7 === 0) {
-        hint += " · 连续 " + streak + " 天，好习惯已经长出来了";
-      } else if (streak >= 3) {
-        hint += " · 已连续 " + streak + " 天";
-      }
-      if (stats.focus > 0) hint += " · 专注约 " + stats.focus + " 分钟";
+      animateNumber($("statTotal"), stats.done12w || 0, "", 660);
+      animateNumber($("statBest"), stats.bestStreak || 0, "", 720);
+      $("statTodaySub").textContent = "共 " + todayTotal + " 项";
+      renderStatsHeat(days, statsRange);
 
       // 连续 7 / 30 天，盖一枚金色纪念印并撒纸屑
       var badge = $("milestone");
@@ -6208,36 +6390,83 @@ window.addEventListener("error", function (event) {
           badge.classList.remove("show");
         }
       }
-      $("statsHint").textContent = hint + "（一共 " + stats.total + " 条 · 已完成 " + stats.done + " 条）";
-      var oldCta = document.querySelector(".stats-empty-cta");
-      if (oldCta) oldCta.remove();
-      if (stats.total === 0) {
-        var cta = el("button", "stats-empty-cta", "写下第一条任务");
-        cta.type = "button";
-        cta.addEventListener("click", function () {
-          $("statsModal").classList.remove("show");
-          $("title").focus();
-        });
-        var cards = document.querySelector("#statsModal .stat-cards");
-        if (cards && cards.parentNode) cards.parentNode.insertBefore(cta, cards.nextSibling);
-      }
-      // 每次打开给印章一个随手盖下的角度
-      var seal = $("statsClose");
-      if (seal) seal.style.setProperty("--seal-rot", (-14 + Math.random() * 9).toFixed(1) + "deg");
       $("statsModal").classList.add("show");
     }).catch(function (err) { setStatus(err.message, "err"); });
   }
 
-  $("openStats").addEventListener("click", openStats);
-  if ($("statsCloseX")) $("statsCloseX").addEventListener("click", function () { $("statsModal").classList.remove("show"); });
-  $("statsClose").addEventListener("click", function () {
+  function hideUndoBar() {
+    if ($("undoBar")) $("undoBar").hidden = true;
+    if (undoMarkTimer) { clearTimeout(undoMarkTimer); undoMarkTimer = null; }
+  }
+  function closeStats() {
     $("statsModal").classList.remove("show");
-    $("deskModal").classList.remove("show");
-  });
+    $("markConfirmMask").classList.remove("show");
+    // 未保存的印记预览回退为已保存的样式
+    pendingMark = savedMark;
+    setMarkVisual(savedMark);
+    updateMarksUI(savedMark);
+  }
+
+  $("openStats").addEventListener("click", openStats);
+  if ($("statsCloseX")) $("statsCloseX").addEventListener("click", closeStats);
   $("statsModal").addEventListener("click", function (event) {
-    if (event.target === this) this.classList.remove("show");
+    if (event.target === this) closeStats();
   });
-  $("pomo").addEventListener("click", function (event) {
+  if ($("heatRange")) {
+    $("heatRange").addEventListener("click", function (event) {
+      var btn = event.target.closest("button[data-range]");
+      if (!btn) return;
+      statsRange = Number(btn.dataset.range) || 12;
+      renderStatsHeat(heatDaysCache, statsRange);
+    });
+  }
+  if ($("statsSave")) {
+    $("statsSave").addEventListener("click", function () {
+      if (pendingMark !== savedMark) {
+        $("confirmMark").textContent = MARK_NAME[pendingMark] || MARK_NAME.dot;
+        $("markConfirmMask").classList.add("show");
+        return;
+      }
+      closeStats();
+    });
+  }
+  if ($("markCancel")) {
+    $("markCancel").addEventListener("click", function () { $("markConfirmMask").classList.remove("show"); });
+  }
+  if ($("markConfirm")) {
+    $("markConfirm").addEventListener("click", function () {
+      var previous = savedMark;
+      var next = pendingMark;
+      applyMarks(next);
+      $("markConfirmMask").classList.remove("show");
+      $("statsModal").classList.remove("show");
+      if ($("undoBar")) {
+        $("undoBar").hidden = false;
+        $("undoText").textContent = "已保存并关闭，5 秒内可撤销";
+        if (undoMarkTimer) clearTimeout(undoMarkTimer);
+        undoMarkTimer = setTimeout(function () { hideUndoBar(); }, 5000);
+      }
+      if ($("undoBtn")) {
+        $("undoBtn").onclick = function () {
+          applyMarks(previous);
+          hideUndoBar();
+          toast("已撤销，恢复为「" + (MARK_NAME[previous] || "圆点") + "」", "ok");
+        };
+      }
+    });
+  }
+  if ($("statsWeekly")) {
+    $("statsWeekly").addEventListener("click", function () {
+      $("statsModal").classList.remove("show");
+      openWeekly();
+    });
+  }
+  if ($("statsEmptyCta")) {
+    $("statsEmptyCta").addEventListener("click", function () {
+      $("statsModal").classList.remove("show");
+      $("title").focus();
+    });
+  }  $("pomo").addEventListener("click", function (event) {
     if (event.target === this) closePomo();
   });
 
@@ -6386,7 +6615,14 @@ window.addEventListener("error", function (event) {
     closeLightbox();
     closeImport();
     $("reviewModal").classList.remove("show");
-    $("statsModal").classList.remove("show");
+    if ($("markConfirmMask") && $("markConfirmMask").classList.contains("show")) {
+      $("markConfirmMask").classList.remove("show");
+      return;
+    }
+    if ($("statsModal") && $("statsModal").classList.contains("show")) {
+      closeStats();
+      return;
+    }
     $("deskModal").classList.remove("show");
   });
 
@@ -6583,27 +6819,49 @@ window.addEventListener("error", function (event) {
   applyPaper(localStorage.getItem("tj_paper") || "plain");
 
   /* ---------- 打卡印记形状 ---------- */
-  var MARK_NAME = { dot: "圆点", heart: "小爱心", clover: "四叶草", paw: "猫爪", star: "小星星" };
-  function applyMarks(kind) {
+  var MARK_NAME = { dot: "圆点", heart: "爱心", clover: "花朵", paw: "爪印", star: "星星" };
+  var MARK_SYMBOL = { dot: "●", heart: "♥", clover: "✿", paw: "爪", star: "★" };
+  var savedMark = localStorage.getItem("tj_marks") || "dot";
+  var pendingMark = savedMark;
+  var undoMarkTimer = null;
+
+  function setMarkVisual(kind) {
     var key = MARK_NAME[kind] ? kind : "dot";
     document.body.classList.remove("marks-heart", "marks-clover", "marks-paw", "marks-star");
     if (key !== "dot") document.body.classList.add("marks-" + key);
-    localStorage.setItem("tj_marks", key);
+  }
+  function updateMarksUI(kind) {
+    var key = MARK_NAME[kind] ? kind : "dot";
     var row = $("marksRow");
     if (row) {
       Array.prototype.forEach.call(row.querySelectorAll("button[data-mark]"), function (btn) {
         btn.setAttribute("aria-pressed", String(btn.dataset.mark === key));
       });
     }
+    if ($("markPreview")) $("markPreview").textContent = MARK_SYMBOL[key];
+    if ($("markName")) $("markName").textContent = MARK_NAME[key];
+    if ($("confirmMark")) $("confirmMark").textContent = MARK_NAME[key];
   }
-  applyMarks(localStorage.getItem("tj_marks") || "dot");
+  function applyMarks(kind, options) {
+    var key = MARK_NAME[kind] ? kind : "dot";
+    setMarkVisual(key);
+    updateMarksUI(key);
+    var persist = !options || options.persist !== false;
+    if (!persist) return;
+    savedMark = key;
+    localStorage.setItem("tj_marks", key);
+    if (window.TJ_MULTI) api("/api/prefs?mark=" + key).catch(function () {});
+  }
+  applyMarks(savedMark);
   if ($("marksRow")) {
     $("marksRow").addEventListener("click", function (event) {
       var btn = event.target.closest("button[data-mark]");
-      if (btn) applyMarks(btn.dataset.mark);
+      if (!btn) return;
+      pendingMark = btn.dataset.mark;
+      setMarkVisual(pendingMark);
+      updateMarksUI(pendingMark);
     });
   }
-
   // 里程碑撒纸屑
   function spawnConfetti() {
     var colors = ["#d1735a", "#e8a88e", "#f2d3c2", "#d9a441", "#b5534a", "#f6e6a8"];
