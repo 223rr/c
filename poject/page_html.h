@@ -3218,6 +3218,106 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     .sheet header .note strong { font-size: 16px; }
     .sheet header h1 { font-size: 25px; }
   }
+  /* ---------- 足迹优化版：1 周 / 6 月 / 1 年 ---------- */
+  :root { --red-soft: #F4E2DB; --accent-shadow: rgba(168, 58, 42, .28); }
+  body[data-accent="blue"] { --red: #33465C; --red-deep: #263749; --red-soft: #E3E8EE; --accent-shadow: rgba(51, 70, 92, .28); --red-wash: rgba(51, 70, 92, .10); --red-rgb: 51, 70, 92; }
+  body[data-accent="green"] { --red: #6C7D52; --red-deep: #55643F; --red-soft: #E7ECDF; --accent-shadow: rgba(108, 125, 82, .28); --red-wash: rgba(108, 125, 82, .10); --red-rgb: 108, 125, 82; }
+  .stats-modal { max-width: 720px; }
+  .stats-modal .hc-range button { border-radius: 999px; }
+  .stats-modal .hc-range button.on { background: var(--red); color: #FFF7EC; }
+  /* 1 周：一日一格 */
+  .week-view { display: block; }
+  .week-view[hidden] { display: none; }
+  .week-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; }
+  .wd-cell {
+    border: 1.5px solid var(--line); background: var(--card); border-radius: 12px;
+    padding: 10px 4px 9px; text-align: center; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+    transition: transform .14s ease, box-shadow .14s ease; font-family: var(--font-body); color: var(--ink);
+  }
+  .wd-cell:hover { transform: translateY(-2px); box-shadow: 0 6px 12px rgba(120, 92, 50, .16); }
+  .wd-cell .wd-dow { font-size: 11px; font-weight: 800; color: var(--ink-muted); }
+  .wd-cell .wd-date { font-family: var(--font-title); font-size: 22px; font-weight: 900; color: var(--ink); line-height: 1; }
+  .wd-cell .wd-count { font-size: 10.5px; font-weight: 700; color: var(--ink-muted); min-height: 14px; line-height: 1.2; }
+  .wd-cell.l1 { background: #FDF3EC; border-color: #F0D3C2; }
+  .wd-cell.l2 { background: #FBE7DC; border-color: #ECC0A8; }
+  .wd-cell.l3 { background: #F8D9C8; border-color: #E6A988; }
+  .wd-cell.l4 { background: var(--red-soft); border-color: var(--red); }
+  .wd-cell.l1 .wd-count, .wd-cell.l2 .wd-count, .wd-cell.l3 .wd-count, .wd-cell.l4 .wd-count { color: var(--red-deep); }
+  .wd-cell.today { border-color: var(--red); box-shadow: 0 0 0 3px var(--accent-shadow); }
+  .wd-cell.today .wd-date { color: var(--red-deep); }
+  .wd-cell.sel:not(.today) { border-color: var(--red); box-shadow: 0 2px 0 rgba(47, 39, 32, .12); }
+  .wd-cell.future { opacity: .4; cursor: default; }
+  .wd-cell.future:hover { transform: none; box-shadow: none; }
+  /* 6 月 / 1 年：一格一周，按月份分行 */
+  .year-view { display: block; }
+  .year-view[hidden] { display: none; }
+  .year-weeks { display: flex; flex-direction: column; gap: 8px; padding: 6px 2px 2px; }
+  .yw-row { display: flex; align-items: center; gap: 10px; }
+  .yw-lab { width: 34px; flex: 0 0 auto; font-size: 11.5px; font-weight: 800; color: var(--ink-muted); text-align: right; }
+  .yw-cells { flex: 1 1 auto; display: flex; gap: 6px; flex-wrap: wrap; min-width: 0; }
+  .yw-cell {
+    width: 27px; height: 27px; border-radius: 7px; background: #F1E9D7; border: 1px solid #E7DDC7;
+    cursor: pointer; padding: 0; transition: transform .12s ease, box-shadow .12s ease;
+  }
+  .yw-cell:hover { transform: scale(1.16); box-shadow: 0 3px 8px rgba(120, 92, 50, .22); }
+  .yw-cell.l1 { background: #F6D9C8; border-color: #EFC6B0; }
+  .yw-cell.l2 { background: #EFB39A; border-color: #E69A7C; }
+  .yw-cell.l3 { background: #E0815F; border-color: #D46A47; }
+  .yw-cell.l4 { background: var(--red); border-color: var(--red-deep); }
+  .yw-cell.today { outline: 2px solid var(--gold); outline-offset: 1px; }
+  .yw-cell.sel { outline: 2px solid var(--red); outline-offset: 1px; box-shadow: 0 4px 10px var(--accent-shadow); }
+  .year-legend-note { margin-left: auto; font-size: 11.5px; color: var(--ink-soft); font-weight: 600; }
+  /* 图例 */
+  .heat-legend[hidden] { display: none; }
+  .heat-legend i { width: 13px; height: 13px; border-radius: 4px; border: 1px solid transparent; }
+  .heat-legend i.l0 { background: #F1E9D7; border-color: #E7DDC7; }
+  .heat-legend i.l1 { background: #F6D9C8; }
+  .heat-legend i.l2 { background: #EFB39A; }
+  .heat-legend i.l3 { background: #E0815F; }
+  .heat-legend i.l4 { background: var(--red); }
+  .heat-legend .sp { flex: 1 1 auto; }
+  .heat-legend .scale { margin-left: auto; color: var(--ink-soft); font-size: 11.5px; }
+  /* 空态热力 */
+  .heat-empty { display: none; text-align: center; padding: 26px 16px 22px; }
+  .heat-empty:not([hidden]) { display: block; }
+  .heat-empty .e-ic { font-size: 40px; line-height: 1; margin-bottom: 10px; }
+  .heat-empty .e-t { font-family: var(--font-title); font-size: 16px; font-weight: 900; color: var(--ink); margin-bottom: 7px; }
+  .heat-empty .e-d { font-size: 12.5px; color: var(--ink-soft); line-height: 1.75; margin-bottom: 14px; }
+  .heat-empty-cta {
+    font: inherit; font-size: 13px; font-weight: 700; color: #FFF7EC; cursor: pointer;
+    background: var(--red); border: 1px solid var(--red-deep); border-radius: 8px; padding: 9px 20px;
+    box-shadow: 2px 2px 0 rgba(47, 39, 32, .18);
+  }
+  /* 当日 / 当周详情条 */
+  .day-detail {
+    display: none; margin-top: 12px; align-items: center; gap: 10px;
+    border: 1px dashed #E0D0A8; background: #FDF8EA; border-radius: 10px;
+    padding: 9px 12px; font-size: 12.5px; color: var(--ink-soft); line-height: 1.6;
+  }
+  .day-detail.show { display: flex; animation: fadeIn .18s ease; }
+  .day-detail .dd-ic { width: 28px; height: 28px; border-radius: 8px; background: #F3E6C2; display: grid; place-items: center; flex: 0 0 auto; font-size: 14px; }
+  .day-detail b { color: var(--ink); font-family: var(--font-title); }
+  .day-detail .dd-go {
+    margin-left: auto; flex: 0 0 auto; font: inherit; font-size: 12px; font-weight: 800; color: #FFF7EC;
+    background: var(--red); border: 0; border-radius: 999px; padding: 6px 13px; cursor: pointer;
+  }
+  .day-detail .dd-go:hover { filter: brightness(1.07); }
+  @media (max-width: 640px) {
+    .stats-modal { max-width: 100%; }
+    .week-days { gap: 6px; }
+    .wd-cell { padding: 8px 2px 7px; border-radius: 10px; gap: 4px; }
+    .wd-cell .wd-date { font-size: 18px; }
+    .wd-cell .wd-dow { font-size: 10px; }
+    .wd-cell .wd-count { font-size: 9.5px; }
+    .year-weeks { gap: 7px; }
+    .yw-lab { width: 28px; font-size: 10.5px; }
+    .yw-cell { width: 22px; height: 22px; border-radius: 6px; }
+    .yw-cells { gap: 5px; }
+    .year-legend-note { margin-left: 0; }
+    .day-detail { flex-wrap: wrap; }
+    .day-detail .dd-go { margin-left: 0; }
+  }
 </style>
 </head>
 <body>
@@ -3876,19 +3976,43 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 
       <div class="heat-card">
         <div class="hc-head">
-          <span class="hc-title" id="heatTitle">最近 12 周的足迹</span>
+          <span class="hc-title" id="heatTitle">最近 1 周的足迹</span>
           <div class="hc-range" id="heatRange" role="group" aria-label="时间范围">
-            <button type="button" data-range="12" class="on">12 周</button>
+            <button type="button" data-range="1" class="on">1 周</button>
             <button type="button" data-range="26">6 月</button>
             <button type="button" data-range="52">1 年</button>
           </div>
         </div>
-        <div class="heat-scroll"><div class="heat" id="heat" role="grid" aria-label="完成热力图"></div></div>
-        <div class="heat-legend">
-          <span>少</span><i data-l="0"></i><i data-l="1"></i><i data-l="2"></i><i data-l="3"></i><i data-l="4"></i><span>多</span>
-          <span class="lab">0 · 1–2 · 3–5 · 6–9 · 10+ 项</span>
+
+        <div class="week-view" id="weekView">
+          <div class="week-days" id="weekDays" role="grid" aria-label="本周每日足迹"></div>
         </div>
-        <div class="day-detail" id="dayDetail" aria-live="polite"></div>
+
+        <div class="year-view" id="yearView" hidden>
+          <div class="year-weeks" id="yearWeeks" role="grid" aria-label="按周完成热力图，一格一周"></div>
+        </div>
+
+        <div class="heat-empty" id="heatEmpty" hidden>
+          <div class="e-ic">🐾</div>
+          <div class="e-t">还没有足迹</div>
+          <div class="e-d">完成今天的第一项任务，就能点亮第一枚脚印；<br>连续完成还会累积火焰与周足迹。</div>
+          <button class="heat-empty-cta" id="heatEmptyCta" type="button">去完成今天的任务</button>
+        </div>
+
+        <div class="heat-legend" id="heatLegend">
+          <span>少</span><i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><span>多</span>
+          <span class="sp"></span><span class="scale">0 · 1–2 · 3–5 · 6–9 · 10+ 项</span>
+        </div>
+        <div class="heat-legend" id="yearLegend" hidden>
+          <span>少</span><i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><span>多</span>
+          <span class="sp"></span><span class="year-legend-note">一格一周 · 按周完成项数 · 点格子看该周</span>
+        </div>
+
+        <div class="day-detail" id="dayDetail" aria-live="polite">
+          <span class="dd-ic">🗓️</span>
+          <span id="ddText"></span>
+          <button type="button" class="dd-go" id="ddGo">去完成</button>
+        </div>
       </div>
 
       <div class="foot-marks">
@@ -3902,24 +4026,17 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
             <button type="button" class="mark-btn" data-mark="star" data-name="星星" aria-pressed="false"><span class="m-ico">★</span><span class="m-name">星星</span></button>
           </div>
         </div>
-        <div class="mark-preview"><span class="pv" id="markPreview">●</span><span>预览：<b id="markName">圆点</b>（用于足迹标记）</span></div>
+        <div class="mark-preview"><span class="pv" id="markPreview">●</span><span>预览：<b id="markName">圆点</b> · 用于足迹标记</span></div>
       </div>
 
       <div class="milestone" id="milestone"><div><b>连续 7 天</b>好习惯纪念印</div></div>
-    </div>
-
-    <div class="foot-empty" id="statsEmpty" hidden>
-      <div class="fe-ic">🐾</div>
-      <div class="fe-t">今天还是一张白纸</div>
-      <div class="fe-d">完成今天的第一项任务，就能点亮第一枚脚印。<br>连续完成还会累积火焰与周足迹。</div>
-      <button class="fe-cta" id="statsEmptyCta" type="button">去完成今天的任务</button>
     </div>
 
     <div class="stats-actions">
       <button type="button" class="stats-btn ghost" id="statsWeekly">生成周报卡片</button>
       <button type="button" class="stats-btn primary" id="statsSave">保存并关闭</button>
     </div>
-    <p class="actions-hint">印记选择会保存在你的账号偏好里；「保存并关闭」与右上角 × 都会关闭弹窗，Esc / 点击遮罩同样可关闭。</p>
+    <p class="actions-hint">印记选择保存在账号偏好中；「保存并关闭」与右上角 × 均可关闭，Esc / 点击遮罩同样有效。</p>
 
     <div class="confirm-mask" id="markConfirmMask">
       <div class="confirm-sheet" role="dialog" aria-modal="true" aria-label="保存印记确认">
@@ -6515,58 +6632,172 @@ window.addEventListener("error", function (event) {
     if (heatTip) heatTip.classList.remove("show");
   }
 
-  var statsRange = 12;
-  var heatDaysCache = [];
+  var statsRange = 1;
+  var heatStatsCache = null;
 
-  function showDayDetail(day) {
-    var box = $("dayDetail");
-    if (!box || !day) return;
-    var d = new Date(day.date + "T00:00:00");
-    var week = ["日", "一", "二", "三", "四", "五", "六"][d.getDay()];
-    box.textContent = "📅 " + (d.getMonth() + 1) + "月" + d.getDate() + "日 周" + week + " · " +
-      (day.count ? "完成 " + day.count + " 项任务" : "没有完成记录，去写一笔吧");
+  function dateFromISO(iso) { return new Date(iso + "T00:00:00"); }
+  function isoDate(d) {
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function dayLevel(count) { return count <= 0 ? 0 : count <= 2 ? 1 : count <= 5 ? 2 : count <= 9 ? 3 : 4; }
+  function weekLevel(sum) { return sum <= 0 ? 0 : sum <= 4 ? 1 : sum <= 9 ? 2 : sum <= 16 ? 3 : 4; }
+  function shortDate(d) { return (d.getMonth() + 1) + "月" + d.getDate() + "日"; }
+  function dowCN(d) { return ["日", "一", "二", "三", "四", "五", "六"][d.getDay()]; }
+  function statsCountMap(stats) {
+    var map = {};
+    (stats.days || []).forEach(function (day) { map[day.date] = day.count; });
+    return map;
   }
 
-  function renderStatsHeat(days, range) {
-    heatDaysCache = days || [];
-    var heat = $("heat");
-    if (!heat) return;
-    heat.innerHTML = "";
-    var count = range === 52 ? 364 : (range === 26 ? 182 : 84);
-    var slice = heatDaysCache.slice(Math.max(0, heatDaysCache.length - count));
-    if (!slice.length) return;
-    var first = new Date(slice[0].date + "T00:00:00");
-    var pad = (first.getDay() + 6) % 7;
-    for (var p = 0; p < pad; p++) {
-      var blank = document.createElement("i");
-      blank.className = "blank";
-      heat.appendChild(blank);
+  function showDayDetail(dateStr, count) {
+    var box = $("dayDetail"), text = $("ddText");
+    if (!box || !text) return;
+    var d = dateFromISO(dateStr);
+    text.innerHTML = "<b>" + shortDate(d) + " 周" + dowCN(d) + "</b> · " +
+      (count > 0 ? "完成 " + count + " 项" : "没有完成记录，去写一笔吧");
+    box.classList.add("show");
+  }
+
+  function showWeekDetail(weekIndex, start, end, sum, active) {
+    var box = $("dayDetail"), text = $("ddText");
+    if (!box || !text) return;
+    text.innerHTML = "<b>第 " + weekIndex + " 周 · " + shortDate(start) + "–" + shortDate(end) + "</b> · 完成 " +
+      sum + " 项 · 活跃 " + active + " 天";
+    box.classList.add("show");
+  }
+
+  // 1 周：一日一格
+  function renderWeekDays(stats) {
+    var wrap = $("weekDays");
+    if (!wrap) return;
+    wrap.innerHTML = "";
+    var counts = statsCountMap(stats);
+    var today = new Date();
+    today.setHours(0, 0, 0, 0);
+    var monday = new Date(today.getTime() - ((today.getDay() + 6) % 7) * 86400000);
+    var todayStr = isoDate(today);
+    for (var d = 0; d < 7; d++) {
+      var dt = new Date(monday.getTime() + d * 86400000);
+      var iso = isoDate(dt);
+      var future = iso > todayStr;
+      var count = future ? 0 : (counts[iso] || 0);
+      var cell = document.createElement("button");
+      cell.type = "button";
+      cell.className = "wd-cell l" + (future ? 0 : dayLevel(count)) + (future ? " future" : "") + (iso === todayStr ? " today" : "");
+      cell.disabled = future;
+      cell.dataset.iso = iso;
+      cell.dataset.count = String(count);
+      cell.innerHTML = '<span class="wd-dow">周' + dowCN(dt) + '</span>' +
+        '<span class="wd-date">' + dt.getDate() + '</span>' +
+        '<span class="wd-count">' + (future ? "未到" : (count > 0 ? "完成 " + count + " 项" : "未完成")) + '</span>';
+      cell.setAttribute("aria-label", "周" + dowCN(dt) + " " + shortDate(dt) + (future ? " 未到" : " 完成 " + count + " 项"));
+      if (!future) {
+        cell.addEventListener("click", function () {
+          Array.prototype.forEach.call(wrap.querySelectorAll(".wd-cell"), function (c) { c.classList.remove("sel"); });
+          this.classList.add("sel");
+          showDayDetail(this.dataset.iso, Number(this.dataset.count));
+        });
+      }
+      if (iso === todayStr) {
+        cell.classList.add("sel");
+        showDayDetail(todayStr, count);
+      }
+      wrap.appendChild(cell);
     }
-    var cellIndex = 0;
-    slice.forEach(function (day) {
-      var cell = document.createElement("i");
-      var level = day.count === 0 ? 0 : day.count <= 2 ? 1 : day.count <= 5 ? 2 : day.count <= 9 ? 3 : 4;
-      cell.setAttribute("data-l", String(level));
-      cell.setAttribute("data-date", day.date);
-      cell.setAttribute("role", "gridcell");
-      cell.setAttribute("aria-label", day.date + " 完成 " + day.count + " 项");
-      cell.className = "anim";
-      cell.style.animationDelay = (cellIndex * 4) + "ms";
-      cellIndex += 1;
-      cell.addEventListener("mouseenter", function (event) { showHeatTip(event, day); });
-      cell.addEventListener("mousemove", moveHeatTip);
-      cell.addEventListener("mouseleave", hideHeatTip);
-      cell.addEventListener("click", function () { showDayDetail(day); });
-      heat.appendChild(cell);
+  }
+
+  // 6 月 / 1 年：一格一周，按月份分行
+  function renderWeekGrid(stats, weeksTotal) {
+    var wrap = $("yearWeeks");
+    if (!wrap) return;
+    wrap.innerHTML = "";
+    var counts = statsCountMap(stats);
+    var today = new Date();
+    today.setHours(0, 0, 0, 0);
+    var todayStr = isoDate(today);
+    var thisMonday = new Date(today.getTime() - ((today.getDay() + 6) % 7) * 86400000);
+    var weeks = [];
+    for (var w = 0; w < weeksTotal; w++) {
+      var start = new Date(thisMonday.getTime() - (weeksTotal - 1 - w) * 7 * 86400000);
+      var end = new Date(start.getTime() + 6 * 86400000);
+      var sum = 0, active = 0;
+      for (var d = 0; d < 7; d++) {
+        var dt = new Date(start.getTime() + d * 86400000);
+        var iso = isoDate(dt);
+        if (iso > todayStr) continue;
+        var c = counts[iso] || 0;
+        sum += c;
+        if (c > 0) active += 1;
+      }
+      weeks.push({ start: start, end: end, sum: sum, active: active, index: w + 1 });
+    }
+    var groups = {};
+    weeks.forEach(function (wk) {
+      var m = wk.start.getMonth();
+      if (!groups[m]) groups[m] = [];
+      groups[m].push(wk);
     });
+    Object.keys(groups).map(Number).sort(function (a, b) { return a - b; }).forEach(function (m) {
+      var row = document.createElement("div");
+      row.className = "yw-row";
+      row.appendChild(el("span", "yw-lab", (m + 1) + "月"));
+      var cells = document.createElement("div");
+      cells.className = "yw-cells";
+      groups[m].forEach(function (wk) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "yw-cell l" + weekLevel(wk.sum) + (wk.index === weeksTotal ? " today" : "");
+        var label = "第" + wk.index + "周 " + shortDate(wk.start) + "–" + shortDate(wk.end) + " · 完成 " + wk.sum + " 项";
+        b.title = label;
+        b.setAttribute("aria-label", label);
+        b.dataset.w = String(wk.index);
+        b.addEventListener("click", function () {
+          Array.prototype.forEach.call(wrap.querySelectorAll(".yw-cell"), function (c) { c.classList.remove("sel"); });
+          b.classList.add("sel");
+          showWeekDetail(wk.index, wk.start, wk.end, wk.sum, wk.active);
+        });
+        cells.appendChild(b);
+        if (wk.index === weeksTotal) {
+          b.classList.add("sel");
+          showWeekDetail(wk.index, wk.start, wk.end, wk.sum, wk.active);
+        }
+      });
+      row.appendChild(cells);
+      wrap.appendChild(row);
+    });
+  }
+
+  function renderStatsHeat(stats, range) {
+    heatStatsCache = stats;
+    var empty = !stats || !stats.done;
+    var weekView = $("weekView"), yearView = $("yearView"), emptyBox = $("heatEmpty");
+    var legend = $("heatLegend"), yearLegend = $("yearLegend"), dayDetail = $("dayDetail");
     var title = $("heatTitle");
-    if (title) title.textContent = range === 52 ? "最近 1 年的足迹" : (range === 26 ? "最近 6 个月的足迹" : "最近 12 周的足迹");
-    Array.prototype.forEach.call(document.querySelectorAll("#heatRange button[data-range]"), function (btn) {
-      var on = Number(btn.dataset.range) === range;
-      btn.classList.toggle("on", on);
-      btn.setAttribute("aria-pressed", String(on));
-    });
-    showDayDetail(slice[slice.length - 1]);
+    if (title) title.textContent = range === 1 ? "最近 1 周的足迹" : (range === 26 ? "最近 6 个月的足迹" : "最近 1 年的足迹");
+    if (!weekView || !yearView || !emptyBox) return;
+    if (empty) {
+      weekView.hidden = true;
+      yearView.hidden = true;
+      legend.hidden = true;
+      yearLegend.hidden = true;
+      emptyBox.hidden = false;
+      dayDetail.classList.remove("show");
+      return;
+    }
+    emptyBox.hidden = true;
+    if (range === 1) {
+      weekView.hidden = false;
+      yearView.hidden = true;
+      legend.hidden = false;
+      yearLegend.hidden = true;
+      renderWeekDays(stats);
+      return;
+    }
+    weekView.hidden = true;
+    yearView.hidden = false;
+    legend.hidden = true;
+    yearLegend.hidden = false;
+    renderWeekGrid(stats, range);
   }
 
   function openStats() {
@@ -6580,11 +6811,11 @@ window.addEventListener("error", function (event) {
       pendingMark = savedMark;
       setMarkVisual(savedMark);
       updateMarksUI(savedMark);
-      statsRange = 12;
+      statsRange = 1;
 
       var dt = new Date();
-      var week = ["日", "一", "二", "三", "四", "五", "六"][dt.getDay()];
-      $("statsDate").textContent = dt.getFullYear() + "年" + (dt.getMonth() + 1) + "月" + dt.getDate() + "日 周" + week + " · 足迹按完成日统计";
+      $("statsDate").textContent = dt.getFullYear() + "年" + (dt.getMonth() + 1) + "月" + dt.getDate() + "日 周" +
+        dowCN(dt) + " · 足迹按完成日统计";
 
       var days = stats.days || [];
       var todayCount = stats.todayDone || 0;
@@ -6594,22 +6825,17 @@ window.addEventListener("error", function (event) {
       for (var k = days.length - 1; k >= 0; k--) {
         if (days[k].count > 0) streak += 1; else break;
       }
-      var empty = !stats.total;
-      $("statsData").hidden = empty;
-      $("statsEmpty").hidden = !empty;
       $("markConfirmMask").classList.remove("show");
 
-      // 概要行：今天已完成 X/Y 项 · 完成率 Z% + 进度条
-      $("statsHint").innerHTML = "今天已完成 <b id=\"sumToday\">" + todayCount + "</b>/<b id=\"sumTotal\">" + todayTotal + "</b> 项 · 完成率 <b id=\"sumRate\">" + ratio + "%</b>" +
+      $("statsHint").innerHTML = "今天已完成 <b id=\"sumToday\">" + todayCount + "</b>/<b id=\"sumTotal\">" + todayTotal + "</b> 项 · 完成率 <span class=\"rate\" id=\"sumRate\">" + ratio + "%</span>" +
         "<span class=\"progress\" aria-hidden=\"true\"><i id=\"sumBar\" style=\"width:" + ratio + "%\"></i></span>";
 
-      // 四个数字（空态仍渲染，避免节点为空）
       animateNumber($("statToday"), todayCount, "", 520);
       animateNumber($("statStreak"), streak, "", 620);
       animateNumber($("statTotal"), stats.done12w || 0, "", 660);
       animateNumber($("statBest"), stats.bestStreak || 0, "", 720);
       $("statTodaySub").textContent = "共 " + todayTotal + " 项";
-      renderStatsHeat(days, statsRange);
+      renderStatsHeat(stats, statsRange);
 
       // 连续 7 / 30 天，盖一枚金色纪念印并撒纸屑
       var badge = $("milestone");
@@ -6631,7 +6857,6 @@ window.addEventListener("error", function (event) {
       $("statsModal").classList.add("show");
     }).catch(function (err) { setStatus(err.message, "err"); });
   }
-
   function hideUndoBar() {
     if ($("undoBar")) $("undoBar").hidden = true;
     if (undoMarkTimer) { clearTimeout(undoMarkTimer); undoMarkTimer = null; }
@@ -6654,13 +6879,17 @@ window.addEventListener("error", function (event) {
     $("heatRange").addEventListener("click", function (event) {
       var btn = event.target.closest("button[data-range]");
       if (!btn) return;
-      statsRange = Number(btn.dataset.range) || 12;
-      renderStatsHeat(heatDaysCache, statsRange);
+      statsRange = Number(btn.dataset.range) || 1;
+      renderStatsHeat(heatStatsCache, statsRange);
     });
   }
   if ($("statsSave")) {
     $("statsSave").addEventListener("click", function () {
       if (pendingMark !== savedMark) {
+        if (lastStats && !lastStats.done) {
+          toast("先完成今天的第一项任务吧", "ok");
+          return;
+        }
         $("confirmMark").textContent = MARK_NAME[pendingMark] || MARK_NAME.dot;
         $("markConfirmMask").classList.add("show");
         return;
@@ -6699,8 +6928,14 @@ window.addEventListener("error", function (event) {
       openWeekly();
     });
   }
-  if ($("statsEmptyCta")) {
-    $("statsEmptyCta").addEventListener("click", function () {
+  if ($("ddGo")) {
+    $("ddGo").addEventListener("click", function () {
+      $("statsModal").classList.remove("show");
+      $("title").focus();
+    });
+  }
+  if ($("heatEmptyCta")) {
+    $("heatEmptyCta").addEventListener("click", function () {
       $("statsModal").classList.remove("show");
       $("title").focus();
     });
