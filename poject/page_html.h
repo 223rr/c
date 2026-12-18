@@ -3642,6 +3642,188 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   body.lite-mode .sheet, body.lite-mode .appbar, body.lite-mode .stat-card, body.lite-mode .foot-stat { box-shadow: none !important; }
   body.lite-mode .sheet, body.lite-mode .modal, body.lite-mode .drawer { background: #FBF6EA; }
   .lite-hint { margin: -2px 0 10px; font-size: 11.5px; line-height: 1.7; }
+
+  /* ---------- 分享手账 · 小红书卡片生成器 ---------- */
+  .modal.sh-modal { max-width: 860px; position: relative; max-height: 92vh; overflow-y: auto; }
+  .sh-head { display: flex; align-items: flex-start; gap: 10px; }
+  .sh-head h2 { margin: 0 0 2px; }
+  .sh-head .hint { margin: 0; }
+  .sh-help { margin-left: auto; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: #FFFDF7; color: var(--ink-soft); cursor: pointer; font-weight: 700; flex: 0 0 auto; }
+  .sh-steps { display: flex; gap: 6px; margin: 12px 0 14px; overflow-x: auto; padding-bottom: 2px; }
+  .sh-step { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 12.5px; color: var(--ink-muted); background: transparent; border: 1px solid transparent; border-radius: 999px; padding: 5px 10px; cursor: pointer; white-space: nowrap; }
+  .sh-step i { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 800; background: #F2E9D6; color: var(--ink-soft); }
+  .sh-step.on { color: var(--red); background: var(--red-wash); border-color: rgba(var(--red-rgb), .3); }
+  .sh-step.on i { background: var(--red); color: #FFF7EC; }
+  .sh-step.done i { background: var(--green); color: #FFF7EC; }
+  .sh-panel { display: none; }
+  .sh-panel.on { display: block; }
+  .sh-sec { font-family: var(--font-title); font-weight: 900; font-size: 15px; color: var(--ink); letter-spacing: .03em; margin: 14px 0 6px; }
+  .sh-panel > .sh-sec:first-child { margin-top: 2px; }
+  .sh-panel .hint { margin: 0 0 8px; line-height: 1.7; }
+  .sh-types { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 10px; }
+  .sh-type { position: relative; text-align: left; font: inherit; background: #FFFDF7; border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 12px 11px; cursor: pointer; color: var(--ink); box-shadow: 2px 2px 0 rgba(47, 39, 32, .08); }
+  .sh-type b { display: block; font-size: 14px; margin-bottom: 4px; }
+  .sh-type span { font-size: 11.5px; color: var(--ink-muted); line-height: 1.6; }
+  .sh-type.on { border-color: var(--red); background: #FFF9EF; box-shadow: 2px 2px 0 rgba(168, 58, 42, .18); }
+  .sh-type.on::after { content: "✓"; position: absolute; top: 8px; right: 10px; width: 20px; height: 20px; border-radius: 50%; background: var(--red); color: #FFF7EC; font-size: 11px; display: grid; place-items: center; font-weight: 800; }
+  .sh-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+  .sh-chip { font: inherit; font-size: 12.5px; color: var(--ink-soft); background: #FBF3E2; border: 1px solid #E6DCC2; border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+  .sh-chip.on { background: var(--red); border-color: var(--red); color: #FFF7EC; font-weight: 700; }
+  .sh-field { margin-bottom: 10px; }
+  .sh-field label { display: block; font-size: 11.5px; color: var(--ink-soft); letter-spacing: .04em; margin-bottom: 3px; font-weight: 600; }
+  .sh-field input, .sh-field textarea { width: 100%; font: inherit; font-size: 14px; color: var(--ink); background: #FFFDF7; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; outline: none; resize: vertical; line-height: 1.6; }
+  .sh-field input:focus, .sh-field textarea:focus { border-color: var(--red); box-shadow: 0 0 0 2px rgba(var(--red-rgb), .10); }
+  .sh-field[hidden] { display: none; }
+  .sh-switch { display: flex; align-items: center; gap: 10px; background: #FFFDF7; border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; margin: 4px 0 10px; cursor: pointer; }
+  .sh-switch > div { flex: 1 1 auto; }
+  .sh-switch b { display: block; font-size: 12.5px; color: var(--ink); }
+  .sh-switch span { display: block; font-size: 11px; color: var(--ink-muted); line-height: 1.55; margin-top: 2px; }
+  .sh-sw { width: 38px; height: 22px; border-radius: 999px; background: #E2D5BA; position: relative; flex: 0 0 auto; transition: background .15s; }
+  .sh-sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #FFFDF7; box-shadow: 0 1px 2px rgba(0, 0, 0, .2); transition: left .15s; }
+  .sh-switch.on .sh-sw { background: var(--red); }
+  .sh-switch.on .sh-sw::after { left: 18px; }
+  .sh-preview { display: flex; justify-content: center; padding: 8px 0 4px; }
+  .sh-preview.small .share-card { width: 270px; }
+  .sh-preview.tiny .share-card { width: 210px; }
+  .sh-preview .share-card { width: min(340px, 100%); }
+  .sh-meta { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; font-size: 11px; color: var(--ink-muted); margin: 6px 0 2px; }
+  .sh-meta b { color: var(--ink-soft); }
+  .sh-seg { display: flex; gap: 0; background: #F2E9D6; border: 1px solid var(--line); border-radius: 10px; padding: 3px; flex-wrap: wrap; }
+  .sh-seg button { flex: 1 1 auto; font: inherit; font-size: 12.5px; color: var(--ink-soft); border: 0; background: transparent; border-radius: 7px; padding: 7px 10px; cursor: pointer; }
+  .sh-seg button.on { background: #FBF6EA; color: var(--ink); font-weight: 700; box-shadow: 2px 2px 0 rgba(47, 39, 32, .10); }
+  .sh-priv { display: flex; flex-direction: column; gap: 7px; }
+  .sh-priv-opt { text-align: left; font: inherit; display: block; width: 100%; background: #FFFDF7; border: 1.5px solid var(--line); border-radius: 10px; padding: 9px 12px; cursor: pointer; color: var(--ink); }
+  .sh-priv-opt b { display: block; font-size: 13px; margin-bottom: 2px; }
+  .sh-priv-opt span { display: block; font-size: 11.5px; color: var(--ink-muted); line-height: 1.6; }
+  .sh-priv-opt.on { border-color: var(--red); background: #FFF9EF; box-shadow: 2px 2px 0 rgba(168, 58, 42, .14); }
+  .sh-scan { background: #FFF9EC; border: 1px dashed #E6D2A6; border-radius: 10px; padding: 10px 12px; margin: 12px 0; }
+  .sh-scan-t { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
+  .sh-scan-t span { margin-left: auto; font-size: 11px; color: var(--ink-muted); font-weight: 600; }
+  .sh-scan ul { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  .sh-scan li { font-size: 11.5px; line-height: 1.6; padding-left: 16px; position: relative; color: var(--ink-soft); }
+  .sh-scan li::before { content: "·"; position: absolute; left: 5px; }
+  .sh-scan li.ok { color: #55643F; }
+  .sh-scan li.ok::before { content: "✓"; }
+  .sh-scan li.hit { color: #9a3a2a; }
+  .sh-scan li.hit::before { content: "⚠"; }
+  .sh-scan li.warn { color: #8a6a2a; }
+  .sh-mini { font: inherit; font-size: 12px; color: var(--red-deep); background: #FFFDF7; border: 1px solid #E0C9B6; border-radius: 8px; padding: 6px 12px; cursor: pointer; box-shadow: 2px 2px 0 rgba(47, 39, 32, .10); }
+  .sh-mini:disabled { opacity: .55; cursor: default; }
+  .sh-quick { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; font: inherit; background: #FBF3E2; border: 1px dashed #DFCBA4; border-radius: 10px; padding: 10px 12px; cursor: pointer; color: var(--ink); margin-top: 4px; }
+  .sh-quick b { font-size: 12.5px; }
+  .sh-quick span { font-size: 11.5px; color: var(--ink-muted); line-height: 1.6; }
+  .sh-real { background: #FFFDF7; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 8px 0 10px; }
+  .sh-real-t { font-size: 12.5px; font-weight: 700; color: var(--ink); margin-bottom: 7px; }
+  .sh-real-t span { font-weight: 400; color: var(--ink-muted); font-size: 11px; margin-left: 6px; }
+  .sh-real-grid { display: flex; flex-direction: column; gap: 4px; }
+  .rc-item { display: flex; gap: 6px; align-items: flex-start; font-size: 11.5px; line-height: 1.55; }
+  .rc-item .ic { flex: 0 0 auto; width: 15px; height: 15px; border-radius: 50%; display: grid; place-items: center; font-size: 9.5px; font-weight: 800; margin-top: 1px; }
+  .rc-item.ok { color: #55643F; }
+  .rc-item.ok .ic { background: #E7ECDF; color: #55643F; }
+  .rc-item.warn { color: #9a6a2a; }
+  .rc-item.warn .ic { background: #F6E6C4; color: #9a6a2a; }
+  .sh-copy-card { background: #FFFDF7; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+  .sh-copy-card.picked { border-color: var(--red); box-shadow: 2px 2px 0 rgba(168, 58, 42, .14); }
+  .sh-copy-card .c-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .c-no { width: 18px; height: 18px; border-radius: 50%; background: #F2E9D6; color: var(--ink-soft); font-size: 10.5px; font-weight: 800; display: grid; place-items: center; flex: 0 0 auto; }
+  .c-title { font-size: 12.5px; font-weight: 700; color: var(--ink); flex: 1 1 auto; min-width: 0; line-height: 1.5; }
+  .c-pick, .c-copy { font: inherit; font-size: 11px; cursor: pointer; border-radius: 999px; padding: 3px 9px; flex: 0 0 auto; }
+  .c-pick { color: var(--red-deep); background: #FFF9EF; border: 1px solid #E0C9B6; }
+  .c-copy { color: var(--ink-soft); background: #FBF3E2; border: 1px solid #E6DCC2; }
+  .c-body { font-size: 12px; color: var(--ink-soft); line-height: 1.75; margin: 6px 0 4px; white-space: pre-wrap; }
+  .c-tags { font-size: 11px; color: #7b5f3c; margin-bottom: 6px; }
+  .sh-copy-edit { display: flex; flex-direction: column; gap: 4px; }
+  .sh-copy-edit textarea { font: inherit; font-size: 12px; color: var(--ink); background: #FFFDF9; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; line-height: 1.6; resize: vertical; outline: none; }
+  .sh-copy-edit textarea:focus { border-color: var(--red); }
+  .sh-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .sh-btn { font: inherit; font-size: 13px; border-radius: 8px; padding: 8px 14px; cursor: pointer; border: 1px solid #C9B99A; background: #FFFDF7; color: var(--ink); box-shadow: 2px 2px 0 rgba(47, 39, 32, .12); display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+  .sh-btn.block { width: 100%; }
+  .sh-btn.primary { background: var(--red); color: #FFF7EC; border-color: var(--red-deep); font-weight: 700; }
+  .sh-btn.blue { background: var(--blue); color: #FFF7EC; border-color: #26374a; font-weight: 700; }
+  .sh-btn.green { background: var(--green); color: #FFF7EC; border-color: #55643F; font-weight: 700; }
+  .sh-btn.ghost { background: #FFFDF7; }
+  .sh-btn:active { transform: translate(1px, 1px); box-shadow: none; }
+  .sh-btn:disabled { opacity: .6; cursor: default; }
+  .sh-btn[hidden] { display: none; }
+  .sh-export { margin-top: 10px; text-align: center; }
+  .sh-export[hidden] { display: none; }
+  .sh-export img { max-width: min(340px, 100%); border-radius: 10px; border: 1px solid var(--line); box-shadow: 4px 4px 0 rgba(47, 39, 32, .14); margin: 6px 0; }
+  .sh-export .sh-actions { justify-content: center; }
+  .sh-buddy-box { margin: 12px 0 4px; border-top: 1px dashed var(--line); padding-top: 10px; }
+  .sh-buddy-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 8px; }
+  .sh-buddy { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 12.5px; color: var(--ink-soft); background: #FBF3E2; border: 1px solid #E6DCC2; border-radius: 999px; padding: 4px 10px 4px 4px; cursor: pointer; }
+  .sh-buddy .av { width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(160deg, #c98a5a, #a8673c); color: #FFF7EA; font: 700 11px/1 var(--font-title); display: grid; place-items: center; }
+  .sh-buddy.on { background: var(--red-wash); border-color: var(--red); color: var(--red-deep); font-weight: 700; }
+  .sh-buddy-empty { font-size: 11.5px; color: var(--ink-muted); line-height: 1.6; }
+  .sh-post { background: #FFFDF7; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .sh-post .hint { margin-bottom: 8px; }
+  .sh-mood { display: flex; gap: 6px; align-items: stretch; margin-top: 8px; }
+  .sh-mood textarea { flex: 1 1 auto; font: inherit; font-size: 12.5px; color: var(--ink); background: #FFFDF9; border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; line-height: 1.6; resize: vertical; outline: none; }
+  .sh-mood textarea:focus { border-color: var(--red); }
+  .sh-mood .sh-btn { flex: 0 0 auto; font-size: 12px; padding: 6px 12px; }
+  .sh-posted { margin-top: 8px; font-size: 12px; color: #55643F; font-weight: 700; line-height: 1.6; }
+  .sh-posted[hidden] { display: none; }
+  .sh-gentle { background: #FBF3E2; border: 1px dashed #DFCBA4; border-radius: 10px; padding: 10px 12px; margin-top: 12px; }
+  .sh-gentle b { display: block; font-size: 12.5px; color: #6b4a2a; margin-bottom: 5px; }
+  .sh-gentle p { margin: 0 0 4px; font-size: 11.5px; color: #7a6340; line-height: 1.7; }
+  .sh-empty { text-align: center; padding: 14px 10px 6px; }
+  .sh-empty[hidden] { display: none; }
+  .sh-empty .e-ic { font-size: 34px; line-height: 1; margin-bottom: 8px; }
+  .sh-empty b { display: block; font-family: var(--font-title); font-size: 15px; color: var(--ink); margin-bottom: 5px; }
+  .sh-empty p { font-size: 12px; color: var(--ink-soft); line-height: 1.7; margin: 0 0 10px; }
+  .sh-bottom { display: flex; justify-content: space-between; gap: 8px; margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--line); }
+  .sh-bottom #shNext { min-width: 130px; }
+  /* 卡片本体（HTML 预览） */
+  .share-card { position: relative; background: #faf3e3; color: #2f2720; border: 1px solid #e2d5ba; border-radius: 14px; padding: 16px 16px 12px; box-shadow: 4px 4px 0 rgba(47, 39, 32, .12); overflow: hidden; font-family: var(--font-body); }
+  .share-card::before { content: ""; position: absolute; inset: 10px; border: 1px solid rgba(168, 58, 42, .22); border-radius: 9px; pointer-events: none; }
+  .share-card .sc-tape { position: absolute; top: -2px; left: 50%; width: 74px; height: 16px; transform: translateX(-50%) rotate(-2deg); background: rgba(211, 154, 60, .45); border-radius: 2px; }
+  .share-card .sc-top { position: relative; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-top: 8px; }
+  .share-card .sc-date { font-size: 10px; color: #857660; font-weight: 700; letter-spacing: .02em; }
+  .share-card .sc-tagchip { font-size: 9.5px; color: #fff; font-weight: 800; border-radius: 999px; padding: 2px 8px; }
+  .share-card .sc-deco { width: 26px; height: 26px; margin-left: auto; }
+  .share-card .sc-title { font-family: var(--font-title); font-weight: 900; font-size: 20px; line-height: 1.35; letter-spacing: .02em; color: #8c2f22; width: 100%; margin-top: 4px; overflow-wrap: anywhere; }
+  .share-card .sc-hand { font-family: var(--font-hand); font-size: 13px; color: #c08a2e; width: 100%; margin-top: -2px; }
+  .share-card .sc-body { position: relative; margin-top: 10px; }
+  .share-card .sc-highlight { background: #fdf6e6; border: 1px solid #ecdcb8; border-radius: 9px; padding: 9px 10px; }
+  .share-card .sc-highlight .h-lab { font-size: 10px; font-weight: 800; color: #a83a2a; letter-spacing: .08em; margin-bottom: 4px; }
+  .share-card .sc-highlight .h-txt { font-family: var(--font-title); font-weight: 800; font-size: 14px; line-height: 1.7; color: #2f2720; overflow-wrap: anywhere; }
+  .share-card .sc-quote { font-size: 12px; color: #6f6250; line-height: 1.7; margin-top: 9px; padding-left: 8px; border-left: 3px solid #d39a3c; overflow-wrap: anywhere; }
+  .share-card .sc-cover { border-radius: 9px; padding: 14px 12px; color: #fff; margin-top: 2px; }
+  .share-card .sc-cover .cv-tag { font-size: 10px; font-weight: 800; opacity: .85; margin-bottom: 6px; }
+  .share-card .sc-cover .cv-line { font-family: var(--font-title); font-weight: 900; font-size: 21px; line-height: 1.3; }
+  .share-card .sc-cover .cv-line.hl { color: #ffe3a3; }
+  .share-card .sc-cover .cv-hand { font-family: var(--font-hand); font-size: 12.5px; margin-top: 8px; opacity: .92; }
+  .share-card .sc-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .share-card .sc-stat { background: #f6eeda; border-radius: 8px; padding: 8px 4px; text-align: center; }
+  .share-card .sc-stat .v { font-family: var(--font-title); font-weight: 900; font-size: 20px; color: #8c2f22; line-height: 1.2; }
+  .share-card .sc-stat .k { font-size: 9.5px; color: #857660; font-weight: 700; }
+  .share-card .sc-week { display: flex; align-items: flex-end; justify-content: space-between; gap: 4px; margin-top: 10px; padding: 0 4px; height: 72px; }
+  .share-card .sc-week .w { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; height: 100%; }
+  .share-card .sc-week .w i { width: 14px; border-radius: 3px; display: block; background: #efe7d4; }
+  .share-card .sc-week .w i.l1 { background: #f6d9c8; }
+  .share-card .sc-week .w i.l2 { background: #efb39a; }
+  .share-card .sc-week .w i.l3 { background: #e0815f; }
+  .share-card .sc-week .w i.l4 { background: #a83a2a; }
+  .share-card .sc-week .w span { font-size: 9px; color: #857660; font-weight: 700; }
+  .share-card .sc-private-list { background: #f6eeda; border-radius: 9px; padding: 9px 10px; font-size: 11.5px; line-height: 1.8; color: #463a2c; overflow-wrap: anywhere; }
+  .share-card .sc-foot { display: flex; align-items: center; gap: 6px; margin-top: 12px; padding-top: 8px; border-top: 1px dashed #e2d5ba; }
+  .share-card .sc-foot .wm { font-size: 9.5px; color: #857660; font-weight: 700; }
+  .share-card .sc-foot .sp { flex: 1 1 auto; }
+  .share-card .sc-foot .stamp { width: 28px; height: 28px; border: 1.5px solid #a83a2a; border-radius: 6px; color: #a83a2a; font-family: var(--font-title); font-weight: 900; font-size: 10px; display: grid; place-items: center; transform: rotate(-8deg); }
+  .share-card .sc-mask-tag { display: none; position: absolute; left: 0; right: 0; bottom: 0; background: rgba(47, 39, 32, .55); color: #fff; font-size: 8.5px; text-align: center; padding: 3px; }
+  .share-card .sc-mask-tag.show { display: block; }
+  @media (max-width: 640px) {
+    .sh-modal { padding: 16px 12px calc(16px + env(safe-area-inset-bottom, 0px)); }
+    .sh-types { grid-template-columns: 1fr; }
+    .sh-preview .share-card { width: min(300px, 100%); }
+    .sh-preview.small .share-card { width: 240px; }
+    .sh-preview.tiny .share-card { width: 190px; }
+    .sh-head h2 { font-size: 21px; }
+    .sh-step { font-size: 11.5px; padding: 4px 8px; }
+    .sh-copy-card .c-title { font-size: 12px; }
+  }
+
+
 </style>
 </head>
 <body>
@@ -3708,6 +3890,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       </div>
       <div class="menu-group">
         <span class="grp-title">手账与生活</span>
+        <button type="button" id="openShareCard"><span class="ico"><svg class="mi"><use href="#i-copy"/></svg></span>分享手账（做张卡片）</button>
         <button type="button" id="openWeekly"><span class="ico"><svg class="mi"><use href="#i-chart"/></svg></span>把本周存成图片</button>
         <button type="button" id="focusBtn"><span class="ico"><svg class="mi"><use href="#i-candle"/></svg></span>专注模式</button>
         <button type="button" id="openSound"><span class="ico"><svg class="mi"><use href="#i-bell"/></svg></span>外观与声音</button>
@@ -3901,6 +4084,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         <div class="rail-title">快捷</div>
         <button type="button" class="rail-btn" id="railReview">写今日回顾</button>
         <button type="button" class="rail-btn" id="railStats">看进度足迹</button>
+        <button type="button" class="rail-btn" id="railShare">做张分享卡片</button>
       </div>
     </aside>
 </div>
@@ -4510,6 +4694,272 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     </div>
   </div>
 </div>
+<div class="modal-backdrop" id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+  <div class="modal wide sh-modal">
+    <button class="close stats-close" id="shareCloseX" type="button" aria-label="关闭分享手账">×</button>
+    <div class="sh-head">
+      <div>
+        <h2 id="shareTitle">分享手账</h2>
+        <p class="hint">把普通日子，做成想发的卡片</p>
+      </div>
+      <button type="button" class="sh-help" id="shareHelp" aria-label="流程说明">?</button>
+    </div>
+    <div class="sh-steps" id="shareSteps">
+      <button type="button" class="sh-step on" data-sstep="1"><i>1</i>选卡片</button>
+      <button type="button" class="sh-step" data-sstep="2"><i>2</i>模板·隐私</button>
+      <button type="button" class="sh-step" data-sstep="3"><i>3</i>文案</button>
+      <button type="button" class="sh-step" data-sstep="4"><i>4</i>分享</button>
+    </div>
+
+    <section class="sh-panel on" data-spanel="1">
+      <div class="sh-sec">今天想记录哪一种？</div>
+      <p class="hint">不用写得很完美，先选一个最省力的：日常碎片选「今日 Plog」，一周总结选「本周周报」。</p>
+      <div class="sh-types">
+        <button type="button" class="sh-type on" data-kind="today"><b>今日 Plog</b><span>一张日常碎片：完成的小事 + 一句心情</span></button>
+        <button type="button" class="sh-type" data-kind="week"><b>本周周报</b><span>一周完成、复盘金句与节奏</span></button>
+      </div>
+      <div id="shTagWrap">
+        <div class="sh-sec">今天发什么板块？</div>
+        <div class="sh-chips" id="shTagChips"></div>
+      </div>
+      <div class="sh-sec">改一改，更像你</div>
+      <p class="hint">标题、小事和心情都能改，卡片会实时更新；草稿只保存在这台设备上。</p>
+      <div class="sh-field"><label for="shTitleInput">卡片标题</label><input type="text" id="shTitleInput" maxlength="24" placeholder="今天完成的一件小事"></div>
+      <div class="sh-field"><label for="shHlInput" id="shHlLabel">今天完成的一件小事</label><textarea id="shHlInput" rows="2" maxlength="80" placeholder="写下今天完成的一件小事…"></textarea></div>
+      <div class="sh-field"><label for="shQuoteInput">一句心情 / 金句</label><input type="text" id="shQuoteInput" maxlength="48" placeholder="算了，能坐下来就不错了"></div>
+      <div class="sh-switch" id="shAnonRow" role="switch" aria-checked="true" tabindex="0">
+        <div><b>匿名署名（推荐）</b><span>公开版不显示账号名，用一句普通身份代替，减少被认出的压力。</span></div>
+        <i class="sh-sw"></i>
+      </div>
+      <div class="sh-field" id="shNickField" hidden><label for="shNickInput">公开署名昵称</label><input type="text" id="shNickInput" maxlength="16" placeholder="普通的一天"></div>
+      <div class="sh-sec">预览</div>
+      <div class="sh-preview"><div class="share-card" id="shCardMain"></div></div>
+      <div class="sh-meta"><span>比例 <b>3:4</b></span><span>导出 <b>1080×1440</b></span><span>默认 <b>不显示定位</b></span></div>
+    </section>
+
+    <section class="sh-panel" data-spanel="2">
+      <div class="sh-sec">选一个你敢发的模板</div>
+      <div class="sh-seg" id="shTplSeg">
+        <button type="button" class="on" data-tpl="highlight">亮点版</button>
+        <button type="button" data-tpl="cover">封面大字</button>
+        <button type="button" data-tpl="data">数据版</button>
+        <button type="button" data-tpl="private">私密版</button>
+      </div>
+      <p class="hint">亮点版只突出完成的小事和金句，弱化 0 连续与完成率；封面大字版适合信息流里被点开。</p>
+      <div class="sh-preview small"><div class="share-card" id="shCardSm"></div></div>
+      <div class="sh-sec">谁可以看到？</div>
+      <div class="sh-priv" id="shPrivList">
+        <button type="button" class="sh-priv-opt on" data-priv="public"><b>小红书公开版</b><span>隐藏账号 ID、学校、定位与任务明细，只留心情、完成数和手账装饰；默认匿名署名。</span></button>
+        <button type="button" class="sh-priv-opt" data-priv="buddy"><b>仅搭子可见</b><span>搭子能看到今天完成几项、连续几天，看不到具体任务内容。</span></button>
+        <button type="button" class="sh-priv-opt" data-priv="private"><b>完全私密</b><span>只保存在自己手机里，显示完整任务与复盘，不生成公开文案、不加水印。</span></button>
+      </div>
+      <div class="sh-scan">
+        <div class="sh-scan-t">发布前隐私扫描 <span id="shScanCount"></span></div>
+        <ul id="shScanList"></ul>
+        <button type="button" class="sh-mini" id="shMaskBtn">一键打码命中内容</button>
+      </div>
+      <button type="button" class="sh-quick" id="shQuickPick"><b>懒得选？用推荐搭配</b><span>今日 Plog · 亮点版 · 公开版 · 匿名署名，先敢发再说，之后随时能改。</span></button>
+    </section>
+
+    <section class="sh-panel" data-spanel="3">
+      <div class="sh-sec">帮你写好小红书文案</div>
+      <p class="hint">选一条最像你平时说话的，标题、正文、话题都能直接改；不用硬凹精致博主感。标题尽量 20 字内。</p>
+      <div class="sh-preview tiny"><div class="share-card" id="shCardXs"></div></div>
+      <div class="sh-real" id="shRealCheck">
+        <div class="sh-real-t">像真人吗？<span>参考随手发的习惯，不是爆款公式</span></div>
+        <div class="sh-real-grid" id="shRcGrid"></div>
+      </div>
+      <div id="shCopyList"></div>
+      <div class="sh-actions">
+        <button type="button" class="sh-btn ghost" id="shRegen">换一批说法</button>
+        <button type="button" class="sh-btn primary" id="shCopyAll">复制选中这条</button>
+      </div>
+    </section>
+
+    <section class="sh-panel" data-spanel="4">
+      <div class="sh-sec">保存或发给搭子</div>
+      <p class="hint">保存为 1080×1440 高清图；也可以先发给搭子。不强制公开，也没有排行榜。</p>
+      <button type="button" class="sh-btn primary block" id="shSaveImg">生成并保存高清图</button>
+      <div class="sh-export" id="shExportWrap" hidden>
+        <img id="shExportImg" alt="生成的分享卡片">
+        <p class="hint">手机上可长按图片保存到相册；电脑端点下面的按钮下载 PNG。</p>
+        <div class="sh-actions">
+          <a class="sh-btn green block" id="shDownloadLink" download="分享手账.png">下载 PNG（1080×1440）</a>
+          <button type="button" class="sh-btn ghost" id="shShareLink" hidden>分享给朋友</button>
+        </div>
+      </div>
+      <div class="sh-buddy-box">
+        <div class="sh-sec">发给搭子（可选）</div>
+        <p class="hint">只发给你选的搭子，不会公开；没加搭子也可以先只保存图片。</p>
+        <div class="sh-buddy-list" id="shBuddyList"></div>
+        <button type="button" class="sh-btn blue block" id="shSendBuddy">发送卡片给搭子</button>
+      </div>
+      <div class="sh-sec">发布后（可选）</div>
+      <div class="sh-post">
+        <p class="hint">不自动抓取点赞数，避免越刷越焦虑。你可以手动标记「已发布」，只记录当时的心情。</p>
+        <div class="sh-actions">
+          <button type="button" class="sh-btn ghost" id="shMarkPosted">标记已发布</button>
+          <button type="button" class="sh-btn ghost" id="shClearDraft">清空草稿</button>
+        </div>
+        <div class="sh-mood">
+          <textarea id="shMoodInput" rows="2" maxlength="80" placeholder="发完有点紧张，但很喜欢这张…"></textarea>
+          <button type="button" class="sh-btn ghost" id="shSaveMood">记心情</button>
+        </div>
+        <div class="sh-posted" id="shPostedState" hidden></div>
+      </div>
+      <div class="sh-gentle">
+        <b>发完先去做别的 🌿</b>
+        <p>发完别一直刷小眼睛啦，数字高低说明不了什么。先把手机放下一小时，去倒杯水、走两步。</p>
+        <p>要是数据很差、手痒想删，先忍 24 小时，或者先设成仅自己可见。喜欢的一页，别急着删。</p>
+      </div>
+      <div class="sh-empty" id="shEmptyNote" hidden>
+        <div class="e-ic">🐾</div>
+        <b>这周也辛苦了</b>
+        <p>哪怕只写一句话也能做成卡片。断更不用补卡，回来接着写就行。</p>
+        <button type="button" class="sh-btn primary" id="shEmptyCta">先记今天的一件事</button>
+      </div>
+    </section>
+
+    <div class="sh-bottom">
+      <button type="button" class="sh-btn ghost" id="shPrev">上一步</button>
+      <button type="button" class="sh-btn primary" id="shNext">下一步</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+  <div class="modal wide sh-modal">
+    <button class="close stats-close" id="shareCloseX" type="button" aria-label="关闭分享手账">×</button>
+    <div class="sh-head">
+      <div>
+        <h2 id="shareTitle">分享手账</h2>
+        <p class="hint">把普通日子，做成想发的卡片</p>
+      </div>
+      <button type="button" class="sh-help" id="shareHelp" aria-label="流程说明">?</button>
+    </div>
+    <div class="sh-steps" id="shareSteps">
+      <button type="button" class="sh-step on" data-sstep="1"><i>1</i>选卡片</button>
+      <button type="button" class="sh-step" data-sstep="2"><i>2</i>模板·隐私</button>
+      <button type="button" class="sh-step" data-sstep="3"><i>3</i>文案</button>
+      <button type="button" class="sh-step" data-sstep="4"><i>4</i>分享</button>
+    </div>
+
+    <section class="sh-panel on" data-spanel="1">
+      <div class="sh-sec">今天想记录哪一种？</div>
+      <p class="hint">不用写得很完美，先选一个最省力的：日常碎片选「今日 Plog」，一周总结选「本周周报」。</p>
+      <div class="sh-types">
+        <button type="button" class="sh-type on" data-kind="today"><b>今日 Plog</b><span>一张日常碎片：完成的小事 + 一句心情</span></button>
+        <button type="button" class="sh-type" data-kind="week"><b>本周周报</b><span>一周完成、复盘金句与节奏</span></button>
+      </div>
+      <div id="shTagWrap">
+        <div class="sh-sec">今天发什么板块？</div>
+        <div class="sh-chips" id="shTagChips"></div>
+      </div>
+      <div class="sh-sec">改一改，更像你</div>
+      <p class="hint">标题、小事和心情都能改，卡片会实时更新；草稿只保存在这台设备上。</p>
+      <div class="sh-field"><label for="shTitleInput">卡片标题</label><input type="text" id="shTitleInput" maxlength="24" placeholder="今天完成的一件小事"></div>
+      <div class="sh-field"><label for="shHlInput" id="shHlLabel">今天完成的一件小事</label><textarea id="shHlInput" rows="2" maxlength="80" placeholder="写下今天完成的一件小事…"></textarea></div>
+      <div class="sh-field"><label for="shQuoteInput">一句心情 / 金句</label><input type="text" id="shQuoteInput" maxlength="48" placeholder="算了，能坐下来就不错了"></div>
+      <div class="sh-switch" id="shAnonRow" role="switch" aria-checked="true" tabindex="0">
+        <div><b>匿名署名（推荐）</b><span>公开版不显示账号名，用一句普通身份代替，减少被认出的压力。</span></div>
+        <i class="sh-sw"></i>
+      </div>
+      <div class="sh-field" id="shNickField" hidden><label for="shNickInput">公开署名昵称</label><input type="text" id="shNickInput" maxlength="16" placeholder="普通的一天"></div>
+      <div class="sh-sec">预览</div>
+      <div class="sh-preview"><div class="share-card" id="shCardMain"></div></div>
+      <div class="sh-meta"><span>比例 <b>3:4</b></span><span>导出 <b>1080×1440</b></span><span>默认 <b>不显示定位</b></span></div>
+    </section>
+
+    <section class="sh-panel" data-spanel="2">
+      <div class="sh-sec">选一个你敢发的模板</div>
+      <div class="sh-seg" id="shTplSeg">
+        <button type="button" class="on" data-tpl="highlight">亮点版</button>
+        <button type="button" data-tpl="cover">封面大字</button>
+        <button type="button" data-tpl="data">数据版</button>
+        <button type="button" data-tpl="private">私密版</button>
+      </div>
+      <p class="hint">亮点版只突出完成的小事和金句，弱化 0 连续与完成率；封面大字版适合信息流里被点开。</p>
+      <div class="sh-preview small"><div class="share-card" id="shCardSm"></div></div>
+      <div class="sh-sec">谁可以看到？</div>
+      <div class="sh-priv" id="shPrivList">
+        <button type="button" class="sh-priv-opt on" data-priv="public"><b>小红书公开版</b><span>隐藏账号 ID、学校、定位与任务明细，只留心情、完成数和手账装饰；默认匿名署名。</span></button>
+        <button type="button" class="sh-priv-opt" data-priv="buddy"><b>仅搭子可见</b><span>搭子能看到今天完成几项、连续几天，看不到具体任务内容。</span></button>
+        <button type="button" class="sh-priv-opt" data-priv="private"><b>完全私密</b><span>只保存在自己手机里，显示完整任务与复盘，不生成公开文案、不加水印。</span></button>
+      </div>
+      <div class="sh-scan">
+        <div class="sh-scan-t">发布前隐私扫描 <span id="shScanCount"></span></div>
+        <ul id="shScanList"></ul>
+        <button type="button" class="sh-mini" id="shMaskBtn">一键打码命中内容</button>
+      </div>
+      <button type="button" class="sh-quick" id="shQuickPick"><b>懒得选？用推荐搭配</b><span>今日 Plog · 亮点版 · 公开版 · 匿名署名，先敢发再说，之后随时能改。</span></button>
+    </section>
+
+    <section class="sh-panel" data-spanel="3">
+      <div class="sh-sec">帮你写好小红书文案</div>
+      <p class="hint">选一条最像你平时说话的，标题、正文、话题都能直接改；不用硬凹精致博主感。标题尽量 20 字内。</p>
+      <div class="sh-preview tiny"><div class="share-card" id="shCardXs"></div></div>
+      <div class="sh-real" id="shRealCheck">
+        <div class="sh-real-t">像真人吗？<span>参考随手发的习惯，不是爆款公式</span></div>
+        <div class="sh-real-grid" id="shRcGrid"></div>
+      </div>
+      <div id="shCopyList"></div>
+      <div class="sh-actions">
+        <button type="button" class="sh-btn ghost" id="shRegen">换一批说法</button>
+        <button type="button" class="sh-btn primary" id="shCopyAll">复制选中这条</button>
+      </div>
+    </section>
+
+    <section class="sh-panel" data-spanel="4">
+      <div class="sh-sec">保存或发给搭子</div>
+      <p class="hint">保存为 1080×1440 高清图；也可以先发给搭子。不强制公开，也没有排行榜。</p>
+      <button type="button" class="sh-btn primary block" id="shSaveImg">生成并保存高清图</button>
+      <div class="sh-export" id="shExportWrap" hidden>
+        <img id="shExportImg" alt="生成的分享卡片">
+        <p class="hint">手机上可长按图片保存到相册；电脑端点下面的按钮下载 PNG。</p>
+        <div class="sh-actions">
+          <a class="sh-btn green block" id="shDownloadLink" download="分享手账.png">下载 PNG（1080×1440）</a>
+          <button type="button" class="sh-btn ghost" id="shShareLink" hidden>分享给朋友</button>
+        </div>
+      </div>
+      <div class="sh-buddy-box">
+        <div class="sh-sec">发给搭子（可选）</div>
+        <p class="hint">只发给你选的搭子，不会公开；没加搭子也可以先只保存图片。</p>
+        <div class="sh-buddy-list" id="shBuddyList"></div>
+        <button type="button" class="sh-btn blue block" id="shSendBuddy">发送卡片给搭子</button>
+      </div>
+      <div class="sh-sec">发布后（可选）</div>
+      <div class="sh-post">
+        <p class="hint">不自动抓取点赞数，避免越刷越焦虑。你可以手动标记「已发布」，只记录当时的心情。</p>
+        <div class="sh-actions">
+          <button type="button" class="sh-btn ghost" id="shMarkPosted">标记已发布</button>
+          <button type="button" class="sh-btn ghost" id="shClearDraft">清空草稿</button>
+        </div>
+        <div class="sh-mood">
+          <textarea id="shMoodInput" rows="2" maxlength="80" placeholder="发完有点紧张，但很喜欢这张…"></textarea>
+          <button type="button" class="sh-btn ghost" id="shSaveMood">记心情</button>
+        </div>
+        <div class="sh-posted" id="shPostedState" hidden></div>
+      </div>
+      <div class="sh-gentle">
+        <b>发完先去做别的 🌿</b>
+        <p>发完别一直刷小眼睛啦，数字高低说明不了什么。先把手机放下一小时，去倒杯水、走两步。</p>
+        <p>要是数据很差、手痒想删，先忍 24 小时，或者先设成仅自己可见。喜欢的一页，别急着删。</p>
+      </div>
+      <div class="sh-empty" id="shEmptyNote" hidden>
+        <div class="e-ic">🐾</div>
+        <b>这周也辛苦了</b>
+        <p>哪怕只写一句话也能做成卡片。断更不用补卡，回来接着写就行。</p>
+        <button type="button" class="sh-btn primary" id="shEmptyCta">先记今天的一件事</button>
+      </div>
+    </section>
+
+    <div class="sh-bottom">
+      <button type="button" class="sh-btn ghost" id="shPrev">上一步</button>
+      <button type="button" class="sh-btn primary" id="shNext">下一步</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="reminder" role="dialog" aria-modal="true" aria-labelledby="remindTitle">
   <div class="modal remind-modal drop-in">
     <h2 id="remindTitle"><span class="remind-icon" id="remindIcon">🌤</span><span id="remindTitleText">有任务在等你</span></h2>
@@ -6282,6 +6732,1610 @@ window.addEventListener("error", function (event) {
     setTimeout(function () { pop.remove(); }, 3100);
   }
   /* ---------- 今日手账桌 / 拍立得视图 / 折纸小鸟 ---------- */
+  /* ---------- 分享手账 · 小红书卡片生成器 ---------- */
+  var SH_KEY = "tj_share_draft_v1";
+  var shState = {
+    step: 1, kind: "today", tag: "daily", tpl: "highlight", priv: "public",
+    anon: true, edits: { title: "", highlight: "", quote: "", nick: "" },
+    copyBatch: 0, selectedCopy: 0, copyDraft: { title: "", body: "", tags: "" },
+    mood: "", posted: false, buddy: ""
+  };
+  var shReal = null;
+  var shBuddyItems = [];
+  var shSavedDraft = false;
+  var SH_TAGS = {
+    daily: { label: "日常 Plog", accent: "#a83a2a", tags: ["#日常手账", "#普通日子", "#记录生活", "#plog"] },
+    study: { label: "学习打卡", accent: "#33465c", tags: ["#学习碎片", "#打卡记录", "#studywithme", "#慢慢来"] },
+    mood: { label: "情绪树洞", accent: "#5b6b7d", tags: ["#情绪树洞", "#普通但开心", "#记录生活", "#慢慢来"] },
+    goods: { label: "生活好物", accent: "#6c7d52", tags: ["#平价好物", "#生活记录", "#好物分享", "#日常"] },
+    city: { label: "周末散步", accent: "#c08a2e", tags: ["#周末去哪儿", "#城市漫步", "#随手拍", "#日常"] }
+  };
+  var SH_QUOTES = ["算了，能坐下来就不错了。", "今天没那么努力也没关系。", "慢慢来，比较快。", "先开始，就很好。", "普通日子也在好好过。", "断更不清零，回来接着写。"];
+  var SH_SENS = [
+    { re: /1[3-9]\d{9}/g, label: "手机号" },
+    { re: /(?:QQ|qq|Q号)\s*[:：]?\s*\d{5,12}/g, label: "QQ号" },
+    { re: /(?:微信|vx|v信|wechat)\s*[:：]?\s*[A-Za-z0-9_-]{6,}/gi, label: "微信号" },
+    { re: /学号\s*[:：]?\s*\d{6,}/g, label: "学号" },
+    { re: /\d{17}[\dXx]/g, label: "身份证号" },
+    { re: /\d+\s*(?:栋|号楼|单元|室|宿舍)/g, label: "宿舍/门牌号" },
+    { re: /[\u4e00-\u9fa5]{2,8}(?:大学|学院)(?!生|日常|生活|的)/g, label: "具体学校名" },
+    { re: /(?:定位|位置|坐标)\s*[:：]?\s*[\u4e00-\u9fa5A-Za-z0-9°.,\s]{2,20}/g, label: "定位信息" }
+  ];
+
+  function shIso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function shEsc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  function shDayLevel(c) { return c <= 0 ? 0 : c <= 2 ? 1 : c <= 5 ? 2 : c <= 9 ? 3 : 4; }
+  function shSaveDraft() { try { localStorage.setItem(SH_KEY, JSON.stringify(shState)); } catch (err) {} }
+  function shLoadDraft() {
+    try {
+      var raw = localStorage.getItem(SH_KEY);
+      if (!raw) return false;
+      var s = JSON.parse(raw);
+      if (!s || typeof s !== "object") return false;
+      Object.keys(shState).forEach(function (k) { if (s[k] !== undefined) shState[k] = s[k]; });
+      if (!shState.edits) shState.edits = { title: "", highlight: "", quote: "", nick: "" };
+      if (!shState.copyDraft) shState.copyDraft = { title: "", body: "", tags: "" };
+      return true;
+    } catch (err) { return false; }
+  }
+
+  function shBuildReal(tasks, stats, reviews) {
+    var today = localTodayISO();
+    var countMap = {};
+    (stats.days || []).forEach(function (d) { countMap[d.date] = d.count; });
+    var doneToday = tasks.filter(function (t) { return t.doneAt === today; });
+    var openAll = tasks.filter(function (t) { return !t.done; });
+    var reviewToday = reviews.filter(function (r) { return r.date === today; })[0];
+    var now = new Date();
+    now.setHours(0, 0, 0, 0);
+    var todayStr = shIso(now);
+    var monday = new Date(now.getTime() - ((now.getDay() + 6) % 7) * 86400000);
+    var bars = [], weekDates = [], weekDone = 0;
+    for (var i = 0; i < 7; i++) {
+      var dt = new Date(monday.getTime() + i * 86400000);
+      var iso = shIso(dt);
+      weekDates.push(iso);
+      var c = iso > todayStr ? 0 : (countMap[iso] || 0);
+      if (iso <= todayStr) weekDone += c;
+      bars.push({ d: ["一", "二", "三", "四", "五", "六", "日"][i], l: shDayLevel(c), c: c });
+    }
+    var reviewDays = reviews.filter(function (r) { return weekDates.indexOf(r.date) >= 0; }).length;
+    var doneWeek = tasks.filter(function (t) { return t.doneAt && weekDates.indexOf(t.doneAt) >= 0; });
+    var streak = 0;
+    for (var k = (stats.days || []).length - 1; k >= 0; k--) {
+      if (stats.days[k].count > 0) streak += 1; else break;
+    }
+    var lastReview = "";
+    for (var r = 0; r < reviews.length; r++) {
+      if ((reviews[r].text || "").trim()) { lastReview = reviews[r].text.trim(); break; }
+    }
+    return {
+      today: {
+        doneTitles: doneToday.map(function (t) { return "「" + t.title + "」"; }),
+        openTitles: openAll.slice(0, 4).map(function (t) { return t.title + (t.due && t.due < today ? "（已过期）" : ""); }),
+        todayDone: stats.todayDone || 0, streak: streak, weekDone: weekDone,
+        review: (reviewToday && reviewToday.text ? reviewToday.text.trim() : ""),
+        lastReview: lastReview, bars: bars,
+        dateStr: (now.getMonth() + 1) + "月" + now.getDate() + "日 周" + ["日", "一", "二", "三", "四", "五", "六"][now.getDay()]
+      },
+      week: {
+        doneTitles: doneWeek.map(function (t) { return "「" + t.title + "」"; }),
+        weekDone: weekDone, streak: streak, reviewDays: reviewDays,
+        lastReview: lastReview, bars: bars, openTitles: [],
+        dateRange: (monday.getMonth() + 1) + "/" + monday.getDate() + " – " +
+          (new Date(monday.getTime() + 6 * 86400000).getMonth() + 1) + "/" + new Date(monday.getTime() + 6 * 86400000).getDate()
+      }
+    };
+  }
+
+  function shEmpty() {
+    if (!shReal) return true;
+    return shState.kind === "week" ? shReal.week.weekDone === 0 : shReal.today.todayDone === 0;
+  }
+
+  function shGetBase() {
+    var t = shReal.today, w = shReal.week;
+    var tag = SH_TAGS[shState.tag] || SH_TAGS.daily;
+    var kind = shState.kind;
+    var quote = (kind === "week" ? (w.lastReview || t.review) : (t.review || t.lastReview)) || SH_QUOTES[new Date().getDate() % SH_QUOTES.length];
+    var base;
+    if (kind === "week") {
+      base = {
+        title: "普通但开心的一周", hand: "这周完成了 " + w.weekDone + " 件小事",
+        hl: w.doneTitles.length ? "这周完成了" + w.doneTitles.slice(0, 3).join("、") + "。" : "本周还没有完成记录，等你想记的时候，手账还在。",
+        quote: quote,
+        stats: [{ v: String(w.weekDone), k: "本周完成" }, { v: String(w.streak), k: "连续打卡" }, { v: String(w.reviewDays), k: "本周复盘" }],
+        tagLabel: "本周周报", accent: "#a83a2a", date: "本周 · " + w.dateRange,
+        wm: shState.anon ? "普通的一天 · 任务手账" : (((shState.edits || {}).nick || "").trim() || "普通的一天") + " · 任务手账",
+        hook: "普通但开心|的一周", bars: w.bars, openTitles: t.openTitles, kind: "week"
+      };
+    } else {
+      base = {
+        title: t.doneTitles.length ? ("今天完成了" + t.doneTitles[0]).slice(0, 24) : "今天还没记",
+        hand: t.doneTitles.length ? "今天完成了 " + t.todayDone + " 件小事" : "哪怕写一句话也行",
+        hl: t.doneTitles.length ? ("今天完成了" + t.doneTitles.join("、") + "。") : "今天还没有完成记录，不用补卡，也不用自责；先写一件最小的事就好。",
+        quote: quote,
+        stats: [{ v: String(t.todayDone), k: "今日完成" }, { v: String(t.streak), k: "连续天数" }, { v: String(t.weekDone), k: "本周完成" }],
+        tagLabel: tag.label, accent: tag.accent, date: t.dateStr + " · 今日",
+        wm: shState.anon ? "普通的一天 · 任务手账" : (((shState.edits || {}).nick || "").trim() || "普通的一天") + " · 任务手账",
+        hook: t.doneTitles.length ? ("今天完成了|" + t.doneTitles[0]) : "今天还没记|先写一句也行",
+        bars: t.bars, openTitles: t.openTitles, kind: "today"
+      };
+    }
+    var ed = shState.edits || {};
+    if ((ed.title || "").trim()) base.title = ed.title.trim();
+    if ((ed.highlight || "").trim()) base.hl = ed.highlight.trim();
+    if ((ed.quote || "").trim()) base.quote = ed.quote.trim();
+    if ((ed.nick || "").trim() || shState.anon) {
+      base.wm = shState.anon ? "普通的一天 · 任务手账" : ((ed.nick || "").trim() + " · 任务手账");
+    }
+    return base;
+  }
+
+  function shCardHTML() {
+    var d = shGetBase();
+    var tpl = shState.tpl;
+    var body = "";
+    if (tpl === "highlight") {
+      body = '<div class="sc-highlight"><div class="h-lab">' + (d.kind === "week" ? "本周最想保留的一页" : "今天完成的一件小事") + '</div><div class="h-txt">' + shEsc(d.hl) + '</div></div>' +
+        '<div class="sc-quote">' + shEsc(d.quote) + '</div>';
+    } else if (tpl === "cover") {
+      var titleIn = (shState.edits && shState.edits.title || "").trim();
+      var parts;
+      if (titleIn) parts = titleIn.indexOf("|") >= 0 ? titleIn.split("|") : titleIn.split(/\s+/);
+      else parts = d.hook.split("|");
+      parts = parts.filter(function (x) { return x; }).slice(0, 2);
+      body = '<div class="sc-cover" style="background:' + d.accent + '"><div class="cv-tag">' + shEsc(d.tagLabel) + ' · 任务手账</div>' +
+        '<div class="cv-title">' + parts.map(function (p, i) { return '<div class="cv-line' + (i > 0 ? " hl" : "") + '">' + shEsc(p) + '</div>'; }).join("") + '</div>' +
+        '<div class="cv-hand">' + shEsc(d.hand) + '</div></div>';
+    } else if (tpl === "data") {
+      var stats = d.stats.map(function (s) { return '<div class="sc-stat"><div class="v">' + shEsc(s.v) + '</div><div class="k">' + shEsc(s.k) + '</div></div>'; }).join("");
+      var bars = d.bars.map(function (w) { return '<div class="w"><i class="l' + w.l + '" style="height:' + (w.l === 0 ? 5 : 8 + w.l * 9) + 'px"></i><span>' + w.d + '</span></div>'; }).join("");
+      body = '<div class="sc-stats">' + stats + '</div><div class="sc-week">' + bars + '</div><div class="sc-quote">' + shEsc(d.quote) + '</div>';
+    } else {
+      var lines = (shReal.today.openTitles.length ? shReal.today.openTitles : ["今天还没有待办，写一件最小的事吧"]).slice(0, 4);
+      body = '<div class="sc-private-list">任务明细（仅自己）<br>' + lines.map(function (x) { return "· " + shEsc(x); }).join("<br>") + '</div>' +
+        '<div class="sc-quote">' + shEsc(d.quote) + '</div>';
+    }
+    var topTitle = tpl === "cover" ? "" : '<div class="sc-title">' + shEsc(d.title) + '</div><div class="sc-hand">' + shEsc(d.hand) + '</div>';
+    return '<div class="sc-tape"></div>' +
+      '<div class="sc-top"><div class="sc-date">' + shEsc(d.date) + '</div><span class="sc-tagchip" style="background:' + d.accent + '">' + shEsc(d.tagLabel) + '</span>' + topTitle +
+      '<svg class="sc-deco" viewBox="0 0 48 48" fill="none"><path d="M24 40c-7-5-13-10-13-17a7 7 0 0 1 13-3 7 7 0 0 1 13 3c0 7-6 12-13 17z" fill="#f3d9c8" stroke="#e0815f" stroke-width="1.4"/></svg></div>' +
+      '<div class="sc-body">' + body + '</div>' +
+      '<div class="sc-foot"><span class="wm">' + shEsc(d.wm) + '</span><span class="sp"></span><span class="stamp">手账</span></div>' +
+      '<div class="sc-mask-tag"><span>' + (shState.priv === "private" ? "私密版 · 只保存在本机" : "公开版已隐藏账号与明细") + '</span></div>';
+  }
+
+  function shRenderCards() {
+    var html = shCardHTML();
+    ["shCardMain", "shCardSm", "shCardXs"].forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      el.innerHTML = html;
+      el.className = "share-card " + (shState.priv === "private" ? "private" : "public") + (shState.tpl === "cover" ? " cover" : "");
+      var mask = el.querySelector(".sc-mask-tag");
+      if (mask) mask.classList.toggle("show", shState.priv === "public");
+    });
+    shRenderScan();
+  }
+
+  /* 隐私扫描 */
+  function shScanText() {
+    var c = shState.copyDraft || {}, e = shState.edits || {};
+    return [e.title, e.highlight, e.quote, e.nick, c.title, c.body, c.tags].join("\n");
+  }
+  function shFindHits(text) {
+    var hits = [];
+    SH_SENS.forEach(function (s) {
+      var m = String(text || "").match(s.re);
+      if (m) m.forEach(function (x) { hits.push({ label: s.label, value: x }); });
+    });
+    return hits;
+  }
+  function shMaskString(s) {
+    SH_SENS.forEach(function (rule) { s = String(s || "").replace(rule.re, "██"); });
+    return s;
+  }
+  function shRenderScan() {
+    var list = $("shScanList"), cnt = $("shScanCount"), btn = $("shMaskBtn");
+    if (!list || !cnt || !btn) return;
+    if (shState.priv === "private") {
+      cnt.textContent = "";
+      btn.disabled = true;
+      btn.textContent = "完全私密：无需公开扫描";
+      list.innerHTML = '<li class="ok">完全私密：不生成公开文案、不加水印、不对外分享</li><li class="ok">完整任务与复盘仅保存在本机</li>';
+      return;
+    }
+    if (shState.priv === "buddy") {
+      cnt.textContent = "";
+      btn.disabled = true;
+      btn.textContent = "仅搭子：不公开文本";
+      list.innerHTML = '<li class="ok">仅搭子可见：完成项数、连续天数</li><li class="ok">任务具体内容对搭子不可见</li>';
+      return;
+    }
+    var hits = shFindHits(shScanText());
+    btn.disabled = hits.length === 0;
+    btn.textContent = hits.length ? "一键打码命中内容（" + hits.length + "）" : "未发现强敏感信息";
+    if (hits.length) {
+      var uniq = {};
+      hits.forEach(function (h) { uniq[h.label] = h.value; });
+      cnt.textContent = "发现 " + hits.length + " 处";
+      list.innerHTML = Object.keys(uniq).map(function (k) { return '<li class="hit">⚠ 疑似' + shEsc(k) + "：" + shEsc(uniq[k]) + "</li>"; }).join("") +
+        '<li class="warn">发布前再人工检查：背景校牌、快递单、宿舍门牌、教室号</li>';
+    } else {
+      cnt.textContent = "";
+      list.innerHTML = '<li class="ok">已隐藏：账号 ID、学校、宿舍、教室、定位、任务明细</li>' +
+        '<li class="ok">分享图默认去除地理位置信息</li>' +
+        '<li class="warn">建议发布前再检查：背景里的校牌、快递单、宿舍门牌</li>';
+    }
+  }
+  function shMaskSensitive() {
+    var keyMap = { title: "shTitleInput", highlight: "shHlInput", quote: "shQuoteInput", nick: "shNickInput" };
+    var changed = 0;
+    Object.keys(keyMap).forEach(function (k) {
+      var v = (shState.edits || {})[k] || "";
+      if (!v) return;
+      var nv = shMaskString(v);
+      if (nv !== v) {
+        shState.edits[k] = nv;
+        changed += 1;
+        if ($(keyMap[k])) $(keyMap[k]).value = nv;
+      }
+    });
+    ["title", "body", "tags"].forEach(function (k) {
+      var v = (shState.copyDraft || {})[k] || "";
+      if (!v) return;
+      var nv = shMaskString(v);
+      if (nv !== v) { shState.copyDraft[k] = nv; changed += 1; }
+    });
+    shRenderCards();
+    shRenderCopy();
+    shSaveDraft();
+    toast(changed ? "已把命中内容替换为 ██，可以继续手动修改" : "没有需要打码的内容", "ok");
+  }
+
+  /* 文案生成 */
+  function shMakeCopies() {
+    var d = shGetBase();
+    var kind = d.kind;
+    var tag = SH_TAGS[shState.tag] || SH_TAGS.daily;
+    var doneTitles = (kind === "week" ? shReal.week.doneTitles : shReal.today.doneTitles).map(function (x) { return x.replace(/[「」]/g, ""); });
+    var doneCount = kind === "week" ? shReal.week.weekDone : shReal.today.todayDone;
+    var quote = d.quote;
+    var tags = (kind === "week" ? ["#手账周报", "#普通但开心", "#记录生活", "#慢慢来"] : tag.tags).join(" ");
+    var baseLine;
+    if (kind === "week") {
+      baseLine = doneCount > 0 ? "这周完成了 " + doneCount + " 件小事" + (doneTitles.length ? "，最想记下的是「" + doneTitles[0] + "」" : "") + "。" : "这周没完成什么，但手账还在，回来接着写就行。";
+    } else {
+      baseLine = doneCount > 0 ? "今天完成了 " + doneCount + " 件小事" + (doneTitles.length ? "，最想记下的是「" + doneTitles[0] + "」" : "") + "。" : "今天还没完成什么，但先坐下来写了几句。";
+    }
+    var A = [
+      { t: kind === "week" ? "普通但开心的一周" : "普通的一天，也值得记一下", b: baseLine + "\n" + quote + "\n不跟别人比，先和昨天的自己比一点点。", tags: tags },
+      { t: "拖延症晚期，但我今天还是做了一点", b: "不想开始的时候，就先做最小的一步。\n" + baseLine + "\n" + quote + "\n能坐下来就不错了。", tags: tags },
+      { t: kind === "week" ? "这周的小事，随手记一笔" : "今天的小事，随手记一笔", b: baseLine + "\n" + quote + "\n日子很普通，但我在认真过。", tags: tags }
+    ];
+    var B = [
+      { t: doneCount > 0 ? "只完成了一点点，也算数" : "断更了几天，回来接着写", b: "没做什么大事，也没有很努力。\n" + baseLine + "\n" + quote + "\n慢慢来，比较快。", tags: tags },
+      { t: "不卷的一页：先照顾好自己", b: "今天没有很厉害，但也没有放弃。\n" + baseLine + "\n" + quote + "\n先这样，明天再说。", tags: tags },
+      { t: "记录一下今天的心情", b: quote + "\n" + baseLine + "\n不用发得多精致，真实就好。", tags: tags }
+    ];
+    return shState.copyBatch % 2 === 0 ? A : B;
+  }
+  function shCopyTextOf(c) {
+    var use = (shState.copyDraft && (shState.copyDraft.title || shState.copyDraft.body)) ? shState.copyDraft : c;
+    return (use.title || c.t) + "\n\n" + (use.body || c.b) + "\n" + (use.tags || c.tags);
+  }
+  function shRenderCopy() {
+    var arr = shMakeCopies();
+    var wrap = $("shCopyList");
+    if (!wrap) return;
+    if (shState.selectedCopy >= arr.length) shState.selectedCopy = 0;
+    wrap.innerHTML = "";
+    arr.forEach(function (c, i) {
+      var picked = i === shState.selectedCopy;
+      var div = document.createElement("div");
+      div.className = "sh-copy-card" + (picked ? " picked" : "");
+      div.innerHTML = '<div class="c-head"><span class="c-no">' + (i + 1) + '</span><span class="c-title">' + shEsc(c.t) + '</span>' +
+        '<button type="button" class="c-pick" data-pick="' + i + '">' + (picked ? "已选用" : "选用") + '</button>' +
+        '<button type="button" class="c-copy" data-ci="' + i + '">复制</button></div>' +
+        '<div class="c-body">' + shEsc((picked && shState.copyDraft.body) ? shState.copyDraft.body : c.b).replace(/\n/g, "<br>") + '</div>' +
+        '<div class="c-tags">' + shEsc((picked && shState.copyDraft.tags) ? shState.copyDraft.tags : c.tags) + '</div>' +
+        '<div class="sh-copy-edit"><textarea data-ce="title" rows="1" aria-label="文案标题">' + shEsc(picked && shState.copyDraft.title ? shState.copyDraft.title : c.t) + '</textarea>' +
+        '<textarea data-ce="body" rows="3" aria-label="文案正文">' + shEsc(picked && shState.copyDraft.body ? shState.copyDraft.body : c.b) + '</textarea>' +
+        '<textarea data-ce="tags" rows="1" aria-label="话题标签">' + shEsc(picked && shState.copyDraft.tags ? shState.copyDraft.tags : c.tags) + '</textarea></div>';
+      wrap.appendChild(div);
+    });
+    Array.prototype.forEach.call(wrap.querySelectorAll("[data-pick]"), function (btn) {
+      btn.addEventListener("click", function () {
+        var i = Number(btn.dataset.pick);
+        var arr2 = shMakeCopies();
+        shState.selectedCopy = i;
+        shState.copyDraft = { title: arr2[i].t, body: arr2[i].b, tags: arr2[i].tags };
+        shRenderCopy();
+        shRenderScan();
+        shSaveDraft();
+        toast("已选用第 " + (i + 1) + " 条，可在下面直接改", "ok");
+      });
+    });
+    Array.prototype.forEach.call(wrap.querySelectorAll(".c-copy"), function (btn) {
+      btn.addEventListener("click", function () {
+        var arr2 = shMakeCopies();
+        var c = arr2[Number(btn.dataset.ci)] || arr2[shState.selectedCopy] || arr2[0];
+        copyText(shCopyTextOf(c), "已复制标题+正文+话题");
+      });
+    });
+    Array.prototype.forEach.call(wrap.querySelectorAll(".sh-copy-edit textarea"), function (ta) {
+      ta.addEventListener("input", function () {
+        shState.copyDraft[ta.dataset.ce] = ta.value;
+        shSaveDraft();
+        shRenderScan();
+        shRenderRealCheck();
+      });
+    });
+    if (shState.selectedCopy < arr.length && !shState.copyDraft.body && !shState.copyDraft.title && !shState.copyDraft.tags) {
+      var c0 = arr[shState.selectedCopy];
+      shState.copyDraft = { title: c0.t, body: c0.b, tags: c0.tags };
+    }
+    shRenderRealCheck();
+  }
+  function shRenderRealCheck() {
+    var box = $("shRcGrid");
+    if (!box) return;
+    var arr = shMakeCopies();
+    var c = (shState.copyDraft && (shState.copyDraft.title || shState.copyDraft.body)) ? shState.copyDraft : (arr[shState.selectedCopy] || arr[0]);
+    var title = c.title || "", tags = c.tags || "";
+    var tlen = Array.from(title).length;
+    var emoji = (title.match(/\p{Emoji}/gu) || []).length;
+    var tagN = (tags.match(/#/g) || []).length;
+    var bad = /必买|最全|第一|国家级|全网最低|保姆级|闭眼入/i.test(title + tags);
+    var hlen = Array.from(shGetBase().hook || "").length;
+    var items = [
+      { ok: tlen > 0 && tlen <= 20, t: "标题 " + tlen + " 字" + (tlen > 20 ? "，建议压到 20 字内" : "，前 10 字放场景或数字") },
+      { ok: emoji <= 2, t: "标题 emoji " + emoji + " 个，1–2 个就够" },
+      { ok: tagN >= 3 && tagN <= 6, t: "话题 " + tagN + " 个，3–6 个更像随手发" },
+      { ok: !bad, t: bad ? "含硬广/极限词，不像日常记录" : "没有硬广或极限词" },
+      { ok: hlen <= 14, t: "封面大字 " + hlen + " 字，8–12 字缩略图更清楚" }
+    ];
+    box.innerHTML = items.map(function (it) {
+      return '<div class="rc-item ' + (it.ok ? "ok" : "warn") + '"><span class="ic">' + (it.ok ? "✓" : "!") + '</span><span>' + shEsc(it.t) + '</span></div>';
+    }).join("");
+  }
+
+  /* 表单同步 / 渲染全部 */
+  function shSyncInputs() {
+    if (!$("shareModal")) return;
+    var ed = shState.edits || {};
+    $("shTitleInput").value = ed.title || "";
+    $("shHlInput").value = ed.highlight || "";
+    $("shQuoteInput").value = ed.quote || "";
+    $("shNickInput").value = ed.nick || "";
+    $("shAnonRow").classList.toggle("on", !!shState.anon);
+    $("shAnonRow").setAttribute("aria-checked", shState.anon ? "true" : "false");
+    $("shNickField").hidden = !!shState.anon;
+    $("shHlLabel").textContent = shState.kind === "week" ? "本周最想保留的一页" : "今天完成的一件小事";
+    $("shMoodInput").value = shState.mood || "";
+    if (shState.posted) {
+      $("shPostedState").hidden = false;
+      $("shPostedState").textContent = "✓ 已标记发布（不抓取点赞数，只记录你发过）";
+    } else {
+      $("shPostedState").hidden = true;
+    }
+    Array.prototype.forEach.call(document.querySelectorAll(".sh-type"), function (btn) {
+      btn.classList.toggle("on", btn.dataset.kind === shState.kind);
+    });
+    $("shTagWrap").hidden = shState.kind === "week";
+    Array.prototype.forEach.call(document.querySelectorAll("#shTplSeg button"), function (btn) {
+      btn.classList.toggle("on", btn.dataset.tpl === shState.tpl);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("#shPrivList .sh-priv-opt"), function (btn) {
+      btn.classList.toggle("on", btn.dataset.priv === shState.priv);
+    });
+    shRenderTagChips();
+    shRenderBuddyList();
+  }
+  function shRenderTagChips() {
+    var wrap = $("shTagChips");
+    if (!wrap) return;
+    wrap.innerHTML = "";
+    Object.keys(SH_TAGS).forEach(function (k) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "sh-chip" + (shState.tag === k ? " on" : "");
+      b.textContent = SH_TAGS[k].label;
+      b.addEventListener("click", function () {
+        shState.tag = k;
+        shState.copyBatch = 0;
+        shState.selectedCopy = 0;
+        shState.copyDraft = { title: "", body: "", tags: "" };
+        shRenderTagChips();
+        shRenderCopy();
+        shRenderCards();
+        shSaveDraft();
+      });
+      wrap.appendChild(b);
+    });
+  }
+  function shRenderBuddyList() {
+    var box = $("shBuddyList");
+    if (!box) return;
+    box.innerHTML = "";
+    if (!shBuddyItems.length) {
+      box.appendChild(el("span", "sh-buddy-empty", "还没有搭子。可以先保存图片，想发的时候再加搭子。"));
+      if ($("shSendBuddy")) $("shSendBuddy").hidden = true;
+      return;
+    }
+    if ($("shSendBuddy")) $("shSendBuddy").hidden = false;
+    shBuddyItems.forEach(function (b) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "sh-buddy" + (shState.buddy === b.name ? " on" : "");
+      btn.innerHTML = '<span class="av">' + shEsc((b.name || "?").slice(0, 1).toUpperCase()) + '</span><span>' + shEsc(b.name) + '</span>';
+      btn.addEventListener("click", function () {
+        shState.buddy = b.name;
+        shRenderBuddyList();
+        shSaveDraft();
+      });
+      box.appendChild(btn);
+    });
+  }
+  function shRenderAll() {
+    if (!$("shareModal")) return;
+    shSyncInputs();
+    shRenderCards();
+    shRenderCopy();
+    shGoStep(shState.step || 1);
+    shRenderBuddyList();
+    if ($("shExportWrap")) $("shExportWrap").hidden = true;
+    if ($("shEmptyNote")) $("shEmptyNote").hidden = !(shEmpty() && shState.step === 4);
+  }
+  function shGoStep(n) {
+    n = Math.max(1, Math.min(4, Number(n) || 1));
+    shState.step = n;
+    shSaveDraft();
+    Array.prototype.forEach.call(document.querySelectorAll(".sh-step"), function (s) {
+      var v = Number(s.dataset.sstep);
+      s.classList.toggle("on", v === n);
+      s.classList.toggle("done", v < n);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".sh-panel"), function (p) {
+      p.classList.toggle("on", Number(p.dataset.spanel) === n);
+    });
+    if ($("shPrev")) $("shPrev").style.visibility = n === 1 ? "hidden" : "visible";
+    if ($("shNext")) $("shNext").textContent = n === 4 ? "保存图片" : (n === 3 ? "下一步：去分享" : "下一步");
+    if ($("shEmptyNote")) $("shEmptyNote").hidden = !(shEmpty() && n === 4);
+    var modal = document.querySelector(".sh-modal");
+    if (modal) modal.scrollTop = 0;
+  }
+
+  /* 导出 1080×1440 PNG */
+  function shWrapText(ctx, text, x, y, maxW, lh, maxLines) {
+    var chars = String(text || "").split(""), line = "", lines = [];
+    for (var i = 0; i < chars.length; i++) {
+      var test = line + chars[i];
+      if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = chars[i]; }
+      else { line = test; }
+    }
+    if (line) lines.push(line);
+    if (maxLines && lines.length > maxLines) {
+      lines = lines.slice(0, maxLines);
+      lines[maxLines - 1] = lines[maxLines - 1].slice(0, -1) + "…";
+    }
+    lines.forEach(function (l, idx) { ctx.fillText(l, x, y + idx * lh); });
+    return y + lines.length * lh;
+  }
+  function shDrawExport() {
+    var d = shGetBase();
+    var tpl = shState.tpl, priv = shState.priv;
+    if (priv === "public") {
+      var hits = shFindHits(shScanText());
+      if (hits.length) {
+        d.title = shMaskString(d.title);
+        d.hl = shMaskString(d.hl);
+        d.quote = shMaskString(d.quote);
+        d.wm = shMaskString(d.wm);
+      }
+    }
+    var W = 1080, H = 1440;
+    var c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    var x = c.getContext("2d");
+    var SERIF = '"Noto Serif SC","Songti SC","STSong","SimSun",serif';
+    var HAND = '"KaiTi","STKaiti","楷体",cursive';
+    var SANS = '"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif';
+    x.fillStyle = "#faf3e3"; x.fillRect(0, 0, W, H);
+    x.strokeStyle = "rgba(168,58,42,.05)"; x.lineWidth = 2;
+    for (var yy = 70; yy < H; yy += 48) { x.beginPath(); x.moveTo(56, yy); x.lineTo(W - 56, yy); x.stroke(); }
+    x.strokeStyle = "rgba(168,58,42,.28)"; x.lineWidth = 3;
+    x.beginPath(); x.roundRect(44, 44, W - 88, H - 88, 28); x.stroke();
+    x.save(); x.translate(W / 2, 58); x.rotate(-0.035); x.fillStyle = "rgba(211,154,60,.45)"; x.fillRect(-104, -20, 208, 40); x.restore();
+    x.fillStyle = "#857660"; x.font = "700 26px " + SANS; x.textBaseline = "alphabetic"; x.fillText(d.date, 80, 128);
+    x.font = "900 24px " + SANS;
+    var tagW = x.measureText(d.tagLabel).width + 44;
+    x.fillStyle = d.accent; x.beginPath(); x.roundRect(W - 80 - tagW, 100, tagW, 44, 22); x.fill();
+    x.fillStyle = "#fff"; x.fillText(d.tagLabel, W - 80 - tagW + 22, 130);
+    var cy = 196;
+    if (tpl === "cover") {
+      x.fillStyle = d.accent; x.beginPath(); x.roundRect(80, 210, W - 160, 760, 30); x.fill();
+      x.fillStyle = "rgba(255,255,255,.85)"; x.font = "900 26px " + SANS; x.fillText(d.tagLabel + " · 任务手账", 128, 280);
+      var hp = (d.hook || d.title).split("|");
+      if ((shState.edits && shState.edits.title || "").trim()) {
+        var edT = shState.edits.title.trim();
+        hp = edT.indexOf("|") >= 0 ? edT.split("|") : edT.split(/\s+/);
+      }
+      hp = hp.filter(function (p) { return p; }).slice(0, 2);
+      var hy = 392;
+      hp.forEach(function (p, i) { x.fillStyle = i > 0 ? "#ffe3a3" : "#fff"; x.font = "900 80px " + SERIF; x.fillText(p, 128, hy); hy += 102; });
+      x.fillStyle = "rgba(255,255,255,.92)"; x.font = "38px " + HAND; x.fillText(d.hand, 128, hy + 26);
+      x.fillStyle = "rgba(255,255,255,.7)"; x.font = "700 24px " + SANS; x.fillText("记录普通日子", 128, 910);
+    } else {
+      x.fillStyle = "#8c2f22"; x.font = "900 58px " + SERIF; cy = shWrapText(x, d.title, 80, 210, W - 160, 74, 3);
+      x.fillStyle = "#d39a3c"; x.font = "38px " + HAND; x.fillText(d.hand, 82, cy + 34); cy += 70;
+      if (tpl === "highlight") {
+        var boxY = cy + 10, boxH = 250;
+        x.fillStyle = "#fdf6e6"; x.strokeStyle = "#ecdcb8"; x.lineWidth = 2;
+        x.beginPath(); x.roundRect(80, boxY, W - 160, boxH, 24); x.fill(); x.stroke();
+        x.fillStyle = "#a83a2a"; x.font = "900 24px " + SANS; x.fillText(d.kind === "week" ? "本周最想保留的一页" : "今天完成的一件小事", 112, boxY + 48);
+        x.fillStyle = "#2f2720"; x.font = "800 36px " + SERIF; shWrapText(x, d.hl, 112, boxY + 104, W - 224, 54, 3);
+        x.fillStyle = "#d39a3c"; x.fillRect(80, boxY + boxH + 34, 6, 64);
+        x.fillStyle = "#6f6250"; x.font = "30px " + SANS; shWrapText(x, d.quote, 104, boxY + boxH + 58, W - 220, 44, 2);
+      } else if (tpl === "data") {
+        var sw = (W - 160 - 2 * 20) / 3;
+        d.stats.forEach(function (s, i) {
+          var sx = 80 + i * (sw + 20);
+          x.fillStyle = "#f6eeda"; x.beginPath(); x.roundRect(sx, cy + 10, sw, 150, 20); x.fill();
+          x.fillStyle = "#8c2f22"; x.font = "900 58px " + SERIF; x.textAlign = "center"; x.fillText(s.v, sx + sw / 2, cy + 82);
+          x.fillStyle = "#857660"; x.font = "700 24px " + SANS; x.fillText(s.k, sx + sw / 2, cy + 124);
+          x.textAlign = "left";
+        });
+        var bw = W - 160, bx = 80, by = cy + 210, maxH = 150;
+        d.bars.forEach(function (w, i) {
+          var col = bw / 7, bh = w.l === 0 ? 10 : 24 + w.l * 30;
+          x.fillStyle = w.l === 0 ? "#efe7d4" : ["#f6d9c8", "#efb39a", "#e0815f", "#a83a2a"][w.l - 1];
+          x.beginPath(); x.roundRect(bx + i * col + col / 2 - 22, by + maxH - bh, 44, bh, 8); x.fill();
+          x.fillStyle = "#857660"; x.font = "700 22px " + SANS; x.textAlign = "center"; x.fillText(w.d, bx + i * col + col / 2, by + maxH + 30);
+          x.textAlign = "left";
+        });
+        x.fillStyle = "#d39a3c"; x.fillRect(80, by + maxH + 64, 6, 60);
+        x.fillStyle = "#6f6250"; x.font = "30px " + SANS; shWrapText(x, d.quote, 104, by + maxH + 88, W - 220, 44, 2);
+      } else {
+        x.fillStyle = "#f6eeda"; x.beginPath(); x.roundRect(80, cy + 10, W - 160, 300, 24); x.fill();
+        x.fillStyle = "#463a2c"; x.font = "30px " + SANS;
+        var lines = (shReal.today.openTitles.length ? shReal.today.openTitles : ["今天还没有待办，写一件最小的事吧"]).slice(0, 4);
+        x.fillText("任务明细（仅自己）", 112, cy + 62);
+        lines.forEach(function (t, i) { x.fillText("· " + t, 112, cy + 120 + i * 58); });
+        x.fillStyle = "#6f6250"; x.font = "30px " + SANS; shWrapText(x, d.quote, 80, cy + 350, W - 160, 44, 2);
+      }
+    }
+    x.strokeStyle = "#e2d5ba"; x.setLineDash([8, 8]); x.beginPath(); x.moveTo(80, H - 150); x.lineTo(W - 80, H - 150); x.stroke(); x.setLineDash([]);
+    x.fillStyle = "#857660"; x.font = "700 26px " + SANS; x.fillText(d.wm, 80, H - 96);
+    x.save(); x.translate(W - 130, H - 104); x.rotate(-0.14); x.strokeStyle = "#a83a2a"; x.lineWidth = 4;
+    x.beginPath(); x.roundRect(-44, -44, 88, 88, 14); x.stroke();
+    x.fillStyle = "#a83a2a"; x.font = "900 34px " + SERIF; x.textAlign = "center"; x.fillText("手账", 0, 12); x.restore(); x.textAlign = "left";
+    return c.toDataURL("image/png");
+  }
+  function shExportImage() {
+    var btn = $("shSaveImg");
+    if (!btn || !shReal) return;
+    btn.disabled = true;
+    var old = btn.textContent;
+    btn.textContent = "正在绘制高清图…";
+    var done = function () {
+      try {
+        var url = shDrawExport();
+        $("shExportImg").src = url;
+        $("shDownloadLink").href = url;
+        $("shExportWrap").hidden = false;
+        toast("已生成 1080×1440 图片，可长按保存", "ok");
+      } catch (err) {
+        toast("生成失败，请重试", "err");
+      }
+      btn.disabled = false;
+      btn.textContent = old;
+    };
+    if (document.fonts && document.fonts.ready) {
+      Promise.all([
+        document.fonts.load('900 58px "Noto Serif SC"'),
+        document.fonts.load('800 36px "Noto Serif SC"'),
+        document.fonts.load('700 26px "Noto Sans SC"')
+      ]).then(done).catch(done);
+    } else {
+      setTimeout(done, 60);
+    }
+  }
+
+  /* 事件绑定 */
+  function shBind() {
+    if (!$("shareModal")) return;
+    $("shareCloseX").addEventListener("click", function () { $("shareModal").classList.remove("show"); });
+    $("shareModal").addEventListener("click", function (event) { if (event.target === this) this.classList.remove("show"); });
+    if ($("shareHelp")) $("shareHelp").addEventListener("click", function () { toast("流程：选卡片 → 改内容/模板/隐私 → 写文案 → 导出或发给搭子", "ok"); });
+    Array.prototype.forEach.call(document.querySelectorAll(".sh-step"), function (s) {
+      s.addEventListener("click", function () { shGoStep(Number(s.dataset.sstep)); });
+    });
+    $("shPrev").addEventListener("click", function () { if (shState.step > 1) shGoStep(shState.step - 1); });
+    $("shNext").addEventListener("click", function () {
+      if (shState.step < 4) shGoStep(shState.step + 1);
+      else shExportImage();
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".sh-type"), function (btn) {
+      btn.addEventListener("click", function () {
+        shState.kind = btn.dataset.kind;
+        shState.tpl = shState.tpl === "private" ? "highlight" : shState.tpl;
+        if (shState.priv === "private" && shState.kind !== "today") shState.priv = "public";
+        shState.copyBatch = 0;
+        shState.selectedCopy = 0;
+        shState.copyDraft = { title: "", body: "", tags: "" };
+        shSyncInputs();
+        shRenderCards();
+        shRenderCopy();
+        shSaveDraft();
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("#shTplSeg button"), function (btn) {
+      btn.addEventListener("click", function () {
+        shState.tpl = btn.dataset.tpl;
+        if (shState.tpl === "private") shState.priv = "private";
+        else if (shState.priv === "private") shState.priv = "public";
+        shSyncInputs();
+        shRenderCards();
+        shSaveDraft();
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("#shPrivList .sh-priv-opt"), function (btn) {
+      btn.addEventListener("click", function () {
+        shState.priv = btn.dataset.priv;
+        if (shState.priv === "private") shState.tpl = "private";
+        else if (shState.tpl === "private") shState.tpl = "highlight";
+        shSyncInputs();
+        shRenderCards();
+        shSaveDraft();
+      });
+    });
+    $("shAnonRow").addEventListener("click", function () {
+      shState.anon = !shState.anon;
+      $("shAnonRow").classList.toggle("on", shState.anon);
+      $("shAnonRow").setAttribute("aria-checked", shState.anon ? "true" : "false");
+      $("shNickField").hidden = shState.anon;
+      shRenderCards();
+      shSaveDraft();
+    });
+    $("shAnonRow").addEventListener("keydown", function (event) {
+      if (event.key === " " || event.key === "Enter") { event.preventDefault(); this.click(); }
+    });
+    [["shTitleInput", "title"], ["shHlInput", "highlight"], ["shQuoteInput", "quote"], ["shNickInput", "nick"]].forEach(function (pair) {
+      $(pair[0]).addEventListener("input", function () {
+        shState.edits[pair[1]] = this.value;
+        shRenderCards();
+        shSaveDraft();
+      });
+    });
+    $("shQuickPick").addEventListener("click", function () {
+      shState.kind = "today"; shState.tag = "daily"; shState.tpl = "highlight"; shState.priv = "public"; shState.anon = true;
+      shState.copyBatch = 0; shState.selectedCopy = 0; shState.copyDraft = { title: "", body: "", tags: "" };
+      shSyncInputs();
+      shRenderCards();
+      shRenderCopy();
+      shSaveDraft();
+      toast("已按推荐配好：亮点版 + 匿名公开", "ok");
+    });
+    $("shRegen").addEventListener("click", function () {
+      shState.copyBatch = (shState.copyBatch + 1) % 2;
+      shState.selectedCopy = 0;
+      shState.copyDraft = { title: "", body: "", tags: "" };
+      shRenderCopy();
+      shSaveDraft();
+      toast("已换一批说法，可继续改", "ok");
+    });
+    $("shCopyAll").addEventListener("click", function () {
+      var arr = shMakeCopies();
+      var c = arr[shState.selectedCopy] || arr[0];
+      copyText(shCopyTextOf(c), "已复制标题+正文+话题");
+    });
+    $("shMaskBtn").addEventListener("click", shMaskSensitive);
+    $("shSaveImg").addEventListener("click", shExportImage);
+    if ($("shShareLink")) {
+      if (navigator.canShare && $("shExportImg")) {
+        $("shShareLink").hidden = false;
+        $("shShareLink").addEventListener("click", function () {
+          var src = $("shExportImg").src;
+          if (!src) return;
+          try {
+            var arr = src.split(","), mime = (arr[0].match(/:(.*?);/) || [])[1] || "image/png";
+            var bin = atob(arr[1]), len = bin.length, buf = new Uint8Array(len);
+            for (var i = 0; i < len; i++) buf[i] = bin.charCodeAt(i);
+            var file = new File([buf], "分享手账.png", { type: mime });
+            if (navigator.canShare({ files: [file] })) {
+              navigator.share({ files: [file], title: "我的分享手账", text: "把普通日子做成了一张卡片" }).catch(function () {});
+            } else {
+              toast("这个浏览器不支持直接分享，点「下载 PNG」也可以", "ok");
+            }
+          } catch (err) { toast("分享失败，请下载图片后手动发送", "err"); }
+        });
+      }
+    }
+    $("shSendBuddy").addEventListener("click", function () {
+      if (!shState.buddy) { toast("先选一位搭子，或先保存图片", "ok"); return; }
+      var arr = shMakeCopies();
+      var c = arr[shState.selectedCopy] || arr[0];
+      var text = shCopyTextOf(c).slice(0, 380);
+      text += "\n（分享手账卡片）";
+      api("/api/letter/send?to=" + encodeURIComponent(shState.buddy) + "&style=&text=" + encodeURIComponent(text))
+        .then(function () { toast("已发给 " + shState.buddy + "，对方会在信箱看到", "ok"); })
+        .catch(function (err) {
+          var msg = err && err.message ? err.message : "发送失败";
+          if (msg.indexOf("私密") >= 0) msg = "对方拉上了窗帘，暂时收不到信";
+          toast(msg, "ok");
+        });
+    });
+    $("shMarkPosted").addEventListener("click", function () {
+      shState.posted = true;
+      shSaveDraft();
+      $("shPostedState").hidden = false;
+      $("shPostedState").textContent = "✓ 已标记发布（不抓取点赞数，只记录你发过）";
+      toast("已记录，不抓取数据", "ok");
+    });
+    $("shSaveMood").addEventListener("click", function () {
+      shState.mood = $("shMoodInput").value;
+      shSaveDraft();
+      $("shPostedState").hidden = false;
+      $("shPostedState").textContent = shState.mood ? "✓ 已记下此刻心情：" + shState.mood : "✓ 已记下此刻心情";
+      toast("心情已存到草稿", "ok");
+    });
+    $("shClearDraft").addEventListener("click", function () {
+      if (!window.confirm("清空草稿（标题、文案、心情）？此操作不可撤销。")) return;
+      try { localStorage.removeItem(SH_KEY); } catch (err) {}
+      shState = {
+        step: 1, kind: "today", tag: "daily", tpl: "highlight", priv: "public",
+        anon: true, edits: { title: "", highlight: "", quote: "", nick: "" },
+        copyBatch: 0, selectedCopy: 0, copyDraft: { title: "", body: "", tags: "" },
+        mood: "", posted: false, buddy: ""
+      };
+      shSyncInputs();
+      shRenderAll();
+      toast("草稿已清空", "ok");
+    });
+    if ($("shEmptyCta")) {
+      $("shEmptyCta").addEventListener("click", function () {
+        $("shareModal").classList.remove("show");
+        closeAllDrawers();
+        if ($("title")) { $("title").focus(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+      });
+    }
+  }
+
+  function openShareCard(kind) {
+    closeAllDrawers();
+    if ($("moreMenu")) $("moreMenu").hidden = true;
+    if (!$("shareModal")) return;
+    var loaded = shLoadDraft();
+    if (kind) {
+      shState.kind = kind; shState.step = 1; shState.tag = "daily"; shState.tpl = "highlight"; shState.priv = "public"; shState.anon = true;
+      shState.edits = { title: "", highlight: "", quote: "", nick: "" };
+      shState.copyBatch = 0; shState.selectedCopy = 0; shState.copyDraft = { title: "", body: "", tags: "" };
+      shState.posted = false; shState.mood = "";
+    } else if (!loaded) {
+      shState.step = 1;
+    }
+    Promise.all([
+      api("/api/tasks"),
+      api("/api/stats?today=" + localTodayISO()),
+      api("/api/reviews"),
+      api("/api/buddies").catch(function () { return { items: [] }; })
+    ]).then(function (res) {
+      shReal = shBuildReal(res[0].tasks || [], res[1], res[2].items || []);
+      shBuddyItems = (res[3].items || []).filter(function (b) { return b.today >= 0; });
+      shSyncInputs();
+      shRenderAll();
+      $("shareModal").classList.add("show");
+    }).catch(function (err) { setStatus((err && err.message) || "打不开分享手账", "err"); });
+  }
+  shBind();
+  if ($("openShareCard")) $("openShareCard").addEventListener("click", function () { openShareCard(); });
+  if ($("railShare")) $("railShare").addEventListener("click", function () { openShareCard(); });
+
+
+  /* ---------- 分享手账 · 小红书卡片生成器 ---------- */
+  var SH_KEY = "tj_share_draft_v1";
+  var shState = {
+    step: 1, kind: "today", tag: "daily", tpl: "highlight", priv: "public",
+    anon: true, edits: { title: "", highlight: "", quote: "", nick: "" },
+    copyBatch: 0, selectedCopy: 0, copyDraft: { title: "", body: "", tags: "" },
+    mood: "", posted: false, buddy: ""
+  };
+  var shReal = null;
+  var shBuddyItems = [];
+  var shSavedDraft = false;
+  var SH_TAGS = {
+    daily: { label: "日常 Plog", accent: "#a83a2a", tags: ["#日常手账", "#普通日子", "#记录生活", "#plog"] },
+    study: { label: "学习打卡", accent: "#33465c", tags: ["#学习碎片", "#打卡记录", "#studywithme", "#慢慢来"] },
+    mood: { label: "情绪树洞", accent: "#5b6b7d", tags: ["#情绪树洞", "#普通但开心", "#记录生活", "#慢慢来"] },
+    goods: { label: "生活好物", accent: "#6c7d52", tags: ["#平价好物", "#生活记录", "#好物分享", "#日常"] },
+    city: { label: "周末散步", accent: "#c08a2e", tags: ["#周末去哪儿", "#城市漫步", "#随手拍", "#日常"] }
+  };
+  var SH_QUOTES = ["算了，能坐下来就不错了。", "今天没那么努力也没关系。", "慢慢来，比较快。", "先开始，就很好。", "普通日子也在好好过。", "断更不清零，回来接着写。"];
+  var SH_SENS = [
+    { re: /1[3-9]\d{9}/g, label: "手机号" },
+    { re: /(?:QQ|qq|Q号)\s*[:：]?\s*\d{5,12}/g, label: "QQ号" },
+    { re: /(?:微信|vx|v信|wechat)\s*[:：]?\s*[A-Za-z0-9_-]{6,}/gi, label: "微信号" },
+    { re: /学号\s*[:：]?\s*\d{6,}/g, label: "学号" },
+    { re: /\d{17}[\dXx]/g, label: "身份证号" },
+    { re: /\d+\s*(?:栋|号楼|单元|室|宿舍)/g, label: "宿舍/门牌号" },
+    { re: /[\u4e00-\u9fa5]{2,8}(?:大学|学院)(?!生|日常|生活|的)/g, label: "具体学校名" },
+    { re: /(?:定位|位置|坐标)\s*[:：]?\s*[\u4e00-\u9fa5A-Za-z0-9°.,\s]{2,20}/g, label: "定位信息" }
+  ];
+
+  function shIso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function shEsc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  function shDayLevel(c) { return c <= 0 ? 0 : c <= 2 ? 1 : c <= 5 ? 2 : c <= 9 ? 3 : 4; }
+  function shSaveDraft() { try { localStorage.setItem(SH_KEY, JSON.stringify(shState)); } catch (err) {} }
+  function shLoadDraft() {
+    try {
+      var raw = localStorage.getItem(SH_KEY);
+      if (!raw) return false;
+      var s = JSON.parse(raw);
+      if (!s || typeof s !== "object") return false;
+      Object.keys(shState).forEach(function (k) { if (s[k] !== undefined) shState[k] = s[k]; });
+      if (!shState.edits) shState.edits = { title: "", highlight: "", quote: "", nick: "" };
+      if (!shState.copyDraft) shState.copyDraft = { title: "", body: "", tags: "" };
+      return true;
+    } catch (err) { return false; }
+  }
+
+  function shBuildReal(tasks, stats, reviews) {
+    var today = localTodayISO();
+    var countMap = {};
+    (stats.days || []).forEach(function (d) { countMap[d.date] = d.count; });
+    var doneToday = tasks.filter(function (t) { return t.doneAt === today; });
+    var openAll = tasks.filter(function (t) { return !t.done; });
+    var reviewToday = reviews.filter(function (r) { return r.date === today; })[0];
+    var now = new Date();
+    now.setHours(0, 0, 0, 0);
+    var todayStr = shIso(now);
+    var monday = new Date(now.getTime() - ((now.getDay() + 6) % 7) * 86400000);
+    var bars = [], weekDates = [], weekDone = 0;
+    for (var i = 0; i < 7; i++) {
+      var dt = new Date(monday.getTime() + i * 86400000);
+      var iso = shIso(dt);
+      weekDates.push(iso);
+      var c = iso > todayStr ? 0 : (countMap[iso] || 0);
+      if (iso <= todayStr) weekDone += c;
+      bars.push({ d: ["一", "二", "三", "四", "五", "六", "日"][i], l: shDayLevel(c), c: c });
+    }
+    var reviewDays = reviews.filter(function (r) { return weekDates.indexOf(r.date) >= 0; }).length;
+    var doneWeek = tasks.filter(function (t) { return t.doneAt && weekDates.indexOf(t.doneAt) >= 0; });
+    var streak = 0;
+    for (var k = (stats.days || []).length - 1; k >= 0; k--) {
+      if (stats.days[k].count > 0) streak += 1; else break;
+    }
+    var lastReview = "";
+    for (var r = 0; r < reviews.length; r++) {
+      if ((reviews[r].text || "").trim()) { lastReview = reviews[r].text.trim(); break; }
+    }
+    return {
+      today: {
+        doneTitles: doneToday.map(function (t) { return "「" + t.title + "」"; }),
+        openTitles: openAll.slice(0, 4).map(function (t) { return t.title + (t.due && t.due < today ? "（已过期）" : ""); }),
+        todayDone: stats.todayDone || 0, streak: streak, weekDone: weekDone,
+        review: (reviewToday && reviewToday.text ? reviewToday.text.trim() : ""),
+        lastReview: lastReview, bars: bars,
+        dateStr: (now.getMonth() + 1) + "月" + now.getDate() + "日 周" + ["日", "一", "二", "三", "四", "五", "六"][now.getDay()]
+      },
+      week: {
+        doneTitles: doneWeek.map(function (t) { return "「" + t.title + "」"; }),
+        weekDone: weekDone, streak: streak, reviewDays: reviewDays,
+        lastReview: lastReview, bars: bars, openTitles: [],
+        dateRange: (monday.getMonth() + 1) + "/" + monday.getDate() + " – " +
+          (new Date(monday.getTime() + 6 * 86400000).getMonth() + 1) + "/" + new Date(monday.getTime() + 6 * 86400000).getDate()
+      }
+    };
+  }
+
+  function shEmpty() {
+    if (!shReal) return true;
+    return shState.kind === "week" ? shReal.week.weekDone === 0 : shReal.today.todayDone === 0;
+  }
+
+  function shGetBase() {
+    var t = shReal.today, w = shReal.week;
+    var tag = SH_TAGS[shState.tag] || SH_TAGS.daily;
+    var kind = shState.kind;
+    var quote = (kind === "week" ? (w.lastReview || t.review) : (t.review || t.lastReview)) || SH_QUOTES[new Date().getDate() % SH_QUOTES.length];
+    var base;
+    if (kind === "week") {
+      base = {
+        title: "普通但开心的一周", hand: "这周完成了 " + w.weekDone + " 件小事",
+        hl: w.doneTitles.length ? "这周完成了" + w.doneTitles.slice(0, 3).join("、") + "。" : "本周还没有完成记录，等你想记的时候，手账还在。",
+        quote: quote,
+        stats: [{ v: String(w.weekDone), k: "本周完成" }, { v: String(w.streak), k: "连续打卡" }, { v: String(w.reviewDays), k: "本周复盘" }],
+        tagLabel: "本周周报", accent: "#a83a2a", date: "本周 · " + w.dateRange,
+        wm: shState.anon ? "普通的一天 · 任务手账" : (((shState.edits || {}).nick || "").trim() || "普通的一天") + " · 任务手账",
+        hook: "普通但开心|的一周", bars: w.bars, openTitles: t.openTitles, kind: "week"
+      };
+    } else {
+      base = {
+        title: t.doneTitles.length ? ("今天完成了" + t.doneTitles[0]).slice(0, 24) : "今天还没记",
+        hand: t.doneTitles.length ? "今天完成了 " + t.todayDone + " 件小事" : "哪怕写一句话也行",
+        hl: t.doneTitles.length ? ("今天完成了" + t.doneTitles.join("、") + "。") : "今天还没有完成记录，不用补卡，也不用自责；先写一件最小的事就好。",
+        quote: quote,
+        stats: [{ v: String(t.todayDone), k: "今日完成" }, { v: String(t.streak), k: "连续天数" }, { v: String(t.weekDone), k: "本周完成" }],
+        tagLabel: tag.label, accent: tag.accent, date: t.dateStr + " · 今日",
+        wm: shState.anon ? "普通的一天 · 任务手账" : (((shState.edits || {}).nick || "").trim() || "普通的一天") + " · 任务手账",
+        hook: t.doneTitles.length ? ("今天完成了|" + t.doneTitles[0]) : "今天还没记|先写一句也行",
+        bars: t.bars, openTitles: t.openTitles, kind: "today"
+      };
+    }
+    var ed = shState.edits || {};
+    if ((ed.title || "").trim()) base.title = ed.title.trim();
+    if ((ed.highlight || "").trim()) base.hl = ed.highlight.trim();
+    if ((ed.quote || "").trim()) base.quote = ed.quote.trim();
+    if ((ed.nick || "").trim() || shState.anon) {
+      base.wm = shState.anon ? "普通的一天 · 任务手账" : ((ed.nick || "").trim() + " · 任务手账");
+    }
+    return base;
+  }
+
+  function shCardHTML() {
+    var d = shGetBase();
+    var tpl = shState.tpl;
+    var body = "";
+    if (tpl === "highlight") {
+      body = '<div class="sc-highlight"><div class="h-lab">' + (d.kind === "week" ? "本周最想保留的一页" : "今天完成的一件小事") + '</div><div class="h-txt">' + shEsc(d.hl) + '</div></div>' +
+        '<div class="sc-quote">' + shEsc(d.quote) + '</div>';
+    } else if (tpl === "cover") {
+      var titleIn = (shState.edits && shState.edits.title || "").trim();
+      var parts;
+      if (titleIn) parts = titleIn.indexOf("|") >= 0 ? titleIn.split("|") : titleIn.split(/\s+/);
+      else parts = d.hook.split("|");
+      parts = parts.filter(function (x) { return x; }).slice(0, 2);
+      body = '<div class="sc-cover" style="background:' + d.accent + '"><div class="cv-tag">' + shEsc(d.tagLabel) + ' · 任务手账</div>' +
+        '<div class="cv-title">' + parts.map(function (p, i) { return '<div class="cv-line' + (i > 0 ? " hl" : "") + '">' + shEsc(p) + '</div>'; }).join("") + '</div>' +
+        '<div class="cv-hand">' + shEsc(d.hand) + '</div></div>';
+    } else if (tpl === "data") {
+      var stats = d.stats.map(function (s) { return '<div class="sc-stat"><div class="v">' + shEsc(s.v) + '</div><div class="k">' + shEsc(s.k) + '</div></div>'; }).join("");
+      var bars = d.bars.map(function (w) { return '<div class="w"><i class="l' + w.l + '" style="height:' + (w.l === 0 ? 5 : 8 + w.l * 9) + 'px"></i><span>' + w.d + '</span></div>'; }).join("");
+      body = '<div class="sc-stats">' + stats + '</div><div class="sc-week">' + bars + '</div><div class="sc-quote">' + shEsc(d.quote) + '</div>';
+    } else {
+      var lines = (shReal.today.openTitles.length ? shReal.today.openTitles : ["今天还没有待办，写一件最小的事吧"]).slice(0, 4);
+      body = '<div class="sc-private-list">任务明细（仅自己）<br>' + lines.map(function (x) { return "· " + shEsc(x); }).join("<br>") + '</div>' +
+        '<div class="sc-quote">' + shEsc(d.quote) + '</div>';
+    }
+    var topTitle = tpl === "cover" ? "" : '<div class="sc-title">' + shEsc(d.title) + '</div><div class="sc-hand">' + shEsc(d.hand) + '</div>';
+    return '<div class="sc-tape"></div>' +
+      '<div class="sc-top"><div class="sc-date">' + shEsc(d.date) + '</div><span class="sc-tagchip" style="background:' + d.accent + '">' + shEsc(d.tagLabel) + '</span>' + topTitle +
+      '<svg class="sc-deco" viewBox="0 0 48 48" fill="none"><path d="M24 40c-7-5-13-10-13-17a7 7 0 0 1 13-3 7 7 0 0 1 13 3c0 7-6 12-13 17z" fill="#f3d9c8" stroke="#e0815f" stroke-width="1.4"/></svg></div>' +
+      '<div class="sc-body">' + body + '</div>' +
+      '<div class="sc-foot"><span class="wm">' + shEsc(d.wm) + '</span><span class="sp"></span><span class="stamp">手账</span></div>' +
+      '<div class="sc-mask-tag"><span>' + (shState.priv === "private" ? "私密版 · 只保存在本机" : "公开版已隐藏账号与明细") + '</span></div>';
+  }
+
+  function shRenderCards() {
+    var html = shCardHTML();
+    ["shCardMain", "shCardSm", "shCardXs"].forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      el.innerHTML = html;
+      el.className = "share-card " + (shState.priv === "private" ? "private" : "public") + (shState.tpl === "cover" ? " cover" : "");
+      var mask = el.querySelector(".sc-mask-tag");
+      if (mask) mask.classList.toggle("show", shState.priv === "public");
+    });
+    shRenderScan();
+  }
+
+  /* 隐私扫描 */
+  function shScanText() {
+    var c = shState.copyDraft || {}, e = shState.edits || {};
+    return [e.title, e.highlight, e.quote, e.nick, c.title, c.body, c.tags].join("\n");
+  }
+  function shFindHits(text) {
+    var hits = [];
+    SH_SENS.forEach(function (s) {
+      var m = String(text || "").match(s.re);
+      if (m) m.forEach(function (x) { hits.push({ label: s.label, value: x }); });
+    });
+    return hits;
+  }
+  function shMaskString(s) {
+    SH_SENS.forEach(function (rule) { s = String(s || "").replace(rule.re, "██"); });
+    return s;
+  }
+  function shRenderScan() {
+    var list = $("shScanList"), cnt = $("shScanCount"), btn = $("shMaskBtn");
+    if (!list || !cnt || !btn) return;
+    if (shState.priv === "private") {
+      cnt.textContent = "";
+      btn.disabled = true;
+      btn.textContent = "完全私密：无需公开扫描";
+      list.innerHTML = '<li class="ok">完全私密：不生成公开文案、不加水印、不对外分享</li><li class="ok">完整任务与复盘仅保存在本机</li>';
+      return;
+    }
+    if (shState.priv === "buddy") {
+      cnt.textContent = "";
+      btn.disabled = true;
+      btn.textContent = "仅搭子：不公开文本";
+      list.innerHTML = '<li class="ok">仅搭子可见：完成项数、连续天数</li><li class="ok">任务具体内容对搭子不可见</li>';
+      return;
+    }
+    var hits = shFindHits(shScanText());
+    btn.disabled = hits.length === 0;
+    btn.textContent = hits.length ? "一键打码命中内容（" + hits.length + "）" : "未发现强敏感信息";
+    if (hits.length) {
+      var uniq = {};
+      hits.forEach(function (h) { uniq[h.label] = h.value; });
+      cnt.textContent = "发现 " + hits.length + " 处";
+      list.innerHTML = Object.keys(uniq).map(function (k) { return '<li class="hit">⚠ 疑似' + shEsc(k) + "：" + shEsc(uniq[k]) + "</li>"; }).join("") +
+        '<li class="warn">发布前再人工检查：背景校牌、快递单、宿舍门牌、教室号</li>';
+    } else {
+      cnt.textContent = "";
+      list.innerHTML = '<li class="ok">已隐藏：账号 ID、学校、宿舍、教室、定位、任务明细</li>' +
+        '<li class="ok">分享图默认去除地理位置信息</li>' +
+        '<li class="warn">建议发布前再检查：背景里的校牌、快递单、宿舍门牌</li>';
+    }
+  }
+  function shMaskSensitive() {
+    var keyMap = { title: "shTitleInput", highlight: "shHlInput", quote: "shQuoteInput", nick: "shNickInput" };
+    var changed = 0;
+    Object.keys(keyMap).forEach(function (k) {
+      var v = (shState.edits || {})[k] || "";
+      if (!v) return;
+      var nv = shMaskString(v);
+      if (nv !== v) {
+        shState.edits[k] = nv;
+        changed += 1;
+        if ($(keyMap[k])) $(keyMap[k]).value = nv;
+      }
+    });
+    ["title", "body", "tags"].forEach(function (k) {
+      var v = (shState.copyDraft || {})[k] || "";
+      if (!v) return;
+      var nv = shMaskString(v);
+      if (nv !== v) { shState.copyDraft[k] = nv; changed += 1; }
+    });
+    shRenderCards();
+    shRenderCopy();
+    shSaveDraft();
+    toast(changed ? "已把命中内容替换为 ██，可以继续手动修改" : "没有需要打码的内容", "ok");
+  }
+
+  /* 文案生成 */
+  function shMakeCopies() {
+    var d = shGetBase();
+    var kind = d.kind;
+    var tag = SH_TAGS[shState.tag] || SH_TAGS.daily;
+    var doneTitles = (kind === "week" ? shReal.week.doneTitles : shReal.today.doneTitles).map(function (x) { return x.replace(/[「」]/g, ""); });
+    var doneCount = kind === "week" ? shReal.week.weekDone : shReal.today.todayDone;
+    var quote = d.quote;
+    var tags = (kind === "week" ? ["#手账周报", "#普通但开心", "#记录生活", "#慢慢来"] : tag.tags).join(" ");
+    var baseLine;
+    if (kind === "week") {
+      baseLine = doneCount > 0 ? "这周完成了 " + doneCount + " 件小事" + (doneTitles.length ? "，最想记下的是「" + doneTitles[0] + "」" : "") + "。" : "这周没完成什么，但手账还在，回来接着写就行。";
+    } else {
+      baseLine = doneCount > 0 ? "今天完成了 " + doneCount + " 件小事" + (doneTitles.length ? "，最想记下的是「" + doneTitles[0] + "」" : "") + "。" : "今天还没完成什么，但先坐下来写了几句。";
+    }
+    var A = [
+      { t: kind === "week" ? "普通但开心的一周" : "普通的一天，也值得记一下", b: baseLine + "\n" + quote + "\n不跟别人比，先和昨天的自己比一点点。", tags: tags },
+      { t: "拖延症晚期，但我今天还是做了一点", b: "不想开始的时候，就先做最小的一步。\n" + baseLine + "\n" + quote + "\n能坐下来就不错了。", tags: tags },
+      { t: kind === "week" ? "这周的小事，随手记一笔" : "今天的小事，随手记一笔", b: baseLine + "\n" + quote + "\n日子很普通，但我在认真过。", tags: tags }
+    ];
+    var B = [
+      { t: doneCount > 0 ? "只完成了一点点，也算数" : "断更了几天，回来接着写", b: "没做什么大事，也没有很努力。\n" + baseLine + "\n" + quote + "\n慢慢来，比较快。", tags: tags },
+      { t: "不卷的一页：先照顾好自己", b: "今天没有很厉害，但也没有放弃。\n" + baseLine + "\n" + quote + "\n先这样，明天再说。", tags: tags },
+      { t: "记录一下今天的心情", b: quote + "\n" + baseLine + "\n不用发得多精致，真实就好。", tags: tags }
+    ];
+    return shState.copyBatch % 2 === 0 ? A : B;
+  }
+  function shCopyTextOf(c) {
+    var use = (shState.copyDraft && (shState.copyDraft.title || shState.copyDraft.body)) ? shState.copyDraft : c;
+    return (use.title || c.t) + "\n\n" + (use.body || c.b) + "\n" + (use.tags || c.tags);
+  }
+  function shRenderCopy() {
+    var arr = shMakeCopies();
+    var wrap = $("shCopyList");
+    if (!wrap) return;
+    if (shState.selectedCopy >= arr.length) shState.selectedCopy = 0;
+    wrap.innerHTML = "";
+    arr.forEach(function (c, i) {
+      var picked = i === shState.selectedCopy;
+      var div = document.createElement("div");
+      div.className = "sh-copy-card" + (picked ? " picked" : "");
+      div.innerHTML = '<div class="c-head"><span class="c-no">' + (i + 1) + '</span><span class="c-title">' + shEsc(c.t) + '</span>' +
+        '<button type="button" class="c-pick" data-pick="' + i + '">' + (picked ? "已选用" : "选用") + '</button>' +
+        '<button type="button" class="c-copy" data-ci="' + i + '">复制</button></div>' +
+        '<div class="c-body">' + shEsc((picked && shState.copyDraft.body) ? shState.copyDraft.body : c.b).replace(/\n/g, "<br>") + '</div>' +
+        '<div class="c-tags">' + shEsc((picked && shState.copyDraft.tags) ? shState.copyDraft.tags : c.tags) + '</div>' +
+        '<div class="sh-copy-edit"><textarea data-ce="title" rows="1" aria-label="文案标题">' + shEsc(picked && shState.copyDraft.title ? shState.copyDraft.title : c.t) + '</textarea>' +
+        '<textarea data-ce="body" rows="3" aria-label="文案正文">' + shEsc(picked && shState.copyDraft.body ? shState.copyDraft.body : c.b) + '</textarea>' +
+        '<textarea data-ce="tags" rows="1" aria-label="话题标签">' + shEsc(picked && shState.copyDraft.tags ? shState.copyDraft.tags : c.tags) + '</textarea></div>';
+      wrap.appendChild(div);
+    });
+    Array.prototype.forEach.call(wrap.querySelectorAll("[data-pick]"), function (btn) {
+      btn.addEventListener("click", function () {
+        var i = Number(btn.dataset.pick);
+        var arr2 = shMakeCopies();
+        shState.selectedCopy = i;
+        shState.copyDraft = { title: arr2[i].t, body: arr2[i].b, tags: arr2[i].tags };
+        shRenderCopy();
+        shRenderScan();
+        shSaveDraft();
+        toast("已选用第 " + (i + 1) + " 条，可在下面直接改", "ok");
+      });
+    });
+    Array.prototype.forEach.call(wrap.querySelectorAll(".c-copy"), function (btn) {
+      btn.addEventListener("click", function () {
+        var arr2 = shMakeCopies();
+        var c = arr2[Number(btn.dataset.ci)] || arr2[shState.selectedCopy] || arr2[0];
+        copyText(shCopyTextOf(c), "已复制标题+正文+话题");
+      });
+    });
+    Array.prototype.forEach.call(wrap.querySelectorAll(".sh-copy-edit textarea"), function (ta) {
+      ta.addEventListener("input", function () {
+        shState.copyDraft[ta.dataset.ce] = ta.value;
+        shSaveDraft();
+        shRenderScan();
+        shRenderRealCheck();
+      });
+    });
+    if (shState.selectedCopy < arr.length && !shState.copyDraft.body && !shState.copyDraft.title && !shState.copyDraft.tags) {
+      var c0 = arr[shState.selectedCopy];
+      shState.copyDraft = { title: c0.t, body: c0.b, tags: c0.tags };
+    }
+    shRenderRealCheck();
+  }
+  function shRenderRealCheck() {
+    var box = $("shRcGrid");
+    if (!box) return;
+    var arr = shMakeCopies();
+    var c = (shState.copyDraft && (shState.copyDraft.title || shState.copyDraft.body)) ? shState.copyDraft : (arr[shState.selectedCopy] || arr[0]);
+    var title = c.title || "", tags = c.tags || "";
+    var tlen = Array.from(title).length;
+    var emoji = (title.match(/\p{Emoji}/gu) || []).length;
+    var tagN = (tags.match(/#/g) || []).length;
+    var bad = /必买|最全|第一|国家级|全网最低|保姆级|闭眼入/i.test(title + tags);
+    var hlen = Array.from(shGetBase().hook || "").length;
+    var items = [
+      { ok: tlen > 0 && tlen <= 20, t: "标题 " + tlen + " 字" + (tlen > 20 ? "，建议压到 20 字内" : "，前 10 字放场景或数字") },
+      { ok: emoji <= 2, t: "标题 emoji " + emoji + " 个，1–2 个就够" },
+      { ok: tagN >= 3 && tagN <= 6, t: "话题 " + tagN + " 个，3–6 个更像随手发" },
+      { ok: !bad, t: bad ? "含硬广/极限词，不像日常记录" : "没有硬广或极限词" },
+      { ok: hlen <= 14, t: "封面大字 " + hlen + " 字，8–12 字缩略图更清楚" }
+    ];
+    box.innerHTML = items.map(function (it) {
+      return '<div class="rc-item ' + (it.ok ? "ok" : "warn") + '"><span class="ic">' + (it.ok ? "✓" : "!") + '</span><span>' + shEsc(it.t) + '</span></div>';
+    }).join("");
+  }
+
+  /* 表单同步 / 渲染全部 */
+  function shSyncInputs() {
+    if (!$("shareModal")) return;
+    var ed = shState.edits || {};
+    $("shTitleInput").value = ed.title || "";
+    $("shHlInput").value = ed.highlight || "";
+    $("shQuoteInput").value = ed.quote || "";
+    $("shNickInput").value = ed.nick || "";
+    $("shAnonRow").classList.toggle("on", !!shState.anon);
+    $("shAnonRow").setAttribute("aria-checked", shState.anon ? "true" : "false");
+    $("shNickField").hidden = !!shState.anon;
+    $("shHlLabel").textContent = shState.kind === "week" ? "本周最想保留的一页" : "今天完成的一件小事";
+    $("shMoodInput").value = shState.mood || "";
+    if (shState.posted) {
+      $("shPostedState").hidden = false;
+      $("shPostedState").textContent = "✓ 已标记发布（不抓取点赞数，只记录你发过）";
+    } else {
+      $("shPostedState").hidden = true;
+    }
+    Array.prototype.forEach.call(document.querySelectorAll(".sh-type"), function (btn) {
+      btn.classList.toggle("on", btn.dataset.kind === shState.kind);
+    });
+    $("shTagWrap").hidden = shState.kind === "week";
+    Array.prototype.forEach.call(document.querySelectorAll("#shTplSeg button"), function (btn) {
+      btn.classList.toggle("on", btn.dataset.tpl === shState.tpl);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("#shPrivList .sh-priv-opt"), function (btn) {
+      btn.classList.toggle("on", btn.dataset.priv === shState.priv);
+    });
+    shRenderTagChips();
+    shRenderBuddyList();
+  }
+  function shRenderTagChips() {
+    var wrap = $("shTagChips");
+    if (!wrap) return;
+    wrap.innerHTML = "";
+    Object.keys(SH_TAGS).forEach(function (k) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "sh-chip" + (shState.tag === k ? " on" : "");
+      b.textContent = SH_TAGS[k].label;
+      b.addEventListener("click", function () {
+        shState.tag = k;
+        shState.copyBatch = 0;
+        shState.selectedCopy = 0;
+        shState.copyDraft = { title: "", body: "", tags: "" };
+        shRenderTagChips();
+        shRenderCopy();
+        shRenderCards();
+        shSaveDraft();
+      });
+      wrap.appendChild(b);
+    });
+  }
+  function shRenderBuddyList() {
+    var box = $("shBuddyList");
+    if (!box) return;
+    box.innerHTML = "";
+    if (!shBuddyItems.length) {
+      box.appendChild(el("span", "sh-buddy-empty", "还没有搭子。可以先保存图片，想发的时候再加搭子。"));
+      if ($("shSendBuddy")) $("shSendBuddy").hidden = true;
+      return;
+    }
+    if ($("shSendBuddy")) $("shSendBuddy").hidden = false;
+    shBuddyItems.forEach(function (b) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "sh-buddy" + (shState.buddy === b.name ? " on" : "");
+      btn.innerHTML = '<span class="av">' + shEsc((b.name || "?").slice(0, 1).toUpperCase()) + '</span><span>' + shEsc(b.name) + '</span>';
+      btn.addEventListener("click", function () {
+        shState.buddy = b.name;
+        shRenderBuddyList();
+        shSaveDraft();
+      });
+      box.appendChild(btn);
+    });
+  }
+  function shRenderAll() {
+    if (!$("shareModal")) return;
+    shSyncInputs();
+    shRenderCards();
+    shRenderCopy();
+    shGoStep(shState.step || 1);
+    shRenderBuddyList();
+    if ($("shExportWrap")) $("shExportWrap").hidden = true;
+    if ($("shEmptyNote")) $("shEmptyNote").hidden = !(shEmpty() && shState.step === 4);
+  }
+  function shGoStep(n) {
+    n = Math.max(1, Math.min(4, Number(n) || 1));
+    shState.step = n;
+    shSaveDraft();
+    Array.prototype.forEach.call(document.querySelectorAll(".sh-step"), function (s) {
+      var v = Number(s.dataset.sstep);
+      s.classList.toggle("on", v === n);
+      s.classList.toggle("done", v < n);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".sh-panel"), function (p) {
+      p.classList.toggle("on", Number(p.dataset.spanel) === n);
+    });
+    if ($("shPrev")) $("shPrev").style.visibility = n === 1 ? "hidden" : "visible";
+    if ($("shNext")) $("shNext").textContent = n === 4 ? "保存图片" : (n === 3 ? "下一步：去分享" : "下一步");
+    if ($("shEmptyNote")) $("shEmptyNote").hidden = !(shEmpty() && n === 4);
+    var modal = document.querySelector(".sh-modal");
+    if (modal) modal.scrollTop = 0;
+  }
+
+  /* 导出 1080×1440 PNG */
+  function shWrapText(ctx, text, x, y, maxW, lh, maxLines) {
+    var chars = String(text || "").split(""), line = "", lines = [];
+    for (var i = 0; i < chars.length; i++) {
+      var test = line + chars[i];
+      if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = chars[i]; }
+      else { line = test; }
+    }
+    if (line) lines.push(line);
+    if (maxLines && lines.length > maxLines) {
+      lines = lines.slice(0, maxLines);
+      lines[maxLines - 1] = lines[maxLines - 1].slice(0, -1) + "…";
+    }
+    lines.forEach(function (l, idx) { ctx.fillText(l, x, y + idx * lh); });
+    return y + lines.length * lh;
+  }
+  function shDrawExport() {
+    var d = shGetBase();
+    var tpl = shState.tpl, priv = shState.priv;
+    if (priv === "public") {
+      var hits = shFindHits(shScanText());
+      if (hits.length) {
+        d.title = shMaskString(d.title);
+        d.hl = shMaskString(d.hl);
+        d.quote = shMaskString(d.quote);
+        d.wm = shMaskString(d.wm);
+      }
+    }
+    var W = 1080, H = 1440;
+    var c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    var x = c.getContext("2d");
+    var SERIF = '"Noto Serif SC","Songti SC","STSong","SimSun",serif';
+    var HAND = '"KaiTi","STKaiti","楷体",cursive';
+    var SANS = '"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif';
+    x.fillStyle = "#faf3e3"; x.fillRect(0, 0, W, H);
+    x.strokeStyle = "rgba(168,58,42,.05)"; x.lineWidth = 2;
+    for (var yy = 70; yy < H; yy += 48) { x.beginPath(); x.moveTo(56, yy); x.lineTo(W - 56, yy); x.stroke(); }
+    x.strokeStyle = "rgba(168,58,42,.28)"; x.lineWidth = 3;
+    x.beginPath(); x.roundRect(44, 44, W - 88, H - 88, 28); x.stroke();
+    x.save(); x.translate(W / 2, 58); x.rotate(-0.035); x.fillStyle = "rgba(211,154,60,.45)"; x.fillRect(-104, -20, 208, 40); x.restore();
+    x.fillStyle = "#857660"; x.font = "700 26px " + SANS; x.textBaseline = "alphabetic"; x.fillText(d.date, 80, 128);
+    x.font = "900 24px " + SANS;
+    var tagW = x.measureText(d.tagLabel).width + 44;
+    x.fillStyle = d.accent; x.beginPath(); x.roundRect(W - 80 - tagW, 100, tagW, 44, 22); x.fill();
+    x.fillStyle = "#fff"; x.fillText(d.tagLabel, W - 80 - tagW + 22, 130);
+    var cy = 196;
+    if (tpl === "cover") {
+      x.fillStyle = d.accent; x.beginPath(); x.roundRect(80, 210, W - 160, 760, 30); x.fill();
+      x.fillStyle = "rgba(255,255,255,.85)"; x.font = "900 26px " + SANS; x.fillText(d.tagLabel + " · 任务手账", 128, 280);
+      var hp = (d.hook || d.title).split("|");
+      if ((shState.edits && shState.edits.title || "").trim()) {
+        var edT = shState.edits.title.trim();
+        hp = edT.indexOf("|") >= 0 ? edT.split("|") : edT.split(/\s+/);
+      }
+      hp = hp.filter(function (p) { return p; }).slice(0, 2);
+      var hy = 392;
+      hp.forEach(function (p, i) { x.fillStyle = i > 0 ? "#ffe3a3" : "#fff"; x.font = "900 80px " + SERIF; x.fillText(p, 128, hy); hy += 102; });
+      x.fillStyle = "rgba(255,255,255,.92)"; x.font = "38px " + HAND; x.fillText(d.hand, 128, hy + 26);
+      x.fillStyle = "rgba(255,255,255,.7)"; x.font = "700 24px " + SANS; x.fillText("记录普通日子", 128, 910);
+    } else {
+      x.fillStyle = "#8c2f22"; x.font = "900 58px " + SERIF; cy = shWrapText(x, d.title, 80, 210, W - 160, 74, 3);
+      x.fillStyle = "#d39a3c"; x.font = "38px " + HAND; x.fillText(d.hand, 82, cy + 34); cy += 70;
+      if (tpl === "highlight") {
+        var boxY = cy + 10, boxH = 250;
+        x.fillStyle = "#fdf6e6"; x.strokeStyle = "#ecdcb8"; x.lineWidth = 2;
+        x.beginPath(); x.roundRect(80, boxY, W - 160, boxH, 24); x.fill(); x.stroke();
+        x.fillStyle = "#a83a2a"; x.font = "900 24px " + SANS; x.fillText(d.kind === "week" ? "本周最想保留的一页" : "今天完成的一件小事", 112, boxY + 48);
+        x.fillStyle = "#2f2720"; x.font = "800 36px " + SERIF; shWrapText(x, d.hl, 112, boxY + 104, W - 224, 54, 3);
+        x.fillStyle = "#d39a3c"; x.fillRect(80, boxY + boxH + 34, 6, 64);
+        x.fillStyle = "#6f6250"; x.font = "30px " + SANS; shWrapText(x, d.quote, 104, boxY + boxH + 58, W - 220, 44, 2);
+      } else if (tpl === "data") {
+        var sw = (W - 160 - 2 * 20) / 3;
+        d.stats.forEach(function (s, i) {
+          var sx = 80 + i * (sw + 20);
+          x.fillStyle = "#f6eeda"; x.beginPath(); x.roundRect(sx, cy + 10, sw, 150, 20); x.fill();
+          x.fillStyle = "#8c2f22"; x.font = "900 58px " + SERIF; x.textAlign = "center"; x.fillText(s.v, sx + sw / 2, cy + 82);
+          x.fillStyle = "#857660"; x.font = "700 24px " + SANS; x.fillText(s.k, sx + sw / 2, cy + 124);
+          x.textAlign = "left";
+        });
+        var bw = W - 160, bx = 80, by = cy + 210, maxH = 150;
+        d.bars.forEach(function (w, i) {
+          var col = bw / 7, bh = w.l === 0 ? 10 : 24 + w.l * 30;
+          x.fillStyle = w.l === 0 ? "#efe7d4" : ["#f6d9c8", "#efb39a", "#e0815f", "#a83a2a"][w.l - 1];
+          x.beginPath(); x.roundRect(bx + i * col + col / 2 - 22, by + maxH - bh, 44, bh, 8); x.fill();
+          x.fillStyle = "#857660"; x.font = "700 22px " + SANS; x.textAlign = "center"; x.fillText(w.d, bx + i * col + col / 2, by + maxH + 30);
+          x.textAlign = "left";
+        });
+        x.fillStyle = "#d39a3c"; x.fillRect(80, by + maxH + 64, 6, 60);
+        x.fillStyle = "#6f6250"; x.font = "30px " + SANS; shWrapText(x, d.quote, 104, by + maxH + 88, W - 220, 44, 2);
+      } else {
+        x.fillStyle = "#f6eeda"; x.beginPath(); x.roundRect(80, cy + 10, W - 160, 300, 24); x.fill();
+        x.fillStyle = "#463a2c"; x.font = "30px " + SANS;
+        var lines = (shReal.today.openTitles.length ? shReal.today.openTitles : ["今天还没有待办，写一件最小的事吧"]).slice(0, 4);
+        x.fillText("任务明细（仅自己）", 112, cy + 62);
+        lines.forEach(function (t, i) { x.fillText("· " + t, 112, cy + 120 + i * 58); });
+        x.fillStyle = "#6f6250"; x.font = "30px " + SANS; shWrapText(x, d.quote, 80, cy + 350, W - 160, 44, 2);
+      }
+    }
+    x.strokeStyle = "#e2d5ba"; x.setLineDash([8, 8]); x.beginPath(); x.moveTo(80, H - 150); x.lineTo(W - 80, H - 150); x.stroke(); x.setLineDash([]);
+    x.fillStyle = "#857660"; x.font = "700 26px " + SANS; x.fillText(d.wm, 80, H - 96);
+    x.save(); x.translate(W - 130, H - 104); x.rotate(-0.14); x.strokeStyle = "#a83a2a"; x.lineWidth = 4;
+    x.beginPath(); x.roundRect(-44, -44, 88, 88, 14); x.stroke();
+    x.fillStyle = "#a83a2a"; x.font = "900 34px " + SERIF; x.textAlign = "center"; x.fillText("手账", 0, 12); x.restore(); x.textAlign = "left";
+    return c.toDataURL("image/png");
+  }
+  function shExportImage() {
+    var btn = $("shSaveImg");
+    if (!btn || !shReal) return;
+    btn.disabled = true;
+    var old = btn.textContent;
+    btn.textContent = "正在绘制高清图…";
+    var done = function () {
+      try {
+        var url = shDrawExport();
+        $("shExportImg").src = url;
+        $("shDownloadLink").href = url;
+        $("shExportWrap").hidden = false;
+        toast("已生成 1080×1440 图片，可长按保存", "ok");
+      } catch (err) {
+        toast("生成失败，请重试", "err");
+      }
+      btn.disabled = false;
+      btn.textContent = old;
+    };
+    if (document.fonts && document.fonts.ready) {
+      Promise.all([
+        document.fonts.load('900 58px "Noto Serif SC"'),
+        document.fonts.load('800 36px "Noto Serif SC"'),
+        document.fonts.load('700 26px "Noto Sans SC"')
+      ]).then(done).catch(done);
+    } else {
+      setTimeout(done, 60);
+    }
+  }
+
+  /* 事件绑定 */
+  function shBind() {
+    if (!$("shareModal")) return;
+    $("shareCloseX").addEventListener("click", function () { $("shareModal").classList.remove("show"); });
+    $("shareModal").addEventListener("click", function (event) { if (event.target === this) this.classList.remove("show"); });
+    if ($("shareHelp")) $("shareHelp").addEventListener("click", function () { toast("流程：选卡片 → 改内容/模板/隐私 → 写文案 → 导出或发给搭子", "ok"); });
+    Array.prototype.forEach.call(document.querySelectorAll(".sh-step"), function (s) {
+      s.addEventListener("click", function () { shGoStep(Number(s.dataset.sstep)); });
+    });
+    $("shPrev").addEventListener("click", function () { if (shState.step > 1) shGoStep(shState.step - 1); });
+    $("shNext").addEventListener("click", function () {
+      if (shState.step < 4) shGoStep(shState.step + 1);
+      else shExportImage();
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".sh-type"), function (btn) {
+      btn.addEventListener("click", function () {
+        shState.kind = btn.dataset.kind;
+        shState.tpl = shState.tpl === "private" ? "highlight" : shState.tpl;
+        if (shState.priv === "private" && shState.kind !== "today") shState.priv = "public";
+        shState.copyBatch = 0;
+        shState.selectedCopy = 0;
+        shState.copyDraft = { title: "", body: "", tags: "" };
+        shSyncInputs();
+        shRenderCards();
+        shRenderCopy();
+        shSaveDraft();
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("#shTplSeg button"), function (btn) {
+      btn.addEventListener("click", function () {
+        shState.tpl = btn.dataset.tpl;
+        if (shState.tpl === "private") shState.priv = "private";
+        else if (shState.priv === "private") shState.priv = "public";
+        shSyncInputs();
+        shRenderCards();
+        shSaveDraft();
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("#shPrivList .sh-priv-opt"), function (btn) {
+      btn.addEventListener("click", function () {
+        shState.priv = btn.dataset.priv;
+        if (shState.priv === "private") shState.tpl = "private";
+        else if (shState.tpl === "private") shState.tpl = "highlight";
+        shSyncInputs();
+        shRenderCards();
+        shSaveDraft();
+      });
+    });
+    $("shAnonRow").addEventListener("click", function () {
+      shState.anon = !shState.anon;
+      $("shAnonRow").classList.toggle("on", shState.anon);
+      $("shAnonRow").setAttribute("aria-checked", shState.anon ? "true" : "false");
+      $("shNickField").hidden = shState.anon;
+      shRenderCards();
+      shSaveDraft();
+    });
+    $("shAnonRow").addEventListener("keydown", function (event) {
+      if (event.key === " " || event.key === "Enter") { event.preventDefault(); this.click(); }
+    });
+    [["shTitleInput", "title"], ["shHlInput", "highlight"], ["shQuoteInput", "quote"], ["shNickInput", "nick"]].forEach(function (pair) {
+      $(pair[0]).addEventListener("input", function () {
+        shState.edits[pair[1]] = this.value;
+        shRenderCards();
+        shSaveDraft();
+      });
+    });
+    $("shQuickPick").addEventListener("click", function () {
+      shState.kind = "today"; shState.tag = "daily"; shState.tpl = "highlight"; shState.priv = "public"; shState.anon = true;
+      shState.copyBatch = 0; shState.selectedCopy = 0; shState.copyDraft = { title: "", body: "", tags: "" };
+      shSyncInputs();
+      shRenderCards();
+      shRenderCopy();
+      shSaveDraft();
+      toast("已按推荐配好：亮点版 + 匿名公开", "ok");
+    });
+    $("shRegen").addEventListener("click", function () {
+      shState.copyBatch = (shState.copyBatch + 1) % 2;
+      shState.selectedCopy = 0;
+      shState.copyDraft = { title: "", body: "", tags: "" };
+      shRenderCopy();
+      shSaveDraft();
+      toast("已换一批说法，可继续改", "ok");
+    });
+    $("shCopyAll").addEventListener("click", function () {
+      var arr = shMakeCopies();
+      var c = arr[shState.selectedCopy] || arr[0];
+      copyText(shCopyTextOf(c), "已复制标题+正文+话题");
+    });
+    $("shMaskBtn").addEventListener("click", shMaskSensitive);
+    $("shSaveImg").addEventListener("click", shExportImage);
+    if ($("shShareLink")) {
+      if (navigator.canShare && $("shExportImg")) {
+        $("shShareLink").hidden = false;
+        $("shShareLink").addEventListener("click", function () {
+          var src = $("shExportImg").src;
+          if (!src) return;
+          try {
+            var arr = src.split(","), mime = (arr[0].match(/:(.*?);/) || [])[1] || "image/png";
+            var bin = atob(arr[1]), len = bin.length, buf = new Uint8Array(len);
+            for (var i = 0; i < len; i++) buf[i] = bin.charCodeAt(i);
+            var file = new File([buf], "分享手账.png", { type: mime });
+            if (navigator.canShare({ files: [file] })) {
+              navigator.share({ files: [file], title: "我的分享手账", text: "把普通日子做成了一张卡片" }).catch(function () {});
+            } else {
+              toast("这个浏览器不支持直接分享，点「下载 PNG」也可以", "ok");
+            }
+          } catch (err) { toast("分享失败，请下载图片后手动发送", "err"); }
+        });
+      }
+    }
+    $("shSendBuddy").addEventListener("click", function () {
+      if (!shState.buddy) { toast("先选一位搭子，或先保存图片", "ok"); return; }
+      var arr = shMakeCopies();
+      var c = arr[shState.selectedCopy] || arr[0];
+      var text = shCopyTextOf(c).slice(0, 380);
+      text += "\n（分享手账卡片）";
+      api("/api/letter/send?to=" + encodeURIComponent(shState.buddy) + "&style=&text=" + encodeURIComponent(text))
+        .then(function () { toast("已发给 " + shState.buddy + "，对方会在信箱看到", "ok"); })
+        .catch(function (err) {
+          var msg = err && err.message ? err.message : "发送失败";
+          if (msg.indexOf("私密") >= 0) msg = "对方拉上了窗帘，暂时收不到信";
+          toast(msg, "ok");
+        });
+    });
+    $("shMarkPosted").addEventListener("click", function () {
+      shState.posted = true;
+      shSaveDraft();
+      $("shPostedState").hidden = false;
+      $("shPostedState").textContent = "✓ 已标记发布（不抓取点赞数，只记录你发过）";
+      toast("已记录，不抓取数据", "ok");
+    });
+    $("shSaveMood").addEventListener("click", function () {
+      shState.mood = $("shMoodInput").value;
+      shSaveDraft();
+      $("shPostedState").hidden = false;
+      $("shPostedState").textContent = shState.mood ? "✓ 已记下此刻心情：" + shState.mood : "✓ 已记下此刻心情";
+      toast("心情已存到草稿", "ok");
+    });
+    $("shClearDraft").addEventListener("click", function () {
+      if (!window.confirm("清空草稿（标题、文案、心情）？此操作不可撤销。")) return;
+      try { localStorage.removeItem(SH_KEY); } catch (err) {}
+      shState = {
+        step: 1, kind: "today", tag: "daily", tpl: "highlight", priv: "public",
+        anon: true, edits: { title: "", highlight: "", quote: "", nick: "" },
+        copyBatch: 0, selectedCopy: 0, copyDraft: { title: "", body: "", tags: "" },
+        mood: "", posted: false, buddy: ""
+      };
+      shSyncInputs();
+      shRenderAll();
+      toast("草稿已清空", "ok");
+    });
+    if ($("shEmptyCta")) {
+      $("shEmptyCta").addEventListener("click", function () {
+        $("shareModal").classList.remove("show");
+        closeAllDrawers();
+        if ($("title")) { $("title").focus(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+      });
+    }
+  }
+
+  function openShareCard(kind) {
+    closeAllDrawers();
+    if ($("moreMenu")) $("moreMenu").hidden = true;
+    if (!$("shareModal")) return;
+    var loaded = shLoadDraft();
+    if (kind) {
+      shState.kind = kind; shState.step = 1; shState.tag = "daily"; shState.tpl = "highlight"; shState.priv = "public"; shState.anon = true;
+      shState.edits = { title: "", highlight: "", quote: "", nick: "" };
+      shState.copyBatch = 0; shState.selectedCopy = 0; shState.copyDraft = { title: "", body: "", tags: "" };
+      shState.posted = false; shState.mood = "";
+    } else if (!loaded) {
+      shState.step = 1;
+    }
+    Promise.all([
+      api("/api/tasks"),
+      api("/api/stats?today=" + localTodayISO()),
+      api("/api/reviews"),
+      api("/api/buddies").catch(function () { return { items: [] }; })
+    ]).then(function (res) {
+      shReal = shBuildReal(res[0].tasks || [], res[1], res[2].items || []);
+      shBuddyItems = (res[3].items || []).filter(function (b) { return b.today >= 0; });
+      shSyncInputs();
+      shRenderAll();
+      $("shareModal").classList.add("show");
+    }).catch(function (err) { setStatus((err && err.message) || "打不开分享手账", "err"); });
+  }
+  shBind();
+  if ($("openShareCard")) $("openShareCard").addEventListener("click", function () { openShareCard(); });
+  if ($("railShare")) $("railShare").addEventListener("click", function () { openShareCard(); });
+
+
   /* ---------- 今日手账桌（在场 / 收工） ---------- */
   var deskData = null;
   var deskSelected = "";
@@ -7682,6 +9736,7 @@ window.addEventListener("error", function (event) {
     closeLightbox();
     closeImport();
     $("reviewModal").classList.remove("show");
+    if ($("shareModal") && $("shareModal").classList.contains("show")) { $("shareModal").classList.remove("show"); return; }
     if ($("markConfirmMask") && $("markConfirmMask").classList.contains("show")) {
       $("markConfirmMask").classList.remove("show");
       return;
