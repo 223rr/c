@@ -1516,7 +1516,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   setMoreOpts((function () { try { return localStorage.getItem("tj_moreopts") === "1"; } catch (err) { return false; } })(), false);
 
   /* ---------- 学生场景 placeholder 轮换 ---------- */
-  var PLACEHOLDERS = ["背 50 个单词", "初会刷题 20 道", "去快递站取件", "11 点前放下手机", "给室友带杯奶茶"];
+  var PLACEHOLDERS = ["背 50 个单词", "初会刷题 20 道", "去快递站取件", "11 点前放下手机", "整理一下书桌"];
   var phIndex = 0;
   function applyPlaceholder() {
     if ($("title")) $("title").placeholder = "写点什么…比如「" + PLACEHOLDERS[phIndex] + "」";
@@ -4905,7 +4905,7 @@ window.addEventListener("error", function (event) {
   setMoreOpts((function () { try { return localStorage.getItem("tj_moreopts") === "1"; } catch (err) { return false; } })(), false);
 
   /* ---------- 学生场景 placeholder 轮换 ---------- */
-  var PLACEHOLDERS = ["背 50 个单词", "初会刷题 20 道", "去快递站取件", "11 点前放下手机", "给室友带杯奶茶"];
+  var PLACEHOLDERS = ["背 50 个单词", "初会刷题 20 道", "去快递站取件", "11 点前放下手机", "整理一下书桌"];
   var phIndex = 0;
   function applyPlaceholder() {
     if ($("title")) $("title").placeholder = "写点什么…比如「" + PLACEHOLDERS[phIndex] + "」";
@@ -8982,8 +8982,8 @@ window.addEventListener("error", function (event) {
       text: "去「进度足迹」看看这周的脚印吧——1 周视图里，今天会亮起来。",
       actions: [["看看足迹", function () { openStats(); }], ["知道啦", null]] },
     { key: "buddies", need: 2,
-      title: "想和闺蜜一起打卡吗？",
-      text: "集邮册里可以叫上她互相盖个章。默认完全私密，只有你能看到打卡；先自己用也完全没问题。",
+      title: "想找个人一起打卡吗？",
+      text: "集邮册里可以叫上搭子互相盖个章。默认完全私密，只有你能看到打卡；先自己用也完全没问题。",
       actions: [["去集邮册", function () { openBuddies(); }], ["先自己用", null]] },
     { key: "letters", need: 4,
       title: "心里有话，也可以写给自己",
@@ -9044,8 +9044,8 @@ window.addEventListener("error", function (event) {
       text: "去「进度足迹」看看这周的脚印吧——1 周视图里，今天会亮起来。",
       actions: [["看看足迹", function () { openStats(); }], ["知道啦", null]] },
     { key: "buddies", need: 2,
-      title: "想和闺蜜一起打卡吗？",
-      text: "集邮册里可以叫上她互相盖个章。默认完全私密，只有你能看到打卡；先自己用也完全没问题。",
+      title: "想找个人一起打卡吗？",
+      text: "集邮册里可以叫上搭子互相盖个章。默认完全私密，只有你能看到打卡；先自己用也完全没问题。",
       actions: [["去集邮册", function () { openBuddies(); }], ["先自己用", null]] },
     { key: "letters", need: 4,
       title: "心里有话，也可以写给自己",
