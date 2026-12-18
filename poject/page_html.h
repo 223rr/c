@@ -4054,7 +4054,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     </div>
 
     <div class="drawer-card">
-      <div class="dc-title"><span class="dc-dot"></span>叫上闺蜜一起打卡 <span class="dc-note">可选，不着急</span></div>
+      <div class="dc-title"><span class="dc-dot"></span>添加搭子</div>
       <form class="buddy-add" id="buddyForm">
         <input type="text" id="buddyName" placeholder="输入对方账号，如 w3602623512" maxlength="20" autocomplete="off">
         <button type="submit" class="btn-paper">贴上去</button>
