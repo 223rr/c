@@ -6774,6 +6774,12 @@ window.addEventListener("error", function (event) {
     var legend = $("heatLegend"), yearLegend = $("yearLegend"), dayDetail = $("dayDetail");
     var title = $("heatTitle");
     if (title) title.textContent = range === 1 ? "最近 1 周的足迹" : (range === 26 ? "最近 6 个月的足迹" : "最近 1 年的足迹");
+    // 同步范围分段按钮的选中态（否则标题与高亮会不同步）
+    Array.prototype.forEach.call(document.querySelectorAll("#heatRange button[data-range]"), function (btn) {
+      var on = Number(btn.dataset.range) === range;
+      btn.classList.toggle("on", on);
+      btn.setAttribute("aria-pressed", String(on));
+    });
     if (!weekView || !yearView || !emptyBox) return;
     if (empty) {
       weekView.hidden = true;
