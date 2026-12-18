@@ -3318,6 +3318,196 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     .day-detail { flex-wrap: wrap; }
     .day-detail .dd-go { margin-left: 0; }
   }
+  /* ================= 移动端可用性 & 体验反馈修补 ================= */
+  .bottom-nav { display: none; }
+  .mobile-quick { display: none; }
+  /* 更多菜单常用功能组：移动端显示、桌面隐藏 */
+  .more-menu .mobile-only { display: flex; }
+  @media (min-width: 861px) {
+    .more-menu .mobile-only { display: none; }
+  }
+  @media (max-width: 860px) {
+    .bottom-nav {
+      display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 22;
+      background: rgba(251, 246, 234, .98); border-top: 1px solid var(--line);
+      box-shadow: 0 -2px 0 rgba(47, 39, 32, .05);
+      padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+      gap: 2px;
+    }
+    .bn-item {
+      flex: 1 1 0; min-width: 0; min-height: 52px; border: 0; background: transparent;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      font: inherit; font-size: 11px; font-weight: 600; color: var(--ink-muted);
+      border-radius: 10px; position: relative; cursor: pointer; padding: 4px 2px;
+    }
+    .bn-item .mi { width: 20px; height: 20px; stroke-width: 1.7; }
+    .bn-item.on { color: var(--red); }
+    .bn-item.on .mi { stroke-width: 2; }
+    .bn-item.on::before {
+      content: ""; position: absolute; top: 2px; left: 50%; width: 24px; height: 3px;
+      transform: translateX(-50%); border-radius: 0 0 3px 3px; background: var(--red);
+    }
+    .bn-dot {
+      position: absolute; top: 9px; left: calc(50% + 8px); width: 7px; height: 7px;
+      border-radius: 50%; background: var(--red); border: 1.5px solid #FBF6EA;
+    }
+    .bn-dot[hidden] { display: none; }
+    body { padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px)) !important; }
+    .decor-fab { bottom: calc(74px + env(safe-area-inset-bottom, 0px)); right: 12px; }
+    .toast { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+    .undo-bar { bottom: calc(78px + env(safe-area-inset-bottom, 0px)); }
+    .mobile-quick {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      margin: 14px 0 6px;
+    }
+    .mq-card {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+      background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+      padding: 10px 8px; font: inherit; color: var(--ink); cursor: pointer; text-align: left;
+      box-shadow: 2px 2px 0 rgba(47, 39, 32, .10); min-height: 74px;
+    }
+    .mq-card:active { transform: translate(1px, 1px); box-shadow: none; }
+    .mq-ico {
+      width: 24px; height: 24px; border-radius: 7px; background: var(--red-wash);
+      color: var(--red); display: grid; place-items: center; margin-bottom: 3px;
+    }
+    .mq-ico .mi { width: 14px; height: 14px; }
+    .mq-card b { font-size: 12.5px; font-family: var(--font-body); font-weight: 700; }
+    .mq-card > span:last-child { font-size: 10px; color: var(--ink-muted); line-height: 1.35; }
+    .more-menu {
+      position: fixed; left: 10px; right: 10px; bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+      top: auto; max-height: 68vh; overflow-y: auto; z-index: 46;
+      box-shadow: 4px -4px 0 rgba(47, 39, 32, .14), 0 12px 26px rgba(47, 39, 32, .22);
+      padding: 10px;
+    }
+    .more-menu button, .more-menu a { font-size: 14px; padding: 10px 12px; min-height: 42px; }
+  }
+  /* 逾期 / 到期轻提示条 */
+  .due-banner {
+    display: flex; align-items: center; gap: 6px;
+    margin: 0 0 12px; padding: 6px 8px 6px 10px;
+    background: #FBF3E2; border: 1px solid #EAD9B6; border-radius: 10px;
+    font-size: 12.5px; color: #6B5632;
+  }
+  .due-banner[hidden] { display: none; }
+  .due-banner.overdue { background: #FBF1EC; border-color: #EFD5C8; color: #7A4A3A; }
+  .due-main {
+    flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 7px;
+    background: transparent; border: 0; padding: 2px 0; font: inherit; color: inherit;
+    cursor: pointer; text-align: left;
+  }
+  .due-main .due-ic { font-size: 15px; flex: 0 0 auto; }
+  .due-main .due-text { flex: 1 1 auto; min-width: 0; line-height: 1.5; }
+  .due-main .due-go { flex: 0 0 auto; color: var(--red); font-weight: 700; font-size: 12px; }
+  .due-x {
+    flex: 0 0 auto; width: 28px; height: 28px; border: 0; background: transparent;
+    color: #9a8a6c; font-size: 16px; line-height: 1; cursor: pointer; border-radius: 6px;
+  }
+  .due-x:hover { color: var(--red); background: rgba(168, 58, 42, .08); }
+  /* 逾期弹窗：柔和、不砸红字 */
+  .remind-modal h2 { font-size: 19px; }
+  .remind-modal h2.urgent { color: var(--red-deep); }
+  .remind-item .remind-when.overdue { color: #8a5a3a; }
+  /* 今日复盘：共情开头 + 8 情绪 + 引导句 */
+  .review-modal { max-width: 520px; position: relative; }
+  .review-modal #reviewTitle { margin-bottom: 6px; }
+  .review-empathy {
+    font-family: var(--font-hand); font-size: 15px; color: #6B4A2A; line-height: 1.7;
+    background: #FFF6E0; border: 1px dashed #E6D2A6; border-radius: 8px;
+    padding: 9px 12px; margin: 0 0 8px;
+  }
+  .review-stat { margin: 0 0 12px; font-size: 11.5px; color: var(--ink-muted); }
+  .review-label { font-size: 12px; font-weight: 700; color: var(--ink-soft); margin: 10px 0 7px; letter-spacing: .04em; }
+  .review-modal .moods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+  .review-modal .moods button {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    padding: 8px 4px 7px; border-radius: 10px; min-height: 58px; background: #FFFDF7;
+    border: 1.5px solid #E2D5BA; color: var(--ink-soft); font-size: 11.5px;
+  }
+  .review-modal .moods button .mood-ico { font-size: 19px; line-height: 1.15; }
+  .review-modal .moods button .mood-txt { font-size: 11px; }
+  .review-modal .moods button[aria-pressed="true"] {
+    background: var(--red-wash); border-color: var(--red); color: var(--red-deep);
+    box-shadow: 2px 2px 0 rgba(47, 39, 32, .12);
+  }
+  .review-prompts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+  .review-prompts button {
+    font: inherit; font-size: 11.5px; color: #6d5a3a; cursor: pointer;
+    background: #FBF3E2; border: 1px dashed #DFCBA4; border-radius: 999px; padding: 4px 10px;
+  }
+  .review-prompts button:hover { color: var(--red); border-color: var(--red); background: #FFF6E0; }
+  .review-modal #reviewText { min-height: 96px; margin: 0 0 6px; }
+  .review-modal .hint-err { margin: 0 0 6px; opacity: 1; }
+  .review-modal .hint-err[hidden] { display: none; }
+  .review-modal .review-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+  .review-modal .review-actions .cancel {
+    font: inherit; font-size: 13.5px; color: var(--ink-soft); cursor: pointer;
+    background: transparent; border: 1px solid transparent; padding: 8px 12px; border-radius: 8px;
+  }
+  .review-modal .review-actions .cancel:hover { color: var(--red); background: #FFF6E0; }
+  .review-modal .review-actions #reviewSave {
+    font: inherit; font-size: 14px; font-weight: 700; color: #FFF7EC; cursor: pointer;
+    background: var(--red); border: 1px solid var(--red-deep); border-radius: 8px; padding: 9px 18px;
+    box-shadow: 3px 3px 0 rgba(47, 39, 32, .20);
+  }
+  .review-modal .review-actions #reviewSave:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 rgba(47, 39, 32, .20); }
+  /* 足迹：移动端 7 格等宽不溢出、0 项纸色、卡片留白与滚动 */
+  .wd-cell { min-width: 0; }
+  .wd-cell.l0 { background: #FBF6EA; border-color: #E2D5BA; }
+  .week-days { min-width: 0; }
+  .week-view { overflow: hidden; }
+  .year-weeks { overflow: hidden; }
+  .yw-cells { overflow: hidden; }
+  .stats-modal { max-height: 92vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  /* 移动端弹窗统一为底部弹层 */
+  @media (max-width: 640px) {
+    .modal-backdrop { align-items: flex-end; padding: 0; }
+    .modal, .modal.wide {
+      width: 100%; max-width: 100%; max-height: 92vh;
+      border-radius: 18px 18px 0 0;
+      padding: 18px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+    }
+    .stats-modal { padding: 16px 14px calc(22px + env(safe-area-inset-bottom, 0px)); }
+    .stats-modal .m-head h2 { font-size: 21px; }
+    .stats-modal .foot-stats { padding: 6px 4px 2px; gap: 8px; }
+    .stats-modal .heat-card { padding: 10px 10px; overflow: hidden; }
+    .stats-modal .hc-head { gap: 6px; }
+    .stats-modal .hc-title { font-size: 13px; }
+    .stats-modal .hc-range button { padding: 3px 8px; font-size: 11px; }
+    .week-days { gap: 4px; }
+    .wd-cell { padding: 7px 1px 6px; border-radius: 9px; gap: 3px; min-width: 0; }
+    .wd-cell .wd-dow { font-size: 9.5px; }
+    .wd-cell .wd-date { font-size: 16px; }
+    .wd-cell .wd-count { font-size: 8.5px; white-space: nowrap; letter-spacing: -.02em; }
+    .yw-lab { width: 26px; font-size: 10px; }
+    .yw-cell { width: 21px; height: 21px; border-radius: 5px; }
+    .yw-cells { gap: 4px; }
+    .heat-legend { font-size: 10.5px; gap: 4px; }
+    .heat-legend i { width: 11px; height: 11px; }
+    .day-detail { font-size: 12px; padding: 8px 10px; }
+    .foot-marks { padding: 10px 10px; }
+    .foot-marks .mark-btn { padding: 5px 8px; font-size: 11.5px; }
+    .stats-actions .stats-btn { min-height: 42px; font-size: 13px; }
+    .review-modal .moods { gap: 6px; }
+    .review-modal .moods button { min-height: 54px; }
+    .more-menu { left: 8px; right: 8px; }
+  }
+  /* 足迹色阶：0 项最浅纸色，完成越多越深（朱砂阶），未完成不再是告警红 */
+  .wd-cell.l0 { background: #F1E9D7; border-color: #E7DDC7; }
+  .wd-cell.l1 { background: #F6D9C8; border-color: #EFC6B0; }
+  .wd-cell.l2 { background: #EFB39A; border-color: #E69A7C; }
+  .wd-cell.l3 { background: #E0815F; border-color: #D46A47; }
+  .wd-cell.l4 { background: var(--red); border-color: var(--red-deep); }
+  .wd-cell.l4 .wd-date, .wd-cell.l4 .wd-dow, .wd-cell.l4 .wd-count { color: #FFF7EC; }
+  .wd-cell.l1 .wd-count, .wd-cell.l2 .wd-count, .wd-cell.l3 .wd-count { color: var(--red-deep); }
+  .wd-cell.l0 .wd-count { color: var(--ink-muted); }
+  .wd-cell.l1 .wd-date, .wd-cell.l2 .wd-date, .wd-cell.l3 .wd-date { color: var(--ink); }
+  .wd-cell.today .wd-date { color: var(--red-deep); }
+  .wd-cell.l4.today .wd-date { color: #FFF7EC; }
+  @media (max-width: 640px) {
+    .stats-modal .foot-stats { margin: 6px 2px 14px; padding: 8px 6px 4px; }
+    .stats-modal .heat-card { margin-left: 0; margin-right: 0; }
+  }
 </style>
 </head>
 <body>
@@ -3344,6 +3534,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4M6 5h11l-2 3.5L17 12H6"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 11.5 12 4l8.5 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></symbol>
   <symbol id="i-paw" viewBox="0 0 24 24"><circle cx="7" cy="9" r="1.8"/><circle cx="11" cy="5.8" r="1.8"/><circle cx="15.5" cy="8" r="1.8"/><path d="M7.5 15.5c0-3 2.2-5 4.7-5s4.8 2 4.8 5c0 2-1.6 3.3-3.2 3.3-1 0-1.4-.5-1.6-.9-.2.4-.6.9-1.6.9-1.7 0-3.1-1.3-3.1-3.3z"/></symbol>
 </svg>
 
@@ -3381,9 +3572,12 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         <a href="/api/backup.txt"><span class="ico"><svg class="mi"><use href="#i-clock"/></svg></span>下载每日快照</a>
       </div>
       <div class="menu-group mobile-only">
-        <span class="grp-title">页面</span>
+        <span class="grp-title">常用功能</span>
+        <button type="button" id="menuReview"><span class="ico"><svg class="mi"><use href="#i-file"/></svg></span>写今日回顾</button>
+        <button type="button" id="menuTags"><span class="ico"><svg class="mi"><use href="#i-tag"/></svg></span>标签管理</button>
         <button type="button" id="menuStats"><span class="ico"><svg class="mi"><use href="#i-pin"/></svg></span>进度足迹</button>
         <button type="button" id="menuBuddies"><span class="ico"><svg class="mi"><use href="#i-users"/></svg></span>集邮册</button>
+        <button type="button" id="menuLetters"><span class="ico"><svg class="mi"><use href="#i-mail"/></svg></span>信箱</button>
         <button type="button" id="menuShared"><span class="ico"><svg class="mi"><use href="#i-share"/></svg></span>共写清单</button>
       </div>
       <div class="menu-group">
@@ -3422,6 +3616,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   </aside>
   <section class="sheet">
     <div class="offline-banner" id="offlineBanner" hidden role="status"></div>
+    <div class="due-banner" id="dueBanner" hidden role="status"></div>
     <div class="decor-layer" id="decorLayer" aria-hidden="true"></div>
     <span class="tape" aria-hidden="true"></span>
     <svg class="clip" viewBox="0 0 34 64" fill="none" stroke="currentColor" stroke-width="2.4"
@@ -3536,6 +3731,21 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       <span class="footmeta">— 数据保存在服务器，仅本人可见 —</span>
       <span class="today-clear" id="todayClear" hidden>今日已清空</span>
     </footer>
+
+    <div class="mobile-quick" id="mobileQuick" aria-label="快捷入口">
+      <button type="button" class="mq-card" id="mqReview">
+        <span class="mq-ico"><svg class="mi"><use href="#i-file"/></svg></span>
+        <b>写今日回顾</b><span>花一分钟记一句</span>
+      </button>
+      <button type="button" class="mq-card" id="mqStats">
+        <span class="mq-ico"><svg class="mi"><use href="#i-pin"/></svg></span>
+        <b>看进度足迹</b><span>这周的脚印</span>
+      </button>
+      <button type="button" class="mq-card" id="mqBuddies">
+        <span class="mq-ico"><svg class="mi"><use href="#i-users"/></svg></span>
+        <b>去集邮册</b><span>给搭子盖个章</span>
+      </button>
+    </div>
   </section>
     <aside class="rail" id="railRight">
       <div class="rail-card">
@@ -3551,6 +3761,23 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     </aside>
 </div>
 
+<nav class="bottom-nav" id="bottomNav" aria-label="移动端导航">
+  <button type="button" class="bn-item on" data-btab="home" aria-current="page">
+    <svg class="mi" aria-hidden="true"><use href="#i-home"/></svg><span>首页</span>
+  </button>
+  <button type="button" class="bn-item" data-btab="stats">
+    <svg class="mi" aria-hidden="true"><use href="#i-pin"/></svg><span>足迹</span>
+  </button>
+  <button type="button" class="bn-item" data-btab="buddies">
+    <svg class="mi" aria-hidden="true"><use href="#i-users"/></svg><span>集邮</span>
+  </button>
+  <button type="button" class="bn-item" data-btab="letters">
+    <svg class="mi" aria-hidden="true"><use href="#i-mail"/></svg><span>信箱</span><em class="bn-dot" id="bnMailDot" hidden></em>
+  </button>
+  <button type="button" class="bn-item" data-btab="more">
+    <svg class="mi" aria-hidden="true"><use href="#i-more"/></svg><span>我的</span>
+  </button>
+</nav>
 <button class="decor-fab" id="decorFab" type="button" title="换纸面或贴一张图片">🖼 贴张纸</button>
 <div class="paper-menu" id="paperMenu" hidden>
   <button type="button" data-paper="plain">默认</button>
@@ -3937,23 +4164,36 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 </div>
 
 <div class="modal-backdrop" id="reviewModal" role="dialog" aria-modal="true" aria-labelledby="reviewTitle">
-  <div class="modal">
+  <div class="modal review-modal">
+    <button class="close stats-close" id="reviewCloseX" type="button" aria-label="关闭今日复盘">×</button>
     <h2 id="reviewTitle">今日复盘</h2>
-    <p class="hint" id="reviewStat">今天完成了 0 项</p>
+    <p class="review-empathy">今天也辛苦了，哪怕只完成一件小事，也值得记下来。</p>
+    <p class="hint review-stat" id="reviewStat">今天勾掉了 0 件小事 · 本周已复盘 0 天</p>
+    <div class="review-label">今天的心情（可选）</div>
     <div class="moods" id="moods">
       <button type="button" data-mood="😄" aria-pressed="false"><span class="mood-ico">😄</span><span class="mood-txt">开心</span></button>
-      <button type="button" data-mood="🙂" aria-pressed="false"><span class="mood-ico">🙂</span><span class="mood-txt">一般</span></button>
+      <button type="button" data-mood="🙂" aria-pressed="false"><span class="mood-ico">🙂</span><span class="mood-txt">还不错</span></button>
       <button type="button" data-mood="😪" aria-pressed="false"><span class="mood-ico">😪</span><span class="mood-txt">疲惫</span></button>
       <button type="button" data-mood="😢" aria-pressed="false"><span class="mood-ico">😢</span><span class="mood-txt">难过</span></button>
+      <button type="button" data-mood="😰" aria-pressed="false"><span class="mood-ico">😰</span><span class="mood-txt">焦虑</span></button>
+      <button type="button" data-mood="😶" aria-pressed="false"><span class="mood-ico">😶</span><span class="mood-txt">迷茫</span></button>
+      <button type="button" data-mood="😣" aria-pressed="false"><span class="mood-ico">😣</span><span class="mood-txt">愧疚</span></button>
+      <button type="button" data-mood="✨" aria-pressed="false"><span class="mood-ico">✨</span><span class="mood-txt">小确幸</span></button>
     </div>
-    <textarea id="reviewText" placeholder="今天感觉如何？记一句…"></textarea>
-    <div class="actions-row">
-      <button type="button" class="cancel" id="reviewCancel">取消</button>
-      <button type="button" id="reviewSave">保存</button>
+    <div class="review-label">写一句就好（选填）</div>
+    <div class="review-prompts" id="reviewPrompts">
+      <button type="button" data-prompt="今天最想完成、却没做成的是：">最想完成却没做的是…</button>
+      <button type="button" data-prompt="明天只做一件小事：">明天只做一件小事：</button>
+      <button type="button" data-prompt="今天有一件小事，值得记下来：">今天值得记下的一件小事：</button>
+    </div>
+    <textarea id="reviewText" placeholder="写一句就好，哪怕只有几个字…"></textarea>
+    <div class="hint-err" id="reviewHint" hidden>选个心情，或者写一句，都可以</div>
+    <div class="actions-row review-actions">
+      <button type="button" class="cancel" id="reviewCancel">先不写</button>
+      <button type="button" id="reviewSave">保存今天的小记</button>
     </div>
   </div>
 </div>
-
 <div class="modal-backdrop" id="statsModal" role="dialog" aria-modal="true" aria-labelledby="statsTitle">
   <div class="modal wide slide-up stats-modal">
     <div class="m-head">
@@ -4098,12 +4338,13 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 </div>
 <div class="modal-backdrop" id="reminder" role="dialog" aria-modal="true" aria-labelledby="remindTitle">
   <div class="modal remind-modal drop-in">
-    <h2 id="remindTitle"><span class="remind-icon" id="remindIcon">⏰</span><span id="remindTitleText">明天到期</span></h2>
-    <p class="hint" id="remindHint">下面这些任务明天就到截止日了，记得收尾。</p>
+    <h2 id="remindTitle"><span class="remind-icon" id="remindIcon">🌤</span><span id="remindTitleText">有任务在等你</span></h2>
+    <p class="hint" id="remindHint"></p>
     <ul id="remindList"></ul>
     <div class="remind-more" id="remindMore" hidden></div>
     <div class="actions-row center" style="margin-top:16px">
-      <button type="button" class="tape-btn" id="remindClose">收下了</button>
+      <button type="button" class="cancel" id="remindLater">先缓缓</button>
+      <button type="button" class="tape-btn" id="remindClose">知道了，去处理</button>
     </div>
   </div>
 </div>
@@ -4577,6 +4818,20 @@ window.addEventListener("error", function (event) {
     if (expandedSubs[task.id]) body.appendChild(renderSubs(task));
     li.appendChild(body);
 
+    var moveBtns = el("span", "move-btns");
+    var up = el("button", "", "▲");
+    up.type = "button";
+    up.title = "上移";
+    up.setAttribute("aria-label", "把「" + task.title + "」上移一位");
+    up.addEventListener("click", function (event) { event.stopPropagation(); moveTaskBy(task.id, -1); });
+    var down = el("button", "", "▼");
+    down.type = "button";
+    down.title = "下移";
+    down.setAttribute("aria-label", "把「" + task.title + "」下移一位");
+    down.addEventListener("click", function (event) { event.stopPropagation(); moveTaskBy(task.id, 1); });
+    moveBtns.appendChild(up);
+    moveBtns.appendChild(down);
+    li.appendChild(moveBtns);
     var actions = el("div", "actions");
     var del = el("button", "", "划掉");
     del.type = "button";
@@ -4754,6 +5009,7 @@ window.addEventListener("error", function (event) {
         lastAllDone = list.length > 0 && list.every(function (task) { return task.done; });
         saveSnapshot(data.tasks);
         clearOfflineBanner();
+        updateDueBanner(data.tasks);
       })
       .catch(function (err) {
         if (applySnapshotOffline()) return;
@@ -4783,7 +5039,7 @@ window.addEventListener("error", function (event) {
         updateFilterLine();
         if (typeof loadRails === "function") loadRails(data.tasks, stats);
         setStatus(q ? "找到 " + list.length + " 条" : "");
-        if (!q) maybeRemind(data.tasks);
+        if (!q) updateDueBanner(data.tasks);
 
         // 全部勾完时，自动弹出今日复盘
         var allDone = list.length > 0 && list.every(function (task) { return task.done; });
@@ -4864,7 +5120,7 @@ window.addEventListener("error", function (event) {
       return refresh(data.id);
     }).then(function () {
       $("hint").classList.remove("show");
-      setStatus("已记下 ✎", "ok");
+      setStatus("记下了，先做最小一步吧 ✎", "ok");
     }).catch(function (err) { flashHint(err.message || "没能记下，请再试一次"); });
   });
 
@@ -5507,11 +5763,22 @@ window.addEventListener("error", function (event) {
   /* ---------- 手账搭子 ---------- */
   var STAMP_TEXT = { great: "👍 太棒了", fire: "🔥 卷王", hug: "🫶 加油" };
 
+  function syncBottomNav(id) {
+    var map = { openStats: "stats", openBuddies: "buddies", openLetters: "letters" };
+    var key = map[id] || (id ? "more" : "home");
+    Array.prototype.forEach.call(document.querySelectorAll("#bottomNav .bn-item"), function (btn) {
+      var on = btn.dataset.btab === key;
+      btn.classList.toggle("on", on);
+      if (on) btn.setAttribute("aria-current", "page");
+      else btn.removeAttribute("aria-current");
+    });
+  }
   function setTabActive(id) {
     ["openTags", "openStats", "openBuddies", "openLetters", "openShared"].forEach(function (key) {
       var node = $(key);
       if (node) node.classList.toggle("active", key === id);
     });
+    syncBottomNav(id);
   }
 
   function openBuddies() {
@@ -5729,6 +5996,7 @@ window.addEventListener("error", function (event) {
       });
       var seen = localStorage.getItem("tj_mail_seen");
       $("mailDot").hidden = !(hasToday && seen !== today);
+      if ($("bnMailDot")) $("bnMailDot").hidden = $("mailDot").hidden;
     }).catch(function () {});
   }
   function runAfterFirstPaint(fn) {
@@ -6473,6 +6741,7 @@ window.addEventListener("error", function (event) {
   moreBtn.addEventListener("click", function (event) {
     event.stopPropagation();
     moreMenu.hidden = !moreMenu.hidden;
+    syncBottomNav(moreMenu.hidden ? "home" : "more");
   });
   moreMenu.addEventListener("click", function () { closeMoreMenu(); });
   document.addEventListener("click", function (event) {
@@ -6526,12 +6795,14 @@ window.addEventListener("error", function (event) {
   var lastStats = null;
   var lastAllDone = null;
   var moodValue = "";
+  var reviewExisting = false;
 
   function setMood(value) {
     moodValue = value || "";
     Array.prototype.forEach.call($("moods").querySelectorAll("button"), function (btn) {
       btn.setAttribute("aria-pressed", String(btn.dataset.mood === moodValue));
     });
+    if ($("reviewHint")) $("reviewHint").hidden = true;
   }
 
   $("moods").addEventListener("click", function (event) {
@@ -6540,13 +6811,29 @@ window.addEventListener("error", function (event) {
     setMood(moodValue === button.dataset.mood ? "" : button.dataset.mood);
   });
 
+  if ($("reviewPrompts")) {
+    $("reviewPrompts").addEventListener("click", function (event) {
+      var btn = event.target.closest("button[data-prompt]");
+      if (!btn) return;
+      var area = $("reviewText");
+      var prompt = btn.dataset.prompt;
+      var current = area.value.replace(/\s+$/, "");
+      area.value = current ? current + "\n" + prompt : prompt;
+      area.focus();
+      try { area.setSelectionRange(area.value.length, area.value.length); } catch (err) {}
+      if ($("reviewHint")) $("reviewHint").hidden = true;
+    });
+  }
+
   function openReview() {
     api("/api/stats?today=" + localTodayISO()).then(function (stats) {
       lastStats = stats;
-      var doneToday = stats.days.length ? stats.days[stats.days.length - 1].count : 0;
-      $("reviewStat").textContent = "今天完成 " + doneToday + " 项";
+      var doneToday = stats.todayDone || 0;
+      reviewExisting = false;
+      $("reviewStat").textContent = "今天勾掉了 " + doneToday + " 件小事 · 本周已复盘 0 天";
       $("reviewText").value = "";
       setMood("");
+      if ($("reviewHint")) $("reviewHint").hidden = true;
       $("reviewModal").classList.add("show");
       return api("/api/reviews").then(function (data) {
         var weekDays = 0;
@@ -6557,30 +6844,40 @@ window.addEventListener("error", function (event) {
           var day = new Date(item.date + "T00:00:00");
           if (day >= cutoff) weekDays += 1;
           if (item.date === stats.today) {
-            $("reviewText").value = item.text;
-            setMood(item.mood);
+            $("reviewText").value = item.text || "";
+            setMood(item.mood || "");
+            reviewExisting = !!(item.text || item.mood);
           }
         });
-        $("reviewStat").textContent = "今天完成 " + doneToday + " 项 · 本周已复盘 " + weekDays + " 天";
+        $("reviewStat").textContent = "今天勾掉了 " + doneToday + " 件小事 · 本周已复盘 " + weekDays + " 天";
       });
     }).catch(function (err) { setStatus(err.message, "err"); });
   }
-  $("openReview").addEventListener("click", openReview);
-  $("reviewCancel").addEventListener("click", function () {
+
+  function closeReview() {
     $("reviewModal").classList.remove("show");
-  });
+  }
+  $("openReview").addEventListener("click", openReview);
+  $("reviewCancel").addEventListener("click", closeReview);
+  if ($("reviewCloseX")) $("reviewCloseX").addEventListener("click", closeReview);
   $("reviewModal").addEventListener("click", function (event) {
-    if (event.target === this) this.classList.remove("show");
+    if (event.target === this) closeReview();
   });
   $("reviewSave").addEventListener("click", function () {
     var date = lastStats ? lastStats.today : today();
     var text = $("reviewText").value.trim();
+    // 空内容不保存；但已有旧复盘时允许清空
+    if (!text && !moodValue && !reviewExisting) {
+      if ($("reviewHint")) $("reviewHint").hidden = false;
+      $("reviewText").focus();
+      return;
+    }
     api("/api/review?date=" + encodeURIComponent(date) +
         "&mood=" + encodeURIComponent(moodValue) +
         "&text=" + encodeURIComponent(text))
       .then(function () {
-        $("reviewModal").classList.remove("show");
-        var baseMsg = text || moodValue ? "今日回顾已保存" : "今日回顾已清除";
+        closeReview();
+        var baseMsg = text || moodValue ? "今天的小记收好了，辛苦了" : "今天的回顾已清空";
         return api("/api/reviews").then(function (data) {
           var weekDays = 0;
           var cutoff = new Date();
@@ -6594,7 +6891,6 @@ window.addEventListener("error", function (event) {
       })
       .catch(function (err) { setStatus(err.message, "err"); });
   });
-
   // 数字从 0 滚到目标值
   function animateNumber(el, target, suffix, duration) {
     if (!el) return;
@@ -6949,39 +7245,87 @@ window.addEventListener("error", function (event) {
     if (event.target === this) closePomo();
   });
 
-  /* ---------- 提醒 ---------- */
-  var reminded = false;
-  function maybeRemind(tasks) {
-    if (reminded) return;
+  /* ---------- 提醒（轻提示条 + 非打断式清单） ---------- */
+  var lastTasksCache = [];
+  var dueDismissed = "";
+  try { dueDismissed = localStorage.getItem("tj_due_dismiss") || ""; } catch (err) {}
+
+  function dueParts(tasks) {
     var todayStr = today();
-    var soon = tasks.filter(function (task) {
-      return !task.done && task.due && task.due <= tomorrow();
+    var overdue = [], dueToday = [];
+    (tasks || []).forEach(function (task) {
+      if (task.done || !task.due) return;
+      if (task.due < todayStr) overdue.push(task);
+      else if (task.due === todayStr) dueToday.push(task);
     });
-    if (!soon.length) return;
-    reminded = true;
+    return { overdue: overdue, dueToday: dueToday };
+  }
 
-    var hasOverdue = soon.some(function (t) { return t.due < todayStr; });
-    var hasToday = soon.some(function (t) { return t.due === todayStr; });
+  // 首页顶部轻提示：只列真正过期的任务；今天到期的单独温和提示，不再弹窗打断
+  function updateDueBanner(tasks) {
+    lastTasksCache = tasks || [];
+    var banner = $("dueBanner");
+    if (!banner) return;
+    var parts = dueParts(lastTasksCache);
+    var hasAny = parts.overdue.length || parts.dueToday.length;
+    if (!hasAny || dueDismissed === today()) {
+      banner.hidden = true;
+      banner.innerHTML = "";
+      return;
+    }
+    banner.innerHTML = "";
+    banner.hidden = false;
+    banner.classList.toggle("overdue", parts.overdue.length > 0);
+    var main = document.createElement("button");
+    main.type = "button";
+    main.className = "due-main";
+    var text;
+    if (parts.overdue.length) {
+      text = "有 " + parts.overdue.length + " 项过期了，不急，一件件来" +
+        (parts.dueToday.length ? "；今天还有 " + parts.dueToday.length + " 项" : "");
+    } else {
+      text = "今天有 " + parts.dueToday.length + " 项在等你，先挑一件最小的";
+    }
+    main.innerHTML = '<span class="due-ic">' + (parts.overdue.length ? "🌤" : "📌") + '</span><span class="due-text">' + text + '</span><span class="due-go">看看 ›</span>';
+    main.addEventListener("click", openReminder);
+    banner.appendChild(main);
+    var close = document.createElement("button");
+    close.type = "button";
+    close.className = "due-x";
+    close.setAttribute("aria-label", "今天先不提醒");
+    close.title = "今天先不提醒";
+    close.textContent = "×";
+    close.addEventListener("click", function () {
+      dueDismissed = today();
+      try { localStorage.setItem("tj_due_dismiss", dueDismissed); } catch (err) {}
+      banner.hidden = true;
+    });
+    banner.appendChild(close);
+  }
 
-    var icon = "⏰", text = "明天到期";
-    if (hasOverdue) { icon = "⚠️"; text = "已逾期"; }
-    else if (hasToday) { icon = "🔔"; text = "今天到期"; }
-    $("remindIcon").textContent = icon;
-    $("remindTitleText").textContent = text;
-    $("remindTitle").classList.toggle("urgent", hasOverdue || hasToday);
-
-    var hint = soon.length === 1
-      ? "下面这项任务快到截止日了，记得收尾。"
-      : "下面这些任务快到截止日了，记得收尾。";
-    $("remindHint").textContent = hint;
-
-    var list = $("remindList");
-    list.innerHTML = "";
-    soon.sort(function (a, b) { return a.due < b.due ? -1 : a.due > b.due ? 1 : 0; });
-    soon.forEach(function (task) {
+  // 点「看看」或首页提示才展开：只列真正过期的任务；没有逾期才列今天到期的
+  function openReminder() {
+    var parts = dueParts(lastTasksCache);
+    var onlyOverdue = parts.overdue.length > 0;
+    var list = onlyOverdue ? parts.overdue : parts.dueToday;
+    if (!list.length) { closeReminder(); return; }
+    $("remindIcon").textContent = onlyOverdue ? "🌤" : "📌";
+    $("remindTitleText").textContent = onlyOverdue
+      ? "有 " + parts.overdue.length + " 项过期了，不急"
+      : "今天有 " + parts.dueToday.length + " 项在等你";
+    $("remindTitle").classList.remove("urgent");
+    $("remindHint").textContent = onlyOverdue
+      ? (parts.dueToday.length
+          ? "这里只列真正过期的任务；今天到期的 " + parts.dueToday.length + " 项留在今日清单里。先挑一件最想处理的就好。"
+          : "只列真正过期的任务。先挑一件最想处理的，其他的明天再说也行。")
+      : "做完一件划掉一件，慢慢来。";
+    var listEl = $("remindList");
+    listEl.innerHTML = "";
+    list.sort(function (a, b) { return a.due < b.due ? -1 : a.due > b.due ? 1 : 0; });
+    list.forEach(function (task) {
       var li = document.createElement("li");
       li.className = "remind-item";
-
+      li.dataset.id = String(task.id);
       var check = el("button", "remind-check", "✓");
       check.type = "button";
       check.title = "标为完成";
@@ -7005,48 +7349,26 @@ window.addEventListener("error", function (event) {
           setStatus(err.message, "err");
         });
       });
-
       var body = el("div", "remind-body");
-      var title = el("div", "remind-title", task.title);
+      body.appendChild(el("div", "remind-title", task.title));
       var when = el("div", "remind-when");
-      var label = task.due < todayStr ? "已逾期" : task.due === todayStr ? "今天" : "明天";
-      if (task.due < todayStr) when.classList.add("overdue");
-      when.innerHTML = "<span class='ico'>" +
-        (task.due < todayStr ? "⚠️" : task.due === todayStr ? "🔔" : "⏰") +
-        "</span>" + label + "（" + task.due.slice(5) + "）";
-
-      body.appendChild(title);
+      if (onlyOverdue) when.classList.add("overdue");
+      when.textContent = onlyOverdue
+        ? "已逾期 · " + task.due.slice(5)
+        : "今天到期";
       body.appendChild(when);
       li.appendChild(check);
-      if (task.priority === 3 && task.due && task.due === today()) li.className += " urgent";
-      li.appendChild(body);
-      var moveBtns = el("span", "move-btns");
-      var up = el("button", "", "▲");
-      up.type = "button";
-      up.title = "上移";
-      up.setAttribute("aria-label", "把「" + task.title + "」上移一位");
-      up.addEventListener("click", function (event) { event.stopPropagation(); moveTaskBy(task.id, -1); });
-      var down = el("button", "", "▼");
-      down.type = "button";
-      down.title = "下移";
-      down.setAttribute("aria-label", "把「" + task.title + "」下移一位");
-      down.addEventListener("click", function (event) { event.stopPropagation(); moveTaskBy(task.id, 1); });
-      moveBtns.appendChild(up);
-      moveBtns.appendChild(down);
-      li.appendChild(moveBtns);
       li.appendChild(body);
       li.addEventListener("click", function (event) {
         if (event.target.closest(".remind-check")) return;
         closeReminder();
         jumpToTask(task.id);
       });
-      list.appendChild(li);
+      listEl.appendChild(li);
     });
-
     updateRemindMore();
     $("reminder").classList.add("show");
   }
-
   function updateRemindMore() {
     var count = $("remindList").children.length;
     var more = $("remindMore");
@@ -7077,7 +7399,13 @@ window.addEventListener("error", function (event) {
   }
 
   function closeReminder() { $("reminder").classList.remove("show"); }
-  $("remindClose").addEventListener("click", closeReminder);
+  $("remindClose").addEventListener("click", function () {
+    var first = $("remindList").querySelector(".remind-item");
+    var id = first ? Number(first.dataset.id) : 0;
+    closeReminder();
+    if (id) jumpToTask(id);
+  });
+  if ($("remindLater")) $("remindLater").addEventListener("click", closeReminder);
   $("reminder").addEventListener("click", function (event) {
     if (event.target === this) closeReminder();
   });
@@ -7475,7 +7803,7 @@ window.addEventListener("error", function (event) {
     toastTimer = setTimeout(function () { node.className = "toast"; }, 2400);
   }
   // 移动端「更多」里的页面入口
-  [["menuStats", "openStats"], ["menuBuddies", "openBuddies"], ["menuShared", "openShared"]].forEach(function (pair) {
+  [["menuReview", "openReview"], ["menuTags", "openTags"], ["menuStats", "openStats"], ["menuBuddies", "openBuddies"], ["menuLetters", "openLetters"], ["menuShared", "openShared"]].forEach(function (pair) {
     var trigger = $(pair[0]);
     if (!trigger) return;
     trigger.addEventListener("click", function () {
@@ -7484,6 +7812,32 @@ window.addEventListener("error", function (event) {
       $(pair[1]).click();
     });
   });
+  // 移动端：底部 Tab 与首页快捷卡
+  if ($("bottomNav")) {
+    $("bottomNav").addEventListener("click", function (event) {
+      var btn = event.target.closest(".bn-item");
+      if (!btn) return;
+      var key = btn.dataset.btab;
+      if (key === "home") {
+        closeAllDrawers();
+        setTabActive("");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+      if (key === "stats") { openStats(); return; }
+      if (key === "buddies") { openBuddies(); return; }
+      if (key === "letters") { openLetters(); return; }
+      if (key === "more") {
+        closeAllDrawers();
+        setTabActive("");
+        $("moreMenu").hidden = false;
+        syncBottomNav("more");
+      }
+    });
+  }
+  if ($("mqReview")) $("mqReview").addEventListener("click", openReview);
+  if ($("mqStats")) $("mqStats").addEventListener("click", openStats);
+  if ($("mqBuddies")) $("mqBuddies").addEventListener("click", openBuddies);
   /* ---------- 自定义排序：拖拽 ---------- */
   var dragTaskId = 0;
 

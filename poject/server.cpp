@@ -2107,18 +2107,18 @@ self.addEventListener("fetch", function (event) {
             for (const Task& task : manager.sorted(SortMode::Id)) {
                 ++total;
                 focusSeconds += task.spent;
-                if (task.due == clientToday) ++todayTotal;
+                const bool doneToday = task.doneAt == clientToday;
+                const bool dueToday = task.due == clientToday;
+                // 今日口径：今天完成的 ∪ 今天到期的 ∪ 还没做完、且没定日期或已逾期的（都算今天要面对的事）
+                const bool waitingToday = !task.done && (task.due.empty() || task.due < clientToday);
+                if (doneToday || dueToday || waitingToday) ++todayTotal;
                 if (task.doneAt.empty()) continue;
                 ++totalDone;
                 doneDates.insert(task.doneAt);
-                if (task.doneAt == clientToday) ++todayDone;
+                if (doneToday) ++todayDone;
                 for (auto& day : days) {
                     if (day.first == task.doneAt) { ++day.second; break; }
                 }
-            }
-            // 今日任务总数 = 今天到期 ∪ 今天完成（去重）
-            for (const Task& task : manager.sorted(SortMode::Id)) {
-                if (task.doneAt == clientToday && task.due != clientToday) ++todayTotal;
             }
             // 最佳连续：按完成日统计历史最长连续天数
             std::size_t bestStreak = 0;
