@@ -3067,9 +3067,185 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .lp-chip.on { background: var(--red); border-color: var(--red); color: #fff6e6; font-weight: 700; }
   .lp-chip.off { color: #a79c86; border-style: dashed; background: #f7f1e3; }
   .lp-empty { font-size: 12px; color: #8a7d63; padding-top: 5px; }
+  /* ================= 墨印手账 · Ink & Paper 美术风格层 ================= */
+  :root {
+    --desk: #E4D9C0;
+    --paper: #F2E9D6;
+    --paper-2: #FBF6EA;
+    --card: #FBF6EA;
+    --ink: #2F2720;
+    --ink-soft: #5F5446;
+    --ink-muted: #7D6F5C;
+    --rule: #DCD0B8;
+    --line: #D9CDB4;
+    --red: #A83A2A;
+    --red-deep: #8A2C1E;
+    --red-rgb: 168, 58, 42;
+    --red-wash: rgba(168, 58, 42, .10);
+    --gold: #D39A3C;
+    --tape: rgba(211, 154, 60, .55);
+    --blue: #33465C;
+    --green: #6C7D52;
+    --font-title: "Noto Serif SC", "Songti SC", "STSong", "SimSun", "宋体", Georgia, serif;
+    --font-body: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    --font-hand: "KaiTi", "STKaiti", "楷体", Georgia, serif;
+    --font-main: var(--font-body);
+    --shadow-1: 2px 2px 0 rgba(47, 39, 32, .13);
+    --shadow-2: 4px 4px 0 rgba(47, 39, 32, .15);
+    --shadow-3: 6px 6px 0 rgba(47, 39, 32, .17);
+    --radius-sm: 6px; --radius-md: 8px; --radius-lg: 12px;
+  }
+  body { color: var(--ink); }
+  .mi { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; }
+  .appnav .icon-btn.tab-btn .ti { display: inline-flex; align-items: center; filter: none; font-size: 0; }
+  .appnav .icon-btn.tab-btn .ti .mi { width: 15px; height: 15px; }
+  .more-menu .ico { display: inline-flex; align-items: center; justify-content: center; width: 18px; font-size: 0; flex: 0 0 auto; }
+  .more-menu .ico .mi { width: 15px; height: 15px; }
+  /* 纸面与硬偏移投影 */
+  .appbar { background: rgba(251, 246, 234, .97); border-bottom: 1px solid var(--line); box-shadow: 0 2px 0 rgba(47, 39, 32, .07); }
+  .sheet { background: var(--card); border: 1px solid var(--line); box-shadow: 5px 5px 0 rgba(47, 39, 32, .10); }
+  .modal { background: var(--card); border: 1px solid var(--line); box-shadow: 6px 6px 0 rgba(47, 39, 32, .18); }
+  .drawer { background: var(--card); border-left: 1px solid var(--line); box-shadow: -5px 5px 0 rgba(47, 39, 32, .10); }
+  .modal-backdrop { background: rgba(47, 39, 32, .44); }
+  .drawer-backdrop { background: rgba(47, 39, 32, .36); }
+  /* 宋体标题 / 黑体正文 / 手写批注 */
+  h1, h2, h3, .brand-name, .title, .rail-title, .stat-num, .foot-stat .v, .bc-name, .dc-name, .bp-stat b, .note strong, .buddy-name, .desk-note .who {
+    font-family: var(--font-title); font-weight: 900; letter-spacing: .04em;
+  }
+  .sheet header h1 { letter-spacing: .08em; }
+  .rail-num, .foot-stat .v, .bc-stat b, .bp-stat b, .stat-num { font-family: var(--font-title); font-weight: 900; letter-spacing: .02em; }
+  .note, .footquote, #reviewText, .quote, .drawer-hint { font-family: var(--font-hand); }
+  /* 藤黄胶带与便签 */
+  .tape, .sheet .tape, .foot-tape, .stat-card .tape, .desk-card::before, .modal::before { background: var(--tape); }
+  .stat-card, .foot-stat {
+    background: #F3E2B8; border: 1px solid #DDC48C; border-radius: 4px;
+    box-shadow: 3px 3px 0 rgba(47, 39, 32, .14);
+  }
+  .stat-card:nth-child(2), .foot-stat:nth-child(2n), .stat-card:nth-child(3) {
+    background: #EFD9A4; border-color: #D9BD7E;
+  }
+  .note, .note:nth-child(n) {
+    background: #F3E2B8; color: #6B4A12; border: 1px solid #DDC48C;
+    box-shadow: 3px 3px 0 rgba(47, 39, 32, .14);
+  }
+  /* 首页日期：圆形朱砂日期戳 */
+  .sheet header .note {
+    top: 2px; right: 2px; width: 72px; height: 72px; padding: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: transparent; border: 2px solid var(--red); border-radius: 50%;
+    color: var(--red); transform: rotate(7deg); box-shadow: 2px 2px 0 rgba(168, 58, 42, .18);
+  }
+  .sheet header .note::after {
+    content: ""; position: absolute; inset: 4px; border: 1px dashed rgba(168, 58, 42, .55); border-radius: 50%;
+  }
+  .sheet header .note span { font-size: 9px; letter-spacing: .2em; color: var(--red); }
+  .sheet header .note strong { font-size: 19px; letter-spacing: .02em; font-family: var(--font-title); }
+  /* 左侧概览与卡片 */
+  .rail-card { background: var(--card); border: 1px solid var(--line); border-radius: 6px; box-shadow: 3px 3px 0 rgba(47, 39, 32, .12); }
+  .rail-card.rail-lite { background: #F7F1E1; }
+  .rail-title { color: var(--ink-muted); }
+  .rail-num { color: var(--red); }
+  .buddy-card, .drawer-card, .heat-card, .foot-marks, .bp-stat, .bc-stats, .buddy-item.stamp, .stat-card, .foot-stat {
+    border-radius: 6px;
+  }
+  .buddy-card, .drawer-card, .heat-card, .foot-marks { border: 1px solid var(--line); box-shadow: 3px 3px 0 rgba(47, 39, 32, .10); }
+  .buddy-card { background: var(--card); }
+  /* 朱砂主按钮（平涂 + 硬投影 + 按下回弹） */
+  .composer .stamp-btn#addBtn {
+    background: var(--red); border: 1px solid var(--red-deep); border-radius: 8px;
+    color: #FFF7EC; font-family: var(--font-body); font-weight: 700; letter-spacing: .1em;
+    box-shadow: 3px 3px 0 rgba(47, 39, 32, .20); transition: transform .12s ease, box-shadow .12s ease, filter .12s ease;
+  }
+  .composer .stamp-btn#addBtn:hover { filter: brightness(1.07); transform: translateY(-1px); }
+  .composer .stamp-btn#addBtn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 rgba(47, 39, 32, .20); }
+  .stats-btn.primary, .desk-btn.primary, .fe-cta, #reviewSave, .stamp-btn.small, .guide-card .actions-row button:not(.cancel), .confirm-sheet .stats-btn.primary {
+    background: var(--red); color: #FFF7EC; border: 1px solid var(--red-deep); border-radius: 8px;
+    font-family: var(--font-body); font-weight: 700;
+    box-shadow: 3px 3px 0 rgba(47, 39, 32, .20); transition: transform .12s ease, box-shadow .12s ease, filter .12s ease;
+  }
+  .stats-btn.primary:hover, .desk-btn.primary:hover, .fe-cta:hover, #reviewSave:hover, .stamp-btn.small:hover, .guide-card .actions-row button:not(.cancel):hover { filter: brightness(1.07); }
+  .stats-btn.primary:active, .desk-btn.primary:active, .fe-cta:active, #reviewSave:active, .stamp-btn.small:active,
+  .guide-card .actions-row button:not(.cancel):active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 rgba(47, 39, 32, .20); }
+  /* 描边次按钮：墨色描边 + 硬投影 */
+  .tape-btn, .btn-paper, .btn-ghost, .stats-btn.ghost, .desk-btn.ghost, .empty-action, .rail-btn, .modal .cancel, .drawer .cancel,
+  .buddy-add button, .tag-suggest button, .lp-chip, .dc-btn, .guide-card .actions-row button.cancel {
+    background: #FFFDF7; color: var(--ink); border: 1px solid #C9B99A; border-radius: 8px;
+    box-shadow: 2px 2px 0 rgba(47, 39, 32, .12); transition: transform .12s ease, box-shadow .12s ease, color .12s ease, border-color .12s ease;
+  }
+  .tape-btn:hover, .btn-paper:hover, .btn-ghost:hover, .stats-btn.ghost:hover, .desk-btn.ghost:hover, .empty-action:hover,
+  .rail-btn:hover, .modal .cancel:hover, .drawer .cancel:hover, .buddy-add button:hover, .dc-btn:hover, .lp-chip:hover {
+    color: var(--red); border-color: var(--red); background: #FFF9EC;
+  }
+  .tape-btn:active, .btn-paper:active, .btn-ghost:active, .stats-btn.ghost:active, .desk-btn.ghost:active, .empty-action:active { transform: translate(2px, 2px); box-shadow: none; }
+  .curtain-btn { border-radius: 6px; }
+  .curtain-btn.on { background: var(--red); box-shadow: 2px 2px 0 rgba(47, 39, 32, .16); }
+  /* 属性胶囊：标签/日期/优先级 */
+  .chips .chip { border-radius: 6px; border-color: #D9CDB4; background: #FFFDF7; }
+  .chips .chip:hover { background: #FFF6E0; border-color: var(--red); }
+  #sort button[aria-pressed="true"] { color: var(--red); border-color: var(--red); background: #FFF6E0; }
+  .task-tag, .chip.tag { background: #F3E2B8; border-color: #DDC48C; color: #6B4A12; }
+  /* 更多菜单：分组 + 线性图标 + 右箭头 */
+  .more-menu { background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 5px 5px 0 rgba(47, 39, 32, .18); }
+  .more-menu button, .more-menu a { display: flex; align-items: center; gap: 8px; border-radius: 6px; }
+  .more-menu button::after, .more-menu a::after { content: "›"; margin-left: auto; color: #B3A589; font-family: var(--font-body); }
+  .more-menu .grp-title { font-family: var(--font-body); letter-spacing: .16em; color: var(--ink-muted); }
+  .more-menu .danger-item { color: var(--red); }
+  .more-menu .danger-item::after { display: none; }
+  #logoutBtn { color: var(--red); }
+  /* 标签管理：色点 + 计数 */
+  .tag-dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; background: var(--red); opacity: .85; }
+  .taglist li:nth-child(5n+2) .tag-dot { background: var(--gold); }
+  .taglist li:nth-child(5n+3) .tag-dot { background: var(--blue); }
+  .taglist li:nth-child(5n+4) .tag-dot { background: var(--green); }
+  .taglist li:nth-child(5n+5) .tag-dot { background: #8A6A4A; }
+  .taglist li:not(:has(.tag-dot)) .tag-dot { display: none; }
+  .taglist button { border-bottom: 0; }
+  .taglist button:hover { color: var(--red); }
+  .taglist .tagcount { margin-left: auto; color: var(--ink-muted); font-size: 11.5px; }
+  .tag-act { border: 1px solid transparent; border-radius: 5px; padding: 2px 4px; }
+  .tag-act:hover { color: var(--red); border-color: #D9CDB4; background: #FFF6E0; }
+  /* 今日复盘：印记式心情 + 手写横线纸 */
+  .moods button { border-radius: 8px; border: 1px solid #D9CDB4; background: #FFFDF7; }
+  .moods button[aria-pressed="true"] { background: var(--red-wash); border-color: var(--red); color: var(--red); box-shadow: 2px 2px 0 rgba(47, 39, 32, .12); }
+  #reviewText { font-family: var(--font-hand); font-size: 15.5px; color: var(--ink); }
+  /* 登录/注册页在 server.cpp 内，另行加墨印覆盖 */
+  .sync-badge { border-radius: 6px; border: 1px solid var(--line); background: #FFFDF7; }
+  .toast { background: #2F2720; border-radius: 8px; }
+  .guide-card { background: var(--card); border: 1px solid var(--line); box-shadow: 4px 4px 0 rgba(47, 39, 32, .18); }
+  .appbar .brand-stamp { border-color: var(--red); color: var(--red); }
+  @media (max-width: 420px) {
+    .sheet header .note { width: 62px; height: 62px; }
+    .sheet header .note strong { font-size: 16px; }
+    .sheet header h1 { font-size: 25px; }
+  }
 </style>
 </head>
 <body>
+<svg class="icon-sprite" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.6" cy="7.6" r="1.4"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16.5 5.2a3.2 3.2 0 0 1 0 6"/><path d="M18 14.6c2.2.6 3.4 2.2 3.5 4.4"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7.5 8.5 6 8.5-6"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.6"/><circle cx="17" cy="6" r="2.6"/><circle cx="17" cy="18" r="2.6"/><path d="m8.3 10.8 6.4-3.6M14.7 16.8l-6.4-3.6"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13 6.5 5h11L20 13v6H4z"/><path d="M4 13h5l1.2 2.4h3.6L15 13h5"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16"/><path d="M8 17v-5M12 17V8M16 17v-8M20 17V7"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></symbol>
+  <symbol id="i-candle" viewBox="0 0 24 24"><path d="M12 3c1.6 2 2.4 3.4 2.4 4.6a2.4 2.4 0 0 1-4.8 0C9.6 6.4 10.4 5 12 3z"/><path d="M8 11h8v9H8z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 1 1 12 0v6l1.5 2h-15z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="3.5"/><path d="m10 13 9-9M15 8l2.5 2.5M12.5 10.5 15 13"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H5v16h5M14 8l4 4-4 4M9 12h9"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5 21.5 20h-19z"/><path d="M12 9.5v5M12 17.2v.4"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4M6 5h11l-2 3.5L17 12H6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></symbol>
+  <symbol id="i-paw" viewBox="0 0 24 24"><circle cx="7" cy="9" r="1.8"/><circle cx="11" cy="5.8" r="1.8"/><circle cx="15.5" cy="8" r="1.8"/><path d="M7.5 15.5c0-3 2.2-5 4.7-5s4.8 2 4.8 5c0 2-1.6 3.3-3.2 3.3-1 0-1.4-.5-1.6-.9-.2.4-.6.9-1.6.9-1.7 0-3.1-1.3-3.1-3.3z"/></symbol>
+</svg>
 
 <svg class="doodle" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.8"
      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -3088,38 +3264,38 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 <header class="appbar">
   <div class="brand"><span class="brand-stamp">TO-DO DIARY</span><strong class="brand-name">任务手账</strong></div>
   <nav class="appnav" aria-label="主导航">
-    <button type="button" id="openTags" class="icon-btn tab-btn" title="标签：给任务分类，也能按标签筛选" aria-label="标签"><span class="ti">🏷</span>标签</button>
-    <button type="button" id="openStats" class="icon-btn tab-btn" title="进度足迹：完成情况统计与热力图" aria-label="进度足迹"><span class="ti">📍</span>足迹</button>
-    <button type="button" id="openBuddies" class="icon-btn tab-btn" title="集邮册：手账搭子社交，互相盖章" aria-label="集邮册"><span class="ti">👥</span>集邮</button>
-    <button type="button" id="openLetters" class="icon-btn tab-btn" title="信箱：给搭子寄明信片" aria-label="信箱"><span class="ti">📮</span>信箱<span class="mail-dot" id="mailDot" hidden></span></button>
-    <button type="button" id="openShared" class="icon-btn tab-btn" title="共写：联名共享清单，一起完成任务" aria-label="共享清单"><span class="ti">🤝</span>共写</button>
-    <button type="button" id="moreBtn" class="icon-btn tab-btn" title="更多" aria-label="更多">⋯</button>
+    <button type="button" id="openTags" class="icon-btn tab-btn" title="标签：给任务分类，也能按标签筛选" aria-label="标签"><span class="ti"><svg class="mi"><use href="#i-tag"/></svg></span>标签</button>
+    <button type="button" id="openStats" class="icon-btn tab-btn" title="进度足迹：完成情况统计与热力图" aria-label="进度足迹"><span class="ti"><svg class="mi"><use href="#i-pin"/></svg></span>足迹</button>
+    <button type="button" id="openBuddies" class="icon-btn tab-btn" title="集邮册：手账搭子社交，互相盖章" aria-label="集邮册"><span class="ti"><svg class="mi"><use href="#i-users"/></svg></span>集邮</button>
+    <button type="button" id="openLetters" class="icon-btn tab-btn" title="信箱：给搭子寄明信片" aria-label="信箱"><span class="ti"><svg class="mi"><use href="#i-mail"/></svg></span>信箱<span class="mail-dot" id="mailDot" hidden></span></button>
+    <button type="button" id="openShared" class="icon-btn tab-btn" title="共写：联名共享清单，一起完成任务" aria-label="共享清单"><span class="ti"><svg class="mi"><use href="#i-share"/></svg></span>共写</button>
+    <button type="button" id="moreBtn" class="icon-btn tab-btn" title="更多" aria-label="更多"><span class="ti"><svg class="mi"><use href="#i-more"/></svg></span></button>
     <div class="more-menu" id="moreMenu" hidden>
       <div class="menu-group">
         <span class="grp-title">数据</span>
-        <button type="button" id="openTrash"><span class="ico">🗑</span>回收站</button>
-        <button type="button" id="openImport"><span class="ico">📥</span>导入任务</button>
-        <button type="button" id="openWeekly"><span class="ico">📊</span>本周周报卡片</button>
-        <a href="/api/export.md"><span class="ico">📄</span>导出 Markdown</a>
-        <a href="/api/export.json"><span class="ico">💾</span>导出备份 JSON</a>
-        <a href="/api/backup.txt"><span class="ico">🕰</span>下载每日快照</a>
+        <button type="button" id="openTrash"><span class="ico"><svg class="mi"><use href="#i-trash"/></svg></span>回收站</button>
+        <button type="button" id="openImport"><span class="ico"><svg class="mi"><use href="#i-inbox"/></svg></span>导入任务</button>
+        <button type="button" id="openWeekly"><span class="ico"><svg class="mi"><use href="#i-chart"/></svg></span>本周周报卡片</button>
+        <a href="/api/export.md"><span class="ico"><svg class="mi"><use href="#i-file"/></svg></span>导出 Markdown</a>
+        <a href="/api/export.json"><span class="ico"><svg class="mi"><use href="#i-save"/></svg></span>导出备份 JSON</a>
+        <a href="/api/backup.txt"><span class="ico"><svg class="mi"><use href="#i-clock"/></svg></span>下载每日快照</a>
       </div>
       <div class="menu-group mobile-only">
         <span class="grp-title">页面</span>
-        <button type="button" id="menuStats"><span class="ico">📍</span>进度足迹</button>
-        <button type="button" id="menuBuddies"><span class="ico">👥</span>集邮册</button>
-        <button type="button" id="menuShared"><span class="ico">🤝</span>共写清单</button>
+        <button type="button" id="menuStats"><span class="ico"><svg class="mi"><use href="#i-pin"/></svg></span>进度足迹</button>
+        <button type="button" id="menuBuddies"><span class="ico"><svg class="mi"><use href="#i-users"/></svg></span>集邮册</button>
+        <button type="button" id="menuShared"><span class="ico"><svg class="mi"><use href="#i-share"/></svg></span>共写清单</button>
       </div>
       <div class="menu-group">
         <span class="grp-title">账号</span>
-        <button type="button" id="openAccount"><span class="ico">👤</span>账号设置</button>
-        <button type="button" id="focusBtn"><span class="ico">🕯</span>专注模式</button>
-        <button type="button" id="openSound"><span class="ico">🔔</span>声音</button>
-        <button type="button" id="openRecovery" hidden><span class="ico">🔑</span>密保</button>
-        <button type="button" id="logoutBtn" hidden><span class="ico">🚪</span>退出登录</button>
+        <button type="button" id="openAccount"><span class="ico"><svg class="mi"><use href="#i-user"/></svg></span>账号设置</button>
+        <button type="button" id="focusBtn"><span class="ico"><svg class="mi"><use href="#i-candle"/></svg></span>专注模式</button>
+        <button type="button" id="openSound"><span class="ico"><svg class="mi"><use href="#i-bell"/></svg></span>声音</button>
+        <button type="button" id="openRecovery" hidden><span class="ico"><svg class="mi"><use href="#i-key"/></svg></span>密保</button>
+        <button type="button" id="logoutBtn" hidden><span class="ico"><svg class="mi"><use href="#i-logout"/></svg></span>退出登录</button>
       </div>
       <div class="menu-group">
-        <button type="button" id="deleteAccount" class="danger-item" hidden><span class="ico">⚠</span>删除账号</button>
+        <button type="button" id="deleteAccount" class="danger-item" hidden><span class="ico"><svg class="mi"><use href="#i-alert"/></svg></span>删除账号</button>
       </div>
     </div>
   
@@ -3294,10 +3470,10 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="context-menu" id="contextMenu" hidden>
-  <button type="button" data-act="due"><span class="ico">📅</span>修改日期</button>
-  <button type="button" data-act="priority"><span class="ico">🚩</span>更改优先级</button>
-  <button type="button" data-act="copy"><span class="ico">⧉</span>复制标题</button>
-  <button type="button" data-act="delete" class="danger-item"><span class="ico">🗑</span>删除</button>
+  <button type="button" data-act="due"><span class="ico"><svg class="mi"><use href="#i-calendar"/></svg></span>修改日期</button>
+  <button type="button" data-act="priority"><span class="ico"><svg class="mi"><use href="#i-flag"/></svg></span>更改优先级</button>
+  <button type="button" data-act="copy"><span class="ico"><svg class="mi"><use href="#i-copy"/></svg></span>复制标题</button>
+  <button type="button" data-act="delete" class="danger-item"><span class="ico"><svg class="mi"><use href="#i-trash"/></svg></span>删除</button>
 </div>
 
 <div class="lightbox" id="lightbox" aria-hidden="true"></div>
@@ -5141,6 +5317,7 @@ window.addEventListener("error", function (event) {
       }
       names.forEach(function (tag) {
         var li = document.createElement("li");
+        li.appendChild(el("span", "tag-dot"));
         var btn = document.createElement("button");
         btn.type = "button";
         btn.textContent = "#" + tag;
@@ -7247,17 +7424,22 @@ window.addEventListener("error", function (event) {
   // 字体
   var FONT_STACKS = {
     hand: '"KaiTi","STKaiti","楷体","Kaiti SC",Georgia,serif',
-    print: 'Georgia,"Songti SC","思源宋体","Noto Serif SC",serif',
+    print: '"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",system-ui,sans-serif',
     round: '"ZCOOL KuaiLe","STHupo","YouYuan","幼圆","KaiTi",sans-serif'
   };
   function applyFont(name, silent) {
-    var stack = FONT_STACKS[name] || FONT_STACKS.hand;
+    var stack = FONT_STACKS[name] || FONT_STACKS.print;
     document.documentElement.style.setProperty("--font-main", stack);
     if ($("fontSel")) $("fontSel").value = name;
     localStorage.setItem("tj_font", name);
     if (!silent) api("/api/prefs?font=" + encodeURIComponent(name)).catch(function () {});
   }
-  applyFont(localStorage.getItem("tj_font") || "hand", true);
+  // 墨印手账默认：正文黑体（印刷体）；老用户的「手写体」默认迁移一次，可在「外观与声音」里改回
+  if (!localStorage.getItem("tj_font_v2")) {
+    localStorage.setItem("tj_font_v2", "1");
+    if (!localStorage.getItem("tj_font") || localStorage.getItem("tj_font") === "hand") localStorage.setItem("tj_font", "print");
+  }
+  applyFont(localStorage.getItem("tj_font") || "print", true);
 
   var ACCENT_NAME = { red: "砖红", blue: "黛蓝", green: "墨绿" };
   function applyAccent(name, silent) {

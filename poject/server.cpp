@@ -224,6 +224,31 @@ const char kLoginHtml[] = R"HTML(<!DOCTYPE html>
     .auth-form { padding: 30px 22px 22px; }
     .auth-tabs { margin-bottom: 18px; }
   }
+  /* ===== 墨印手账 · 墨色品牌区 + 朱砂印章 ===== */
+  :root { --paper:#F2E9D6; --ink:#2F2720; --soft:#5F5446; --red:#A83A2A; --red2:#8A2C1E; --desk:#E4D9C0; --line:#D9CDB4; }
+  body { font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",system-ui,sans-serif; background:var(--desk); color:var(--ink); }
+  .auth { background:#FBF6EA; border:1px solid var(--line); border-radius:14px; box-shadow:6px 6px 0 rgba(47,39,32,.16); }
+  .auth-brand { background:linear-gradient(160deg,#2F2720 0%,#3A3128 60%,#443A2E 100%); color:#F2E9D6; border-right:0; }
+  .auth-brand::after { content:"手账"; position:absolute; right:26px; bottom:24px; width:58px; height:58px; border-radius:50%; border:2px solid #D39A3C; color:#FBF6EA; background:#A83A2A; display:flex; align-items:center; justify-content:center; font-family:"Noto Serif SC","Songti SC","SimSun",serif; font-weight:900; font-size:22px; letter-spacing:.08em; transform:rotate(-8deg); box-shadow:3px 3px 0 rgba(0,0,0,.22); }
+  .auth-brand .tape { background:rgba(211,154,60,.82); box-shadow:2px 2px 0 rgba(0,0,0,.18); }
+  .auth-brand .stamp { color:#F2D8B0; border-color:#D39A3C; }
+  .auth-brand .logo strong { color:#FBF6EA; font-family:"Noto Serif SC","Songti SC","SimSun",serif; font-weight:900; }
+  .auth-brand h1 { font-family:"Noto Serif SC","Songti SC","SimSun",serif; font-weight:900; color:#FBF6EA; letter-spacing:.06em; }
+  .auth-brand h1 em { color:#E8B45A; }
+  .lead { color:rgba(242,233,214,.72); }
+  .art { color:rgba(211,154,60,.5); }
+  .quote { color:#F3E2B8; background:rgba(211,154,60,.2); border:1px dashed rgba(211,154,60,.5); }
+  .features { color:rgba(242,233,214,.72); }
+  .features .fi { background:rgba(211,154,60,.16); border-color:rgba(211,154,60,.5); color:#E8B45A; }
+  .auth-form { background:#FBF6EA; }
+  .auth-form h1, .auth-form h2 { font-family:"Noto Serif SC","Songti SC","SimSun",serif; font-weight:900; letter-spacing:.04em; }
+  .auth-tabs { background:#F2E9D6; border-color:#D9CDB4; }
+  .auth-tabs a.on { background:#FBF6EA; box-shadow:2px 2px 0 rgba(47,39,32,.12); }
+  .field { background:#FFFDF8; border-color:#D9CDB4; border-radius:8px; }
+  .field:focus-within { border-color:var(--red); box-shadow:0 0 0 3px rgba(168,58,42,.10); }
+  .primary { background:var(--red); border:1px solid var(--red2); border-radius:8px; box-shadow:3px 3px 0 rgba(47,39,32,.20); font-family:"Noto Serif SC","Songti SC","SimSun",serif; font-weight:900; }
+  .primary:hover { filter:brightness(1.07); }
+  .primary:active { transform:translate(2px,2px); box-shadow:1px 1px 0 rgba(47,39,32,.20); }
 </style>
 </head>
 <body>
@@ -434,6 +459,31 @@ const char kRegisterHtml[] = R"HTML(<!DOCTYPE html>
     .auth-brand { display: none; }
     .auth-form { padding: 28px 22px 22px; }
   }
+  /* ===== 墨印手账 · 墨色品牌区 + 朱砂印章 ===== */
+  :root { --paper:#F2E9D6; --ink:#2F2720; --soft:#5F5446; --red:#A83A2A; --red2:#8A2C1E; --desk:#E4D9C0; --line:#D9CDB4; }
+  body { font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",system-ui,sans-serif; background:var(--desk); color:var(--ink); }
+  .auth { background:#FBF6EA; border:1px solid var(--line); border-radius:14px; box-shadow:6px 6px 0 rgba(47,39,32,.16); }
+  .auth-brand { background:linear-gradient(160deg,#2F2720 0%,#3A3128 60%,#443A2E 100%); color:#F2E9D6; border-right:0; }
+  .auth-brand::after { content:"手账"; position:absolute; right:26px; bottom:24px; width:58px; height:58px; border-radius:50%; border:2px solid #D39A3C; color:#FBF6EA; background:#A83A2A; display:flex; align-items:center; justify-content:center; font-family:"Noto Serif SC","Songti SC","SimSun",serif; font-weight:900; font-size:22px; letter-spacing:.08em; transform:rotate(-8deg); box-shadow:3px 3px 0 rgba(0,0,0,.22); }
+  .auth-brand .tape { background:rgba(211,154,60,.82); box-shadow:2px 2px 0 rgba(0,0,0,.18); }
+  .auth-brand .stamp { color:#F2D8B0; border-color:#D39A3C; }
+  .auth-brand .logo strong { color:#FBF6EA; font-family:"Noto Serif SC","Songti SC","SimSun",serif; font-weight:900; }
+  .auth-brand h1 { font-family:"Noto Serif SC","Songti SC","SimSun",serif; font-weight:900; color:#FBF6EA; letter-spacing:.06em; }
+  .auth-brand h1 em { color:#E8B45A; }
+  .lead { color:rgba(242,233,214,.72); }
+  .art { color:rgba(211,154,60,.5); }
+  .quote { color:#F3E2B8; background:rgba(211,154,60,.2); border:1px dashed rgba(211,154,60,.5); }
+  .features { color:rgba(242,233,214,.72); }
+  .features .fi { background:rgba(211,154,60,.16); border-color:rgba(211,154,60,.5); color:#E8B45A; }
+  .auth-form { background:#FBF6EA; }
+  .auth-form h1, .auth-form h2 { font-family:"Noto Serif SC","Songti SC","SimSun",serif; font-weight:900; letter-spacing:.04em; }
+  .auth-tabs { background:#F2E9D6; border-color:#D9CDB4; }
+  .auth-tabs a.on { background:#FBF6EA; box-shadow:2px 2px 0 rgba(47,39,32,.12); }
+  .field { background:#FFFDF8; border-color:#D9CDB4; border-radius:8px; }
+  .field:focus-within { border-color:var(--red); box-shadow:0 0 0 3px rgba(168,58,42,.10); }
+  .primary { background:var(--red); border:1px solid var(--red2); border-radius:8px; box-shadow:3px 3px 0 rgba(47,39,32,.20); font-family:"Noto Serif SC","Songti SC","SimSun",serif; font-weight:900; }
+  .primary:hover { filter:brightness(1.07); }
+  .primary:active { transform:translate(2px,2px); box-shadow:1px 1px 0 rgba(47,39,32,.20); }
 </style>
 </head>
 <body>
@@ -676,6 +726,31 @@ const char kRecoverHtml[] = R"HTML(<!DOCTYPE html>
     .auth-brand { display: none; }
     .auth-form { padding: 28px 22px 22px; }
   }
+  /* ===== 墨印手账 · 墨色品牌区 + 朱砂印章 ===== */
+  :root { --paper:#F2E9D6; --ink:#2F2720; --soft:#5F5446; --red:#A83A2A; --red2:#8A2C1E; --desk:#E4D9C0; --line:#D9CDB4; }
+  body { font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",system-ui,sans-serif; background:var(--desk); color:var(--ink); }
+  .auth { background:#FBF6EA; border:1px solid var(--line); border-radius:14px; box-shadow:6px 6px 0 rgba(47,39,32,.16); }
+  .auth-brand { background:linear-gradient(160deg,#2F2720 0%,#3A3128 60%,#443A2E 100%); color:#F2E9D6; border-right:0; }
+  .auth-brand::after { content:"手账"; position:absolute; right:26px; bottom:24px; width:58px; height:58px; border-radius:50%; border:2px solid #D39A3C; color:#FBF6EA; background:#A83A2A; display:flex; align-items:center; justify-content:center; font-family:"Noto Serif SC","Songti SC","SimSun",serif; font-weight:900; font-size:22px; letter-spacing:.08em; transform:rotate(-8deg); box-shadow:3px 3px 0 rgba(0,0,0,.22); }
+  .auth-brand .tape { background:rgba(211,154,60,.82); box-shadow:2px 2px 0 rgba(0,0,0,.18); }
+  .auth-brand .stamp { color:#F2D8B0; border-color:#D39A3C; }
+  .auth-brand .logo strong { color:#FBF6EA; font-family:"Noto Serif SC","Songti SC","SimSun",serif; font-weight:900; }
+  .auth-brand h1 { font-family:"Noto Serif SC","Songti SC","SimSun",serif; font-weight:900; color:#FBF6EA; letter-spacing:.06em; }
+  .auth-brand h1 em { color:#E8B45A; }
+  .lead { color:rgba(242,233,214,.72); }
+  .art { color:rgba(211,154,60,.5); }
+  .quote { color:#F3E2B8; background:rgba(211,154,60,.2); border:1px dashed rgba(211,154,60,.5); }
+  .features { color:rgba(242,233,214,.72); }
+  .features .fi { background:rgba(211,154,60,.16); border-color:rgba(211,154,60,.5); color:#E8B45A; }
+  .auth-form { background:#FBF6EA; }
+  .auth-form h1, .auth-form h2 { font-family:"Noto Serif SC","Songti SC","SimSun",serif; font-weight:900; letter-spacing:.04em; }
+  .auth-tabs { background:#F2E9D6; border-color:#D9CDB4; }
+  .auth-tabs a.on { background:#FBF6EA; box-shadow:2px 2px 0 rgba(47,39,32,.12); }
+  .field { background:#FFFDF8; border-color:#D9CDB4; border-radius:8px; }
+  .field:focus-within { border-color:var(--red); box-shadow:0 0 0 3px rgba(168,58,42,.10); }
+  .primary { background:var(--red); border:1px solid var(--red2); border-radius:8px; box-shadow:3px 3px 0 rgba(47,39,32,.20); font-family:"Noto Serif SC","Songti SC","SimSun",serif; font-weight:900; }
+  .primary:hover { filter:brightness(1.07); }
+  .primary:active { transform:translate(2px,2px); box-shadow:1px 1px 0 rgba(47,39,32,.20); }
 </style>
 </head>
 <body>
