@@ -102,9 +102,9 @@ std::string formatTask(const Task& task) {
 
 bool parsePriority(const std::string& text, Priority& out) {
     const std::string key = toLower(trim(text));
-    if (key == "1" || key == "h" || key == "high" || key == "高") { out = Priority::High; return true; }
-    if (key == "2" || key == "m" || key == "medium" || key == "中") { out = Priority::Medium; return true; }
-    if (key == "3" || key == "l" || key == "low" || key == "低") { out = Priority::Low; return true; }
+    if (key == "1" || key == "h" || key == "high" || key == "高" || key == "重要") { out = Priority::High; return true; }
+    if (key == "2" || key == "m" || key == "medium" || key == "中" || key == "正常") { out = Priority::Medium; return true; }
+    if (key == "3" || key == "l" || key == "low" || key == "低" || key == "不急") { out = Priority::Low; return true; }
     return false;
 }
 

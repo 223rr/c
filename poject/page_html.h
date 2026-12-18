@@ -1497,6 +1497,37 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .taglist .tagchip { color: var(--red); }
   .tag { font-size: 12px; color: #8a7c62; }
 
+  /* ---------- 更多选项（默认收起，记住偏好） ---------- */
+  var moreOptsBtn = $("moreOptsBtn");
+  function setMoreOpts(open, remember) {
+    if (!moreOptsBtn || !$("chips")) return;
+    $("chips").hidden = !open;
+    moreOptsBtn.setAttribute("aria-expanded", String(open));
+    moreOptsBtn.classList.toggle("open", open);
+    moreOptsBtn.innerHTML = (open ? "收起选项" : "更多选项") + ' <span class="mo-arrow">▾</span>';
+    if (!open) closePops();
+    if (remember) { try { localStorage.setItem("tj_moreopts", open ? "1" : "0"); } catch (err) {} }
+  }
+  if (moreOptsBtn) {
+    moreOptsBtn.addEventListener("click", function () {
+      setMoreOpts($("chips").hidden, true);
+    });
+  }
+  setMoreOpts((function () { try { return localStorage.getItem("tj_moreopts") === "1"; } catch (err) { return false; } })(), false);
+
+  /* ---------- 学生场景 placeholder 轮换 ---------- */
+  var PLACEHOLDERS = ["背 50 个单词", "初会刷题 20 道", "去快递站取件", "11 点前放下手机", "给室友带杯奶茶"];
+  var phIndex = 0;
+  function applyPlaceholder() {
+    if ($("title")) $("title").placeholder = "写点什么…比如「" + PLACEHOLDERS[phIndex] + "」";
+  }
+  applyPlaceholder();
+  setInterval(function () {
+    if (window.__liteMode) return;
+    if (document.activeElement === $("title")) return;
+    phIndex = (phIndex + 1) % PLACEHOLDERS.length;
+    applyPlaceholder();
+  }, 4200);
   /* ---------- 列表 ---------- */
   ul { list-style: none; margin: 0; padding: 0; }
   li {
@@ -3508,6 +3539,109 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     .stats-modal .foot-stats { margin: 6px 2px 14px; padding: 8px 6px 4px; }
     .stats-modal .heat-card { margin-left: 0; margin-right: 0; }
   }
+  /* ================= 更轻的首屏、更暖的小细节 & 省电模式 ================= */
+  /* 首屏：高级选项折叠 */
+  .chips[hidden] { display: none !important; }
+  .composer-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .more-opts-btn {
+    display: inline-flex; align-items: center; gap: 4px;
+    font: inherit; font-size: 12px; font-weight: 600; color: var(--ink-soft);
+    background: #FBF3E2; border: 1px dashed #DFCBA4; border-radius: 999px;
+    padding: 4px 12px; cursor: pointer;
+  }
+  .more-opts-btn:hover { color: var(--red); border-color: var(--red); background: #FFF6E0; }
+  .more-opts-btn .mo-arrow { display: inline-block; transition: transform .15s ease; }
+  .more-opts-btn.open .mo-arrow { transform: rotate(180deg); }
+  .composer-tip { font-size: 11px; color: var(--ink-muted); }
+  .seg .prio-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-right: 5px; vertical-align: 1px; }
+  .seg .prio-dot.p3 { background: var(--red); }
+  .seg .prio-dot.p2 { background: var(--gold); }
+  .seg .prio-dot.p1 { background: var(--green); }
+  /* 引导手绘 + 渐进小提示 */
+  .guide-doodle { display: block; width: 104px; height: 42px; color: #C9A87C; margin: 0 0 4px; }
+  .tip-card {
+    position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%);
+    z-index: 36; width: min(420px, calc(100vw - 24px));
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 4px 4px 0 rgba(47, 39, 32, .16);
+    padding: 12px 14px 12px; animation: tipIn .22s ease;
+  }
+  .tip-card[hidden] { display: none; }
+  @keyframes tipIn { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+  .tip-card .tip-x {
+    position: absolute; right: 6px; top: 6px; width: 28px; height: 28px;
+    border: 0; background: transparent; color: #9a8a6c; font-size: 16px; cursor: pointer; border-radius: 6px;
+  }
+  .tip-card .tip-x:hover { color: var(--red); background: rgba(168, 58, 42, .08); }
+  .tip-head { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ink); }
+  .tip-head b { font-family: var(--font-title); font-weight: 900; letter-spacing: .02em; }
+  .tip-doodle { font-size: 16px; }
+  .tip-text { margin: 6px 0 10px; font-size: 12.5px; line-height: 1.7; color: var(--ink-soft); }
+  .tip-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  .tip-btn {
+    font: inherit; font-size: 12.5px; color: var(--ink-soft); cursor: pointer;
+    background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 6px 12px;
+  }
+  .tip-btn:hover { color: var(--red); background: #FFF6E0; }
+  .tip-btn.primary {
+    color: #FFF7EC; background: var(--red); border: 1px solid var(--red-deep);
+    font-weight: 700; box-shadow: 2px 2px 0 rgba(47, 39, 32, .18);
+  }
+  .tip-btn.primary:hover { filter: brightness(1.07); color: #FFF7EC; }
+  /* 集邮减压 */
+  .buddy-skip { display: inline-block; margin-top: 8px; }
+  .buddy-stamp-note { font-size: 11.5px; color: var(--ink-muted); line-height: 1.75; margin: 10px 2px 0; }
+  /* 信箱：写给自己 / 随机信纸 */
+  .letter-mode {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+    background: #F2E9D6; border: 1px solid var(--line); border-radius: 10px;
+    padding: 3px; margin-bottom: 8px;
+  }
+  .letter-mode button {
+    font: inherit; font-size: 13px; color: var(--ink-soft); background: transparent;
+    border: 0; border-radius: 7px; padding: 6px 0; cursor: pointer;
+  }
+  .letter-mode button.on { background: #FBF6EA; color: var(--ink); font-weight: 700; box-shadow: 2px 2px 0 rgba(47, 39, 32, .12); }
+  .letter-self-hint {
+    font-size: 12px; color: #7a6340; background: #FFF8E8; border: 1px dashed #E6D2A6;
+    border-radius: 8px; padding: 7px 10px; margin: 0 0 10px; line-height: 1.6;
+  }
+  .letter-self-hint[hidden], .letter-pals[hidden], #letterTo[hidden] { display: none !important; }
+  .letter-card.mine { background: #FFF9EC; border-color: #E6D2A6; }
+  .letter-card.mine .letter-from { color: #8a6a3a; }
+  /* 设置分层：危险操作单独一区，退出登录不再刺眼 */
+  #logoutBtn { color: var(--ink-soft); }
+  .more-menu .danger-zone { border-top: 1px dashed #E2D5BA; margin-top: 4px; padding-top: 6px; }
+  .more-menu .danger-zone .grp-title { color: #B5534A; }
+  /* 周报分享按钮排 */
+  .weekly-share-row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  .weekly-share-row .tape-btn { align-self: auto; }
+  .weekly-share-row .tape-btn[hidden] { display: none; }
+  /* 移动端：贴张纸收进「我的」，不再压任务行 */
+  @media (max-width: 860px) {
+    .decor-fab { display: none !important; }
+    .paper-menu {
+      left: 10px; right: 10px; bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+      min-width: 0; transform: none; z-index: 46;
+      box-shadow: 4px -4px 0 rgba(47, 39, 32, .14), 0 12px 26px rgba(47, 39, 32, .22);
+    }
+    .paper-menu button { font-size: 14px; padding: 10px 12px; min-height: 42px; }
+    .tip-card { bottom: calc(78px + env(safe-area-inset-bottom, 0px)); }
+    .guide-doodle { width: 88px; height: 36px; }
+    .composer-tip { display: none; }
+  }
+  /* 省电极简 / 安静白纸 */
+  body.lite-mode { background-image: none !important; background-color: var(--desk) !important; }
+  body.lite-mode *, body.lite-mode *::before, body.lite-mode *::after {
+    animation: none !important; transition: none !important;
+  }
+  body.lite-mode .doodle, body.lite-mode .tape, body.lite-mode .clip,
+  body.lite-mode .decor-layer, body.lite-mode .foot-tape, body.lite-mode .confetti,
+  body.lite-mode .guide-doodle, body.lite-mode .sheet .tape,
+  body.lite-mode .desk-card::before, body.lite-mode .modal::before { display: none !important; }
+  body.lite-mode .sheet, body.lite-mode .appbar, body.lite-mode .stat-card, body.lite-mode .foot-stat { box-shadow: none !important; }
+  body.lite-mode .sheet, body.lite-mode .modal, body.lite-mode .drawer { background: #FBF6EA; }
+  .lite-hint { margin: -2px 0 10px; font-size: 11.5px; line-height: 1.7; }
 </style>
 </head>
 <body>
@@ -3562,34 +3696,39 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <button type="button" id="openShared" class="icon-btn tab-btn" title="共写：联名共享清单，一起完成任务" aria-label="共享清单"><span class="ti"><svg class="mi"><use href="#i-share"/></svg></span>共写</button>
     <button type="button" id="moreBtn" class="icon-btn tab-btn" title="更多" aria-label="更多"><span class="ti"><svg class="mi"><use href="#i-more"/></svg></span></button>
     <div class="more-menu" id="moreMenu" hidden>
-      <div class="menu-group">
-        <span class="grp-title">数据</span>
-        <button type="button" id="openTrash"><span class="ico"><svg class="mi"><use href="#i-trash"/></svg></span>回收站</button>
-        <button type="button" id="openImport"><span class="ico"><svg class="mi"><use href="#i-inbox"/></svg></span>导入任务</button>
-        <button type="button" id="openWeekly"><span class="ico"><svg class="mi"><use href="#i-chart"/></svg></span>本周周报卡片</button>
-        <a href="/api/export.md"><span class="ico"><svg class="mi"><use href="#i-file"/></svg></span>导出 Markdown</a>
-        <a href="/api/export.json"><span class="ico"><svg class="mi"><use href="#i-save"/></svg></span>导出备份 JSON</a>
-        <a href="/api/backup.txt"><span class="ico"><svg class="mi"><use href="#i-clock"/></svg></span>下载每日快照</a>
-      </div>
       <div class="menu-group mobile-only">
-        <span class="grp-title">常用功能</span>
+        <span class="grp-title">常用</span>
         <button type="button" id="menuReview"><span class="ico"><svg class="mi"><use href="#i-file"/></svg></span>写今日回顾</button>
         <button type="button" id="menuTags"><span class="ico"><svg class="mi"><use href="#i-tag"/></svg></span>标签管理</button>
         <button type="button" id="menuStats"><span class="ico"><svg class="mi"><use href="#i-pin"/></svg></span>进度足迹</button>
         <button type="button" id="menuBuddies"><span class="ico"><svg class="mi"><use href="#i-users"/></svg></span>集邮册</button>
         <button type="button" id="menuLetters"><span class="ico"><svg class="mi"><use href="#i-mail"/></svg></span>信箱</button>
         <button type="button" id="menuShared"><span class="ico"><svg class="mi"><use href="#i-share"/></svg></span>共写清单</button>
+        <button type="button" id="menuDecor"><span class="ico"><svg class="mi"><use href="#i-copy"/></svg></span>换纸面 / 贴张纸</button>
+      </div>
+      <div class="menu-group">
+        <span class="grp-title">手账与生活</span>
+        <button type="button" id="openWeekly"><span class="ico"><svg class="mi"><use href="#i-chart"/></svg></span>把本周存成图片</button>
+        <button type="button" id="focusBtn"><span class="ico"><svg class="mi"><use href="#i-candle"/></svg></span>专注模式</button>
+        <button type="button" id="openSound"><span class="ico"><svg class="mi"><use href="#i-bell"/></svg></span>外观与声音</button>
+        <button type="button" id="openTrash"><span class="ico"><svg class="mi"><use href="#i-trash"/></svg></span>回收站</button>
+      </div>
+      <div class="menu-group">
+        <span class="grp-title">备份与导出</span>
+        <button type="button" id="openImport"><span class="ico"><svg class="mi"><use href="#i-inbox"/></svg></span>导入任务</button>
+        <a href="/api/export.md"><span class="ico"><svg class="mi"><use href="#i-file"/></svg></span>导出文字稿（.md）</a>
+        <a href="/api/export.json"><span class="ico"><svg class="mi"><use href="#i-save"/></svg></span>导出备份文件（.json）</a>
+        <a href="/api/backup.txt"><span class="ico"><svg class="mi"><use href="#i-clock"/></svg></span>下载每日备份（.txt）</a>
       </div>
       <div class="menu-group">
         <span class="grp-title">账号</span>
         <button type="button" id="openAccount"><span class="ico"><svg class="mi"><use href="#i-user"/></svg></span>账号设置</button>
-        <button type="button" id="focusBtn"><span class="ico"><svg class="mi"><use href="#i-candle"/></svg></span>专注模式</button>
-        <button type="button" id="openSound"><span class="ico"><svg class="mi"><use href="#i-bell"/></svg></span>声音</button>
         <button type="button" id="openRecovery" hidden><span class="ico"><svg class="mi"><use href="#i-key"/></svg></span>密保</button>
         <button type="button" id="logoutBtn" hidden><span class="ico"><svg class="mi"><use href="#i-logout"/></svg></span>退出登录</button>
       </div>
-      <div class="menu-group">
-        <button type="button" id="deleteAccount" class="danger-item" hidden><span class="ico"><svg class="mi"><use href="#i-alert"/></svg></span>删除账号</button>
+      <div class="menu-group danger-zone">
+        <span class="grp-title">危险操作</span>
+        <button type="button" id="deleteAccount" class="danger-item" hidden><span class="ico"><svg class="mi"><use href="#i-alert"/></svg></span>删除账号（需密码确认）</button>
       </div>
     </div>
   
@@ -3633,7 +3772,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <form id="addForm" class="composer">
       <div class="quickrow">
         <label class="field">
-          <input type="text" id="title" placeholder="写点什么…试试「明天开会 ！高」"
+          <input type="text" id="title" placeholder="写点什么…比如「背 50 个单词」"
                  maxlength="200" autocomplete="off" aria-label="任务内容">
         </label>
         <button class="stamp-btn" type="submit" id="addBtn">＋ 记下</button>
@@ -3641,12 +3780,17 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       <div class="hint-err" id="hint">请写下任务内容</div>
       <div class="parsed" id="parsed"></div>
 
-      <div class="chips" id="chips">
+      <div class="composer-tools">
+        <button type="button" class="more-opts-btn" id="moreOptsBtn" aria-expanded="false" aria-controls="chips">更多选项 <span class="mo-arrow">▾</span></button>
+        <span class="composer-tip">只写内容也能记下，日期、标签以后再补</span>
+      </div>
+
+      <div class="chips" id="chips" hidden>
         <button type="button" class="chip" data-pop="popDue" id="chipDue" aria-expanded="false">
           <span class="chip-ico">📅</span><span id="chipDueText">今天</span>
         </button>
         <button type="button" class="chip" data-pop="popPriority" id="chipPriority" aria-expanded="false">
-          <span class="chip-ico">🚩</span><span id="chipPriorityText">中</span>
+          <span class="chip-ico">🚩</span><span id="chipPriorityText">正常</span>
         </button>
         <button type="button" class="chip" data-pop="popTags" id="chipTags" aria-expanded="false">
           <span class="chip-ico">🏷️</span><span id="chipTagsText">标签</span>
@@ -3666,9 +3810,9 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       <div class="pop" id="popPriority" hidden>
         <span class="pop-label">轻重缓急</span>
         <div class="seg" id="priority" role="group" aria-label="优先级">
-          <button type="button" data-v="3" aria-pressed="false">高</button>
-          <button type="button" data-v="2" aria-pressed="true">中</button>
-          <button type="button" data-v="1" aria-pressed="false">低</button>
+          <button type="button" data-v="3" aria-pressed="false"><span class="prio-dot p3"></span>重要</button>
+          <button type="button" data-v="2" aria-pressed="true"><span class="prio-dot p2"></span>正常</button>
+          <button type="button" data-v="1" aria-pressed="false"><span class="prio-dot p1"></span>不急</button>
         </div>
       </div>
       <div class="pop" id="popTags" hidden>
@@ -3910,13 +4054,14 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     </div>
 
     <div class="drawer-card">
-      <div class="dc-title"><span class="dc-dot"></span>添加搭子</div>
+      <div class="dc-title"><span class="dc-dot"></span>叫上闺蜜一起打卡 <span class="dc-note">可选，不着急</span></div>
       <form class="buddy-add" id="buddyForm">
         <input type="text" id="buddyName" placeholder="输入对方账号，如 w3602623512" maxlength="20" autocomplete="off">
         <button type="submit" class="btn-paper">贴上去</button>
       </form>
       <div class="form-err" id="buddyErr" role="alert" hidden></div>
-      <p class="dc-help">让朋友先把 TA 的账号发给你；添加后可互相盖章、写信、共写清单。</p>
+      <p class="dc-help">先自己用也完全没问题，以后想加再加。加搭子后可以互相盖章、写信、共写清单；默认只有你自己能看到打卡，随时可改。</p>
+      <button type="button" class="bc-link buddy-skip" id="buddySkip">先自己用，以后再加</button>
     </div>
 
     <div class="dc-section">
@@ -3924,6 +4069,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       <span class="dc-note" id="buddyPresence">还没有搭子，加一个一起写手账</span>
     </div>
     <ul class="buddy-list" id="buddyList"></ul>
+    <p class="buddy-stamp-note">盖章只是给搭子的一句加油（🌱 太棒了 / ☕ 辛苦了 / 🫶 加油），没有排行榜，也不会比较谁更卷。</p>
   </div>
 </aside>
 <div class="modal-backdrop" id="deskModal" role="dialog" aria-modal="true" aria-labelledby="deskTitle">
@@ -3948,18 +4094,24 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <button class="close" id="letterClose" type="button" aria-label="关闭">×</button>
   </div>
   <div class="drawer-body">
-    <div class="letter-pals" id="letterPals">
+    <div class="letter-mode" id="letterMode" role="group" aria-label="寄给谁">
+      <button type="button" data-mode="self" class="on" aria-pressed="true">写给自己</button>
+      <button type="button" data-mode="buddy" aria-pressed="false">写给搭子</button>
+    </div>
+    <p class="letter-self-hint" id="letterSelfHint">写给自己的信只有你能看到，像一页私密日记；写给自己不限次数。</p>
+    <div class="letter-pals" id="letterPals" hidden>
       <span class="lp-label">选搭子</span>
       <div class="lp-list" id="lpList"></div>
     </div>
     <form class="letter-form" id="letterForm">
-      <input type="text" id="letterTo" placeholder="点上面的搭子，或直接输入对方账号" maxlength="20" required>
-      <select id="letterStyle">
+      <input type="text" id="letterTo" placeholder="点上面的搭子，或直接输入对方账号" maxlength="20">
+      <select id="letterStyle" aria-label="信纸样式">
+        <option value="" selected>随机 / 都行</option>
         <option value="postcard">复古明信片</option>
         <option value="kraft">牛皮纸信纸</option>
         <option value="letter">素白信纸</option>
       </select>
-      <textarea id="letterText" placeholder="写一句话…（每天最多寄一封）" maxlength="400" required></textarea>
+      <textarea id="letterText" placeholder="写一句话给自己…（写给搭子每天一封，写给自己不限）" maxlength="400" required></textarea>
       <button type="submit" class="btn-seal seal-with-text" title="盖上火漆寄出"><span class="seal-ico">◉</span><span class="seal-txt">盖上火漆寄出</span></button>
     </form>
     <div class="form-err" id="letterErr" role="alert" hidden></div>
@@ -4063,6 +4215,12 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 <div class="guide-spot" id="guideSpot" hidden></div>
 <div class="guide" id="guide" hidden>
   <div class="guide-card">
+    <svg class="guide-doodle" viewBox="0 0 120 46" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M22 32c-7 0-12-4.6-12-10.4S15 11 22 11c2.6-4.6 7.4-7 12.8-7 7.6 0 13.6 4.8 15.4 11.2 1-.4 2.2-.7 3.4-.7 5.6 0 10.4 4.2 10.4 9.4S59 32 53 32z"/>
+      <path d="M88 34c0-5 4.6-9 10.4-9 1.4-4 5.4-6.6 9.6-6.6 5.4 0 9.6 3.4 10.6 8.2"/>
+      <path d="M76 36c0-3.4 2.4-6 5.8-6s5.8 2.6 5.8 6c0 2.2-1.6 3.6-3.4 3.6-1 0-1.6-.5-2-.9-.4.4-1 .9-2 .9-1.8 0-4.2-1.4-4.2-3.6z"/>
+      <circle cx="79" cy="27" r="1.6"/><circle cx="84" cy="25" r="1.6"/><circle cx="88" cy="27" r="1.6"/>
+    </svg>
     <div class="guide-step" id="guideStep">STEP 1 / 3</div>
     <h2 id="guideTitle">欢迎来到手账</h2>
     <p id="guideText"></p>
@@ -4077,6 +4235,12 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   <div class="modal sound-modal">
     <h2 id="soundTitle">外观与声音</h2>
     <p class="hint">字体、强调色与音频都会同步到你的账号</p>
+
+    <div class="set-row">
+      <span class="set-label">省电极简</span>
+      <label class="toggle"><input type="checkbox" id="liteOn"><span></span></label>
+    </div>
+    <p class="hint lite-hint">关掉手绘装饰、彩纸动效和后台轮询，留一张安静的白纸；电量低或想专注时很好用。</p>
 
     <div class="set-row">
       <span class="set-label">字体</span>
@@ -4295,6 +4459,13 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   <span class="u-text" id="undoText"></span>
   <button type="button" id="undoBtn">撤销</button>
 </div>
+
+<div class="tip-card" id="tipCard" hidden role="status" aria-live="polite">
+  <button type="button" class="tip-x" id="tipClose" aria-label="关闭小提示">×</button>
+  <div class="tip-head"><span class="tip-doodle" aria-hidden="true">🐾</span><b id="tipTitle"></b></div>
+  <p class="tip-text" id="tipText"></p>
+  <div class="tip-actions" id="tipActions"></div>
+</div>
 <div class="modal-backdrop" id="buddyProfileModal" role="dialog" aria-modal="true" aria-labelledby="buddyProfileName">
   <div class="modal drop-in buddy-profile-modal">
     <button class="close stats-close" id="buddyProfileClose" type="button" aria-label="关闭搭子主页">×</button>
@@ -4329,7 +4500,10 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       <label>遮挡词（空格分隔，含这些词的行会被涂黑）
         <input type="text" id="weeklyMask" placeholder="例如：公司名 客户名">
       </label>
-      <button type="button" class="tape-btn" id="weeklyDownload">保存图片</button>
+      <div class="weekly-share-row">
+        <button type="button" class="tape-btn" id="weeklyShare" hidden>分享给朋友</button>
+        <button type="button" class="tape-btn" id="weeklyDownload">保存图片</button>
+      </div>
     </div>
     <div class="actions-row center" style="margin-top:12px">
       <button type="button" class="tape-btn" id="weeklyDone">收好</button>
@@ -4366,7 +4540,7 @@ window.addEventListener("error", function (event) {
 });
 (function () {
   "use strict";
-  var PRIORITY_TEXT = { 1: "低", 2: "中", 3: "高" };
+  var PRIORITY_TEXT = { 1: "不急", 2: "正常", 3: "重要" };
   var SORT_TEXT = { id: "编号", priority: "轻重", date: "日期", custom: "手动" };
   var state = {
     priority: 2, sort: "id", dir: "asc", tag: "",
@@ -4487,10 +4661,10 @@ window.addEventListener("error", function (event) {
       }
     }
 
-    var p = rest.match(/[!！]{1,2}\s*(高|中|低)?/);
+    var p = rest.match(/[!！]{1,2}\s*(重要|正常|不急|高|中|低)?/);
     if (p) {
       var word = p[1];
-      priority = word === "中" ? 2 : word === "低" ? 1 : 3;
+      priority = (word === "中" || word === "正常") ? 2 : (word === "低" || word === "不急") ? 1 : 3;
       rest = rest.replace(p[0], " ");
     } else {
       var pw = rest.match(/(高优先|中优先|低优先)/);
@@ -4674,7 +4848,7 @@ window.addEventListener("error", function (event) {
     var due = $("due").value;
     $("chipDueText").textContent = due ? (due === today() ? "今天" : due.slice(5)) : "截止日";
     var pri = state.priority;
-    $("chipPriorityText").textContent = PRIORITY_TEXT[pri] || "中";
+    $("chipPriorityText").textContent = PRIORITY_TEXT[pri] || "正常";
     var tag = $("tags").value.trim();
     $("chipTagsText").textContent = tag ? tag.split(/\s+/).slice(0, 2).join(" ") : "标签";
     var rep = $("repeat").value;
@@ -4712,6 +4886,37 @@ window.addEventListener("error", function (event) {
     syncChipTexts();
   }
 
+  /* ---------- 更多选项（默认收起，记住偏好） ---------- */
+  var moreOptsBtn = $("moreOptsBtn");
+  function setMoreOpts(open, remember) {
+    if (!moreOptsBtn || !$("chips")) return;
+    $("chips").hidden = !open;
+    moreOptsBtn.setAttribute("aria-expanded", String(open));
+    moreOptsBtn.classList.toggle("open", open);
+    moreOptsBtn.innerHTML = (open ? "收起选项" : "更多选项") + ' <span class="mo-arrow">▾</span>';
+    if (!open) closePops();
+    if (remember) { try { localStorage.setItem("tj_moreopts", open ? "1" : "0"); } catch (err) {} }
+  }
+  if (moreOptsBtn) {
+    moreOptsBtn.addEventListener("click", function () {
+      setMoreOpts($("chips").hidden, true);
+    });
+  }
+  setMoreOpts((function () { try { return localStorage.getItem("tj_moreopts") === "1"; } catch (err) { return false; } })(), false);
+
+  /* ---------- 学生场景 placeholder 轮换 ---------- */
+  var PLACEHOLDERS = ["背 50 个单词", "初会刷题 20 道", "去快递站取件", "11 点前放下手机", "给室友带杯奶茶"];
+  var phIndex = 0;
+  function applyPlaceholder() {
+    if ($("title")) $("title").placeholder = "写点什么…比如「" + PLACEHOLDERS[phIndex] + "」";
+  }
+  applyPlaceholder();
+  setInterval(function () {
+    if (window.__liteMode) return;
+    if (document.activeElement === $("title")) return;
+    phIndex = (phIndex + 1) % PLACEHOLDERS.length;
+    applyPlaceholder();
+  }, 4200);
   /* ---------- 列表 ---------- */
   function emptyArt() {
     var NS = "http://www.w3.org/2000/svg";
@@ -4746,7 +4951,7 @@ window.addEventListener("error", function (event) {
     li.appendChild(handle);
 
     var bar = el("span", "prio-bar p" + task.priority);
-    bar.title = "优先级：" + (PRIORITY_TEXT[task.priority] || "中");
+    bar.title = "优先级：" + (PRIORITY_TEXT[task.priority] || "正常");
     li.appendChild(bar);
 
     var check = el("button", "check", "✓");
@@ -5010,6 +5215,7 @@ window.addEventListener("error", function (event) {
         saveSnapshot(data.tasks);
         clearOfflineBanner();
         updateDueBanner(data.tasks);
+        maybeProgressiveTip(data.stats);
       })
       .catch(function (err) {
         if (applySnapshotOffline()) return;
@@ -5040,6 +5246,8 @@ window.addEventListener("error", function (event) {
         if (typeof loadRails === "function") loadRails(data.tasks, stats);
         setStatus(q ? "找到 " + list.length + " 条" : "");
         if (!q) updateDueBanner(data.tasks);
+        maybeProgressiveTip(stats);
+        maybeProgressiveTip(stats);
 
         // 全部勾完时，自动弹出今日复盘
         var allDone = list.length > 0 && list.every(function (task) { return task.done; });
@@ -5561,7 +5769,7 @@ window.addEventListener("error", function (event) {
         var li = document.createElement("li");
         li.appendChild(el("span", "t-title", item.title));
         li.appendChild(el("span", "t-meta",
-                           (PRIORITY_TEXT[item.priority] || "中") + (item.due ? " · " + item.due : "")));
+                           (PRIORITY_TEXT[item.priority] || "正常") + (item.due ? " · " + item.due : "")));
 
         var restore = el("button", "", "恢复");
         restore.type = "button";
@@ -5761,7 +5969,7 @@ window.addEventListener("error", function (event) {
   $("tagClose").addEventListener("click", closeTags);
   $("tagBack").addEventListener("click", closeTags);
   /* ---------- 手账搭子 ---------- */
-  var STAMP_TEXT = { great: "👍 太棒了", fire: "🔥 卷王", hug: "🫶 加油" };
+  var STAMP_TEXT = { great: "🌱 太棒了", fire: "☕ 辛苦了", hug: "🫶 加油" };
 
   function syncBottomNav(id) {
     var map = { openStats: "stats", openBuddies: "buddies", openLetters: "letters" };
@@ -5882,7 +6090,9 @@ window.addEventListener("error", function (event) {
         letter.type = "button";
         letter.addEventListener("click", function () {
           openLetters();
+          setLetterMode("buddy");
           $("letterTo").value = item.name;
+          $("letterText").focus();
         });
         links.appendChild(letter);
         var dispatchBtn = el("button", "bc-link", "派活");
@@ -5933,7 +6143,7 @@ window.addEventListener("error", function (event) {
     var state = $("privacyState");
     if (state) {
       state.textContent = key === "private"
-        ? "🔒 你已完全隐身，搭子看不到你的任何打卡数据。"
+        ? "🔒 只有你能看到你的打卡，随时可以改。"
         : key === "public"
           ? "🌿 公开：任何人都能看到你今天的完成数和连续天数。"
           : "👀 仅搭子可见：搭子能看到你今天完成几项、连续几天，看不到具体任务。";
@@ -5963,6 +6173,12 @@ window.addEventListener("error", function (event) {
     });
   }
 
+  if ($("buddySkip")) {
+    $("buddySkip").addEventListener("click", function () {
+      closeBuddies();
+      setStatus("先用着，想加搭子时来「集邮册」随时加", "ok");
+    });
+  }
   var myAccountName = "";
   function copyText(text, okMessage) {
     if (!text) return;
@@ -6584,6 +6800,35 @@ window.addEventListener("error", function (event) {
   if ($("letterTo")) {
     $("letterTo").addEventListener("input", syncLetterPals);
   }
+  var letterMode = "self";
+  function setLetterMode(mode) {
+    letterMode = mode === "buddy" ? "buddy" : "self";
+    var self = letterMode === "self";
+    if ($("letterPals")) $("letterPals").hidden = self;
+    if ($("letterSelfHint")) $("letterSelfHint").hidden = !self;
+    if ($("letterTo")) {
+      $("letterTo").hidden = self;
+      if (self) $("letterTo").value = "";
+    }
+    Array.prototype.forEach.call(document.querySelectorAll("#letterMode button"), function (btn) {
+      var on = btn.dataset.mode === letterMode;
+      btn.classList.toggle("on", on);
+      btn.setAttribute("aria-pressed", String(on));
+    });
+    if ($("letterText")) {
+      $("letterText").placeholder = self
+        ? "写一句话给自己…（写给自己不限次数）"
+        : "写一句话给搭子…（同一位搭子每天一封）";
+    }
+  }
+  if ($("letterMode")) {
+    $("letterMode").addEventListener("click", function (event) {
+      var btn = event.target.closest("button[data-mode]");
+      if (!btn) return;
+      setLetterMode(btn.dataset.mode);
+      if (btn.dataset.mode === "buddy") renderLetterPals();
+    });
+  }
   function openLetters() {
     closeAllDrawers();
     setTabActive("openLetters");
@@ -6620,6 +6865,7 @@ window.addEventListener("error", function (event) {
       if (data.paper) applyPaper(data.paper, true);
       if (data.font) applyFont(data.font, true);
       if (data.accent) applyAccent(data.accent, true);
+      if (data.lite !== undefined && data.lite !== "") applyLite(data.lite === "1", true);
       if (data.mark && MARK_NAME[data.mark]) {
         savedMark = data.mark;
         setMarkVisual(data.mark);
@@ -6672,10 +6918,10 @@ window.addEventListener("error", function (event) {
         var empty = document.createElement("li");
         empty.className = "buddy-meta";
         empty.appendChild(emptyArt("mail"));
-        empty.appendChild(el("div", "", "信箱是空的，先给搭子寄一张吧"));
+        empty.appendChild(el("div", "", "信箱是空的。先写一句给自己，或给搭子寄一张。"));
         var writeBtn = el("button", "empty-action", "写第一封信");
         writeBtn.type = "button";
-        writeBtn.addEventListener("click", function () { $("letterTo").focus(); });
+        writeBtn.addEventListener("click", function () { setLetterMode("self"); $("letterText").focus(); });
         empty.appendChild(writeBtn);
         list.appendChild(empty);
         return;
@@ -6684,7 +6930,8 @@ window.addEventListener("error", function (event) {
         var li = document.createElement("li");
         li.className = "letter-card";
         li.setAttribute("data-style", item.style || "postcard");
-        li.appendChild(el("div", "letter-from", item.from + " · " + item.date));
+        li.classList.toggle("mine", !!item.mine);
+        li.appendChild(el("div", "letter-from", item.mine ? "写给自己的信 · " + item.date : item.from + " · " + item.date));
         li.appendChild(el("div", "letter-text", item.text));
         list.appendChild(li);
       });
@@ -6693,9 +6940,16 @@ window.addEventListener("error", function (event) {
 
   $("letterForm").addEventListener("submit", function (event) {
     event.preventDefault();
-    var to = $("letterTo").value.trim();
+    var self = letterMode === "self";
+    var to = self ? "@me" : $("letterTo").value.trim();
     var text = $("letterText").value.trim();
-    if (!to || !text) return;
+    $("letterErr").hidden = true;
+    if (!self && !to) {
+      $("letterErr").hidden = false;
+      $("letterErr").textContent = "先选一位搭子，或输入对方账号";
+      return;
+    }
+    if (!text) return;
     var path = "/api/letter/send?to=" + encodeURIComponent(to) +
                "&style=" + encodeURIComponent($("letterStyle").value) +
                "&text=" + encodeURIComponent(text);
@@ -6704,7 +6958,7 @@ window.addEventListener("error", function (event) {
       $("letterText").value = "";
       sfxWhoosh();
       flyDove();
-      setStatus("信已寄出 ✉", "ok");
+      setStatus(self ? "写给自己的信收好了 ✉" : "信已寄出 ✉", "ok");
       var form = event.target.closest("form");
       if (form) {
         var seal = form.querySelector(".btn-seal");
@@ -6717,6 +6971,12 @@ window.addEventListener("error", function (event) {
       $("letterErr").textContent = err.message || "寄信失败";
     });
   });
+  if ($("buddySkip")) {
+    $("buddySkip").addEventListener("click", function () {
+      closeBuddies();
+      setStatus("先用着，想加搭子时来「集邮册」随时加", "ok");
+    });
+  }
   $("buddyForm").addEventListener("submit", function (event) {
     event.preventDefault();
     var name = $("buddyName").value.trim();
@@ -7838,6 +8098,13 @@ window.addEventListener("error", function (event) {
   if ($("mqReview")) $("mqReview").addEventListener("click", openReview);
   if ($("mqStats")) $("mqStats").addEventListener("click", openStats);
   if ($("mqBuddies")) $("mqBuddies").addEventListener("click", openBuddies);
+  if ($("menuDecor")) {
+    $("menuDecor").addEventListener("click", function () {
+      $("moreMenu").hidden = true;
+      // 等这次点击冒泡结束再打开纸面菜单，避免被 document 的「点外面关闭」立刻收起
+      setTimeout(function () { if ($("paperMenu")) $("paperMenu").hidden = false; }, 0);
+    });
+  }
   /* ---------- 自定义排序：拖拽 ---------- */
   var dragTaskId = 0;
 
@@ -8327,6 +8594,7 @@ window.addEventListener("error", function (event) {
       if (!profileBuddy) return;
       $("buddyProfileModal").classList.remove("show");
       openLetters();
+      setLetterMode("buddy");
       $("letterTo").value = profileBuddy.name;
       $("letterText").focus();
     });
@@ -8585,6 +8853,22 @@ window.addEventListener("error", function (event) {
       localStorage.setItem("tj_weekly_mask", this.value);
       drawWeekly();
     });
+    if (navigator.canShare && $("weeklyShare")) {
+      $("weeklyShare").hidden = false;
+      $("weeklyShare").addEventListener("click", function () {
+        var cv = $("weeklyCanvas");
+        if (!cv || !weeklyData) return;
+        cv.toBlob(function (blob) {
+          if (!blob) return;
+          var file = new File([blob], "任务手账周报-" + weeklyData.dates[0] + ".png", { type: "image/png" });
+          if (navigator.canShare({ files: [file] })) {
+            navigator.share({ files: [file], title: "我的本周手账周报", text: "这周的小事，都贴进手账啦" }).catch(function () {});
+          } else {
+            toast("这个浏览器不支持直接分享，点「保存图片」也可以", "ok");
+          }
+        }, "image/png");
+      });
+    }
     $("weeklyDownload").addEventListener("click", function () {
       var cv = $("weeklyCanvas");
       if (!cv || !weeklyData) return;
@@ -8649,9 +8933,9 @@ window.addEventListener("error", function (event) {
 
   /* ---------- 首次引导 ---------- */
   var GUIDE_STEPS = [
-    { title: "先写一条任务", text: "在输入框写一句话，点「记下」就是一条任务；「明天开会 ！高」这种写法会自动识别时间和优先级。", target: "#title" },
-    { title: "找人一起坚持", text: "顶部「集邮」里输入对方账号互加搭子（还没搭子时这里先空着，加完才会出现手账桌），可以互相盖章、看今天谁在写。", target: "#openBuddies" },
-    { title: "写信，不是聊天", text: "「信箱」可以寄明信片；「共写」能建联名清单，把任务分给搭子。", target: "#openLetters" }
+    { title: "先写一件最小的小事", text: "不用想太多：背 10 个单词、把快递取回来、11 点前放下手机……写一句就好。", target: "#title" },
+    { title: "点「记下」贴进手账", text: "写好后点「＋ 记下」，它就会出现在今天的清单里；日期、标签这些选项先不用管，以后想加再加。", target: "#addBtn" },
+    { title: "做完点一下圆圈", text: "每完成一件，点任务前面的圆圈：纸面会落下一枚小印章和彩纸。集邮、信箱这些，等你完成两件再慢慢看。", target: "#tasks" }
   ];
   var guideIndex = 0;
   function showGuideStep() {
@@ -8686,10 +8970,134 @@ window.addEventListener("error", function (event) {
   }
   $("guideSkip").addEventListener("click", closeGuide);
   $("guideNext").addEventListener("click", function () {
-    if (guideIndex >= GUIDE_STEPS.length - 1) { closeGuide(); return; }
+    if (guideIndex >= GUIDE_STEPS.length - 1) { closeGuide(); if ($("title")) $("title").focus(); return; }
     guideIndex += 1;
     showGuideStep();
   });
+  /* ---------- 手账小提示：完成 1 / 2 / 4 件后渐进出现 ---------- */
+  var tipSeen = false;
+  var TIP_DEFS = [
+    { key: "foot", need: 1,
+      title: "第一枚脚印点亮了",
+      text: "去「进度足迹」看看这周的脚印吧——1 周视图里，今天会亮起来。",
+      actions: [["看看足迹", function () { openStats(); }], ["知道啦", null]] },
+    { key: "buddies", need: 2,
+      title: "想和闺蜜一起打卡吗？",
+      text: "集邮册里可以叫上她互相盖个章。默认完全私密，只有你能看到打卡；先自己用也完全没问题。",
+      actions: [["去集邮册", function () { openBuddies(); }], ["先自己用", null]] },
+    { key: "letters", need: 4,
+      title: "心里有话，也可以写给自己",
+      text: "信箱支持写一封只有自己能看到的私密信；写给搭子是可选项。",
+      actions: [["写给自己", function () { openLetters(); setLetterMode("self"); }], ["先看看", null]] }
+  ];
+  function hideTip() {
+    if ($("tipCard")) $("tipCard").hidden = true;
+    tipSeen = true;
+  }
+  function showTip(def) {
+    if (!$("tipCard")) return;
+    tipSeen = true;
+    $("tipCard").dataset.key = def.key;
+    $("tipTitle").textContent = def.title;
+    $("tipText").textContent = def.text;
+    var box = $("tipActions");
+    box.innerHTML = "";
+    def.actions.forEach(function (pair) {
+      var btn = el("button", pair[1] ? "tip-btn primary" : "tip-btn", pair[0]);
+      btn.type = "button";
+      btn.addEventListener("click", function () {
+        try { localStorage.setItem("tj_tip_" + def.key, "1"); } catch (err) {}
+        hideTip();
+        if (pair[1]) pair[1]();
+      });
+      box.appendChild(btn);
+    });
+    $("tipCard").hidden = false;
+  }
+  if ($("tipClose")) {
+    $("tipClose").addEventListener("click", function () {
+      var key = $("tipCard").dataset.key || "";
+      if (key) { try { localStorage.setItem("tj_tip_" + key, "1"); } catch (err) {} }
+      hideTip();
+    });
+  }
+  function maybeProgressiveTip(stats) {
+    if (!stats || tipSeen || !$("tipCard")) return;
+    if ($("guide") && !$("guide").hidden) return;
+    var done = stats.done || 0;
+    if (done < 1) return;
+    for (var i = 0; i < TIP_DEFS.length; i++) {
+      var def = TIP_DEFS[i];
+      if (done < def.need) continue;
+      var seen = false;
+      try { seen = localStorage.getItem("tj_tip_" + def.key) === "1"; } catch (err) {}
+      if (seen) continue;
+      showTip(def);
+      return;
+    }
+  }
+  /* ---------- 手账小提示：完成 1 / 2 / 4 件后渐进出现 ---------- */
+  var tipSeen = false;
+  var TIP_DEFS = [
+    { key: "foot", need: 1,
+      title: "第一枚脚印点亮了",
+      text: "去「进度足迹」看看这周的脚印吧——1 周视图里，今天会亮起来。",
+      actions: [["看看足迹", function () { openStats(); }], ["知道啦", null]] },
+    { key: "buddies", need: 2,
+      title: "想和闺蜜一起打卡吗？",
+      text: "集邮册里可以叫上她互相盖个章。默认完全私密，只有你能看到打卡；先自己用也完全没问题。",
+      actions: [["去集邮册", function () { openBuddies(); }], ["先自己用", null]] },
+    { key: "letters", need: 4,
+      title: "心里有话，也可以写给自己",
+      text: "信箱支持写一封只有自己能看到的私密信；写给搭子是可选项。",
+      actions: [["写给自己", function () { openLetters(); setLetterMode("self"); }], ["先看看", null]] }
+  ];
+  function hideTip() {
+    if ($("tipCard")) $("tipCard").hidden = true;
+    tipSeen = true;
+  }
+  function showTip(def) {
+    if (!$("tipCard")) return;
+    tipSeen = true;
+    $("tipCard").dataset.key = def.key;
+    $("tipTitle").textContent = def.title;
+    $("tipText").textContent = def.text;
+    var box = $("tipActions");
+    box.innerHTML = "";
+    def.actions.forEach(function (pair) {
+      var btn = el("button", pair[1] ? "tip-btn primary" : "tip-btn", pair[0]);
+      btn.type = "button";
+      btn.addEventListener("click", function () {
+        try { localStorage.setItem("tj_tip_" + def.key, "1"); } catch (err) {}
+        hideTip();
+        if (pair[1]) pair[1]();
+      });
+      box.appendChild(btn);
+    });
+    $("tipCard").hidden = false;
+  }
+  if ($("tipClose")) {
+    $("tipClose").addEventListener("click", function () {
+      var key = $("tipCard").dataset.key || "";
+      if (key) { try { localStorage.setItem("tj_tip_" + key, "1"); } catch (err) {} }
+      hideTip();
+    });
+  }
+  function maybeProgressiveTip(stats) {
+    if (!stats || tipSeen || !$("tipCard")) return;
+    if ($("guide") && !$("guide").hidden) return;
+    var done = stats.done || 0;
+    if (done < 1) return;
+    for (var i = 0; i < TIP_DEFS.length; i++) {
+      var def = TIP_DEFS[i];
+      if (done < def.need) continue;
+      var seen = false;
+      try { seen = localStorage.getItem("tj_tip_" + def.key) === "1"; } catch (err) {}
+      if (seen) continue;
+      showTip(def);
+      return;
+    }
+  }
   function maybeShowGuide() {
     if (!window.TJ_MULTI || localStorage.getItem("tj_guide_seen")) return;
     // 本地没记录时问一下服务端：看过就只写回本地，不再打扰
@@ -8780,6 +9188,23 @@ window.addEventListener("error", function (event) {
       });
     });
   }
+  /* ---------- 省电极简 / 安静白纸 ---------- */
+  var liteMode = false;
+  function applyLite(on, silent) {
+    liteMode = !!on;
+    window.__liteMode = liteMode;
+    document.body.classList.toggle("lite-mode", liteMode);
+    try { localStorage.setItem("tj_lite", liteMode ? "1" : "0"); } catch (err) {}
+    if ($("liteOn")) $("liteOn").checked = liteMode;
+    if (!silent && window.TJ_MULTI) api("/api/prefs?lite=" + (liteMode ? "1" : "0")).catch(function () {});
+  }
+  if ($("liteOn")) {
+    $("liteOn").addEventListener("change", function () {
+      applyLite(this.checked);
+      toast(this.checked ? "已切到省电极简，安静写一会儿" : "已恢复手绘装饰", "ok");
+    });
+  }
+  applyLite((function () { try { return localStorage.getItem("tj_lite") === "1"; } catch (err) { return false; } })(), true);
   /* ---------- 声音 ---------- */
   var sound = {
     sfx: localStorage.getItem("tj_sfx") !== "0",

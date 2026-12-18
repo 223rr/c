@@ -1670,6 +1670,15 @@ self.addEventListener("fetch", function (event) {
                         saveRecovery(baseDir, items);
                     }
 
+                    // 新账号默认「完全私密」：只有自己能看到打卡，社恐也能安心用，之后随时可改
+                    {
+                        const std::string newDir = userDataDir(baseDir, sanitizeUser(key));
+                        ensureDir(newDir);
+                        std::map<std::string, std::string> newPrefs = loadPrefs(newDir + TJ_SEP + "tasks.txt");
+                        if (newPrefs.find("privacy") == newPrefs.end()) newPrefs["privacy"] = "private";
+                        savePrefs(newDir + TJ_SEP + "tasks.txt", newPrefs);
+                    }
+
                     // 注册不自动登录，引导用户回登录页
                     respond(client, 200, "OK", "application/json", "{\"ok\":true}");
                 }
@@ -2452,6 +2461,7 @@ self.addEventListener("fetch", function (event) {
             saveAppearance("font", {"hand", "print", "round"});
             saveAppearance("accent", {"red", "blue", "green"});
             saveAppearance("mark", {"dot", "heart", "clover", "paw", "star"});
+            saveAppearance("lite", {"0", "1"});
             // 手账桌「收工」：记录今天已结束在场（空值=回到桌前）
             for (const auto& item : query) {
                 if (item.first != "offdesk") continue;
@@ -2479,13 +2489,14 @@ self.addEventListener("fetch", function (event) {
             if (prefs.count("email")) email = prefs["email"];
             std::string tagList;
             if (prefs.count("tags")) tagList = prefs["tags"];
-            std::string paperPref, fontPref, accentPref, guidedPref, offDeskPref, markPref;
+            std::string paperPref, fontPref, accentPref, guidedPref, offDeskPref, markPref, litePref;
             if (prefs.count("paper") && !prefs["paper"].empty()) paperPref = prefs["paper"];
             if (prefs.count("font") && !prefs["font"].empty()) fontPref = prefs["font"];
             if (prefs.count("accent") && !prefs["accent"].empty()) accentPref = prefs["accent"];
             if (prefs.count("guided")) guidedPref = prefs["guided"];
             if (prefs.count("offdesk")) offDeskPref = prefs["offdesk"];
             if (prefs.count("mark")) markPref = prefs["mark"];
+            if (prefs.count("lite")) litePref = prefs["lite"];
             respond(client, 200, "OK", "application/json",
                     "{\"privacy\":\"" + jsonEscape(privacy) + "\",\"email\":\"" + jsonEscape(email) +
                     "\",\"tags\":\"" + jsonEscape(tagList) +
@@ -2495,6 +2506,7 @@ self.addEventListener("fetch", function (event) {
                     "\",\"guided\":\"" + jsonEscape(guidedPref) +
                     "\",\"offdesk\":\"" + jsonEscape(offDeskPref) +
                     "\",\"mark\":\"" + jsonEscape(markPref) +
+                    "\",\"lite\":\"" + jsonEscape(litePref) +
                     "\",\"me\":\"" + jsonEscape(currentUser) + "\"}");
         } else if (path == "/api/letters") {
             std::ostringstream out;
@@ -2513,48 +2525,60 @@ self.addEventListener("fetch", function (event) {
                 out << "{\"from\":\"" << jsonEscape(from) << "\""
                     << ",\"date\":\"" << jsonEscape(day) << "\""
                     << ",\"style\":\"" << jsonEscape(style) << "\""
+                    << ",\"mine\":" << (from == currentUser ? "true" : "false")
                     << ",\"text\":\"" << jsonEscape(unescapeLine(text)) << "\"}";
             }
             out << "]}";
             respond(client, 200, "OK", "application/json", out.str());
         } else if (path == "/api/letter/send") {
-            const std::string to = trim(queryValue(query, "to"));
+            std::string to = trim(queryValue(query, "to"));
             std::string text = queryValue(query, "text");
             std::string style = trim(queryValue(query, "style"));
+            // 写给自己的私密信：to 传 @me / self / 自己的账号
+            const bool selfLetter = (to == "@me" || to == "self" || to == currentUser);
+            if (selfLetter) to = currentUser;
             if (!multiUser || currentUser.empty()) {
                 respond(client, 401, "Unauthorized", "application/json", errorJson("login required"));
-            } else if (users.find(to) == users.end() || to == currentUser) {
+            } else if (!selfLetter && users.find(to) == users.end()) {
                 respond(client, 400, "Bad Request", "application/json", errorJson("收件人不存在"));
             } else if (text.empty()) {
                 respond(client, 400, "Bad Request", "application/json", errorJson("写点内容再寄"));
-            } else if (privacyOf(baseDir, to) == "private") {
-                respond(client, 403, "Forbidden", "application/json", errorJson("对方开启了完全私密"));
+            } else if (!selfLetter && privacyOf(baseDir, to) == "private") {
+                respond(client, 403, "Forbidden", "application/json", errorJson("对方开启了完全私密，暂时收不到信"));
             } else {
-                if (style != "postcard" && style != "kraft" && style != "letter") style = "postcard";
+                // 信纸「随机 / 都行」：没选或选了随机就按日期轮换一种
+                if (style != "postcard" && style != "kraft" && style != "letter") {
+                    static const char* kStyles[] = {"postcard", "kraft", "letter"};
+                    const std::time_t nowT = std::time(nullptr);
+                    style = kStyles[static_cast<std::size_t>(nowT) % 3];
+                }
                 if (text.size() > 400) text.resize(400);
-                // 同一对好友每天最多寄一封，避免刷屏
                 const std::string targetDir = userDataDir(baseDir, sanitizeUser(to));
                 ensureDir(targetDir);
                 const std::string todayStr = localDateString();
                 bool duplicated = false;
-                for (const std::string& line : loadLetters(targetDir + TJ_SEP + "tasks.txt")) {
-                    const std::size_t firstTab = line.find('\t');
-                    if (firstTab == std::string::npos || line.substr(0, firstTab) != currentUser) continue;
-                    const std::size_t secondTab = line.find('\t', firstTab + 1);
-                    if (secondTab == std::string::npos) continue;
-                    if (line.substr(firstTab + 1, secondTab - firstTab - 1) == todayStr) {
-                        duplicated = true;
-                        break;
+                // 写给自己的信不限次数；给搭子的信同一对好友每天最多一封，避免刷屏
+                if (!selfLetter) {
+                    for (const std::string& line : loadLetters(targetDir + TJ_SEP + "tasks.txt")) {
+                        const std::size_t firstTab = line.find('\t');
+                        if (firstTab == std::string::npos || line.substr(0, firstTab) != currentUser) continue;
+                        const std::size_t secondTab = line.find('\t', firstTab + 1);
+                        if (secondTab == std::string::npos) continue;
+                        if (line.substr(firstTab + 1, secondTab - firstTab - 1) == todayStr) {
+                            duplicated = true;
+                            break;
+                        }
                     }
                 }
                 if (duplicated) {
-                    respond(client, 429, "Too Many Requests", "application/json", errorJson("今天已经寄过一封了"));
+                    respond(client, 429, "Too Many Requests", "application/json", errorJson("今天已经给 TA 寄过一封了，明天再写吧"));
                 } else {
                     appendLetter(targetDir + TJ_SEP + "tasks.txt",
                                  currentUser + "\t" + todayStr + "\t" + style + "\t" + escapeLine(text));
-                    respond(client, 200, "OK", "application/json", "{\"ok\":true}");
+                    respond(client, 200, "OK", "application/json", "{\"ok\":true,\"self\":" + std::string(selfLetter ? "true" : "false") + "}");
                 }
-            }        } else if (path == "/api/shared/create") {
+            }
+        } else if (path == "/api/shared/create") {
             const std::string name = trim(queryValue(query, "name"));
             if (!multiUser || currentUser.empty()) {
                 respond(client, 401, "Unauthorized", "application/json", errorJson("login required"));
@@ -2739,7 +2763,8 @@ self.addEventListener("fetch", function (event) {
                     notes << "{\"task\":" << (taskId.empty() ? "0" : taskId)
                           << ",\"from\":\"" << jsonEscape(from) << "\""
                           << ",\"date\":\"" << jsonEscape(day) << "\""
-                          << ",\"text\":\"" << jsonEscape(unescapeLine(text)) << "\"}";
+                          << ",\"mine\":" << (from == currentUser ? "true" : "false")
+                    << ",\"text\":\"" << jsonEscape(unescapeLine(text)) << "\"}";
                 }
                 notes << "],\"me\":\"" << jsonEscape(currentUser) << "\"}";
                 respond(client, 200, "OK", "application/json", body + notes.str());
