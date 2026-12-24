@@ -3921,6 +3921,95 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
 
 
+  /* ---------- 搭子 2.0：搭子名片 / 同目标 / 一起写 / 拉黑 ---------- */
+  .bk-row { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+  .bk-row label { font-size: 11.5px; color: var(--ink-soft); width: 58px; flex: 0 0 auto; font-weight: 600; }
+  .bk-row select, .bk-row input {
+    flex: 1 1 auto; min-width: 0; font: inherit; font-size: 12.5px; color: var(--ink);
+    background: #FFFDF7; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; outline: none;
+  }
+  .bk-row select:focus, .bk-row input:focus { border-color: var(--red); }
+  .bk-switch { margin: 6px 0 8px; padding: 8px 10px; }
+  .bk-switch b { font-size: 12px; }
+  .bk-switch span { font-size: 10.5px; }
+  .buddy-card-edit .btn-paper { font-size: 12px; padding: 6px 14px; }
+  .discover-goals { display: flex; flex-wrap: wrap; gap: 5px; margin: 2px 0 8px; }
+  .discover-goals button { font: inherit; font-size: 11.5px; color: var(--ink-soft); background: #FBF3E2; border: 1px solid #E6DCC2; border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+  .discover-goals button.on { background: var(--red); color: #FFF7EC; border-color: var(--red); font-weight: 700; }
+  .discover-list { display: flex; flex-direction: column; gap: 7px; }
+  .discover-empty { font-size: 11.5px; color: var(--ink-muted); line-height: 1.7; padding: 4px 2px 2px; }
+  .discover-item { display: flex; align-items: center; gap: 8px; background: #FFFDF7; border: 1px solid var(--line); border-radius: 10px; padding: 7px 9px; }
+  .discover-item .di-av { width: 30px; height: 30px; border-radius: 8px; background: linear-gradient(160deg, #c98a5a, #a8673c); color: #FFF7EA; font: 900 13px/1 var(--font-title); display: grid; place-items: center; flex: 0 0 auto; }
+  .discover-item .di-main { flex: 1 1 auto; min-width: 0; }
+  .discover-item .di-name { font-size: 12.5px; font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .discover-item .di-goal { font-size: 10px; color: var(--red-deep); background: #FBF1E4; border: 1px solid #EBD8C0; border-radius: 999px; padding: 0 7px; font-weight: 700; }
+  .discover-item .di-desk { font-size: 10px; color: #55643f; background: #EDF1E4; border-radius: 999px; padding: 0 7px; font-weight: 700; }
+  .discover-item .di-bio { font-size: 11px; color: var(--ink-muted); line-height: 1.5; margin-top: 1px; overflow-wrap: anywhere; }
+  .discover-item .di-add { flex: 0 0 auto; font: inherit; font-size: 11.5px; font-weight: 700; color: var(--red-deep); background: #FFF9EF; border: 1px solid #E0C9B6; border-radius: 8px; padding: 5px 10px; cursor: pointer; box-shadow: 1px 1px 0 rgba(47, 39, 32, .10); }
+  .discover-item .di-add:disabled { opacity: .55; cursor: default; }
+  .bc-goal { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 3px; }
+  .bc-goal .bc-goal-pill { font-size: 10.5px; font-weight: 700; color: var(--red-deep); background: #FBF1E4; border: 1px solid #EBD8C0; border-radius: 999px; padding: 0 7px; }
+  .bc-goal .bc-bio { font-size: 11px; color: var(--ink-muted); line-height: 1.5; overflow-wrap: anywhere; }
+  /* 自习桌 · 一起写 */
+  .desk-together { font-size: 12px; color: #6b5a3e; background: #FFF9EC; border: 1px dashed #E2CBA0; border-radius: 9px; padding: 7px 10px; margin: 0 0 10px; line-height: 1.65; }
+  .desk-together b { color: #8c2f22; }
+  .desk-actions { flex-wrap: wrap; }
+  #deskFocus { background: var(--blue); border-color: #26374a; }
+  /* 月报与情绪报告 */
+  .modal.report-modal { max-width: 820px; }
+  .report-head { display: flex; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+  .report-nav { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; background: #F2E9D6; border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+  .report-nav button { width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: var(--ink-soft); font-size: 16px; cursor: pointer; }
+  .report-nav button:hover { background: #FBF6EA; color: var(--red); }
+  .report-nav button:disabled { opacity: .35; cursor: default; }
+  .report-nav span { font-size: 12.5px; font-weight: 700; color: var(--ink); padding: 0 6px; min-width: 92px; text-align: center; }
+  .report-lead { font-family: var(--font-title); font-size: 15px; line-height: 1.85; color: #4a3b2a; background: #FFF9EC; border: 1px dashed #E2CBA0; border-radius: 11px; padding: 10px 13px; margin: 10px 0 12px; }
+  .report-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+  .report-stat { background: #FFFDF7; border: 1px solid var(--line); border-radius: 11px; padding: 10px 8px; text-align: center; }
+  .report-stat b { display: block; font-family: var(--font-title); font-weight: 900; font-size: 24px; color: #8c2f22; line-height: 1.2; }
+  .report-stat span { font-size: 11px; color: var(--ink-muted); }
+  .report-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .report-card { background: #FFFDF7; border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; margin-bottom: 10px; }
+  .report-grid .report-card { margin-bottom: 0; }
+  .report-card h3 { font-family: var(--font-title); font-size: 14px; font-weight: 900; color: var(--ink); margin: 0 0 8px; letter-spacing: .02em; }
+  .report-empty { text-align: center; padding: 18px 10px 12px; }
+  .report-empty[hidden] { display: none; }
+  .report-empty .re-ic { font-size: 34px; margin-bottom: 6px; }
+  .report-empty b { display: block; font-family: var(--font-title); font-size: 15px; color: var(--ink); margin-bottom: 4px; }
+  .report-empty p { font-size: 12px; color: var(--ink-soft); line-height: 1.7; margin: 0 0 10px; }
+  .rm-bars { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+  .rm-row { display: flex; align-items: center; gap: 7px; font-size: 12px; }
+  .rm-row .rm-e { width: 22px; text-align: center; font-size: 15px; flex: 0 0 auto; }
+  .rm-row .rm-n { width: 42px; flex: 0 0 auto; color: var(--ink-soft); }
+  .rm-row .rm-track { flex: 1 1 auto; height: 9px; border-radius: 999px; background: #F1E9D7; overflow: hidden; }
+  .rm-row .rm-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #efb39a, #a83a2a); }
+  .rm-row.top .rm-n { font-weight: 800; color: var(--ink); }
+  .rm-row .rm-c { width: 30px; text-align: right; color: var(--ink-muted); font-size: 11px; flex: 0 0 auto; }
+  .report-mood-strip { display: flex; flex-wrap: wrap; gap: 3px; margin: 4px 0 8px; }
+  .report-mood-strip .rm-day { width: 20px; height: 20px; border-radius: 5px; background: #F4EEDE; color: #c9bfa6; display: grid; place-items: center; font-size: 9px; line-height: 1; }
+  .report-mood-strip .rm-day.has { background: #FFF4E0; border: 1px solid #EFD9B4; font-size: 12px; color: var(--ink); }
+  .report-insight { font-size: 11.5px; color: #6b5a3e; line-height: 1.75; margin: 4px 0 0; }
+  .report-muted { font-size: 11.5px; color: var(--ink-muted); line-height: 1.7; margin: 0; }
+  .rw-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+  .rw-chip { font-size: 12px; color: var(--ink-soft); background: #FBF3E2; border: 1px solid #E6DCC2; border-radius: 999px; padding: 2px 9px; }
+  .rw-chip b { color: var(--red-deep); font-weight: 700; }
+  .rw-sub { font-size: 10.5px; color: var(--ink-muted); margin: 8px 0 3px; font-weight: 700; letter-spacing: .04em; }
+  .rq-list { display: flex; flex-direction: column; gap: 7px; max-height: 240px; overflow-y: auto; padding-right: 3px; }
+  .rq-item { background: #FFF9EC; border: 1px solid #F0E2C8; border-radius: 9px; padding: 7px 10px; }
+  .rq-item .rq-meta { font-size: 10.5px; color: #9a8664; display: flex; gap: 6px; align-items: center; margin-bottom: 2px; }
+  .rq-item .rq-text { font-size: 12px; color: #4a3b2a; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .report-note { font-size: 10.5px; color: var(--ink-muted); line-height: 1.7; margin: 6px 0 0; }
+  .report-actions { justify-content: flex-end; margin-top: 12px; }
+  /* 分享手账：本月小结类型 */
+  .sh-types.three { grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 640px) {
+    .report-stats { grid-template-columns: repeat(2, 1fr); }
+    .report-grid { grid-template-columns: 1fr; }
+    .report-nav { margin-left: 0; }
+    .sh-types, .sh-types.three { grid-template-columns: 1fr; }
+  }
+
+
 </style>
 </head>
 <body>
@@ -3990,6 +4079,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         <span class="grp-title">手账与生活</span>
         <button type="button" id="openPlan"><span class="ico"><svg class="mi"><use href="#i-candle"/></svg></span>备考计划 / 倒计时</button>
         <button type="button" id="openShareCard"><span class="ico"><svg class="mi"><use href="#i-copy"/></svg></span>分享手账（做张卡片）</button>
+        <button type="button" id="openReport"><span class="ico"><svg class="mi"><use href="#i-chart"/></svg></span>月报与情绪报告</button>
         <button type="button" id="openWeekly"><span class="ico"><svg class="mi"><use href="#i-chart"/></svg></span>把本周存成图片</button>
         <button type="button" id="focusBtn"><span class="ico"><svg class="mi"><use href="#i-candle"/></svg></span>专注模式</button>
         <button type="button" id="openSound"><span class="ico"><svg class="mi"><use href="#i-bell"/></svg></span>外观与声音</button>
@@ -4347,6 +4437,28 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       <div class="invite-hint">发邀请链接给朋友：TA 登录后打开链接，就能在集邮册里加你。</div>
     </div>
 
+    <div class="drawer-card buddy-card-edit">
+      <div class="dc-title"><span class="dc-dot"></span>搭子名片 <span class="dc-note">可选 · 只给同目标的人看</span></div>
+      <div class="bk-row">
+        <label for="buddyGoalSel">我的目标</label>
+        <select id="buddyGoalSel" aria-label="搭子目标">
+          <option value="">先不设置</option>
+          <option value="四级">四级</option>
+          <option value="六级">六级</option>
+          <option value="初会">初会</option>
+          <option value="考研">考研</option>
+          <option value="期末周">期末周</option>
+          <option value="长期目标">长期目标</option>
+        </select>
+      </div>
+      <div class="bk-row"><label for="buddyBioInput">一句话</label><input type="text" id="buddyBioInput" maxlength="20" placeholder="比如：想每天背 20 个单词"></div>
+      <div class="sh-switch bk-switch" id="discoverRow" role="switch" aria-checked="false" tabindex="0">
+        <div><b>愿意出现在「同目标搭子」里</b><span>只展示昵称、目标和一句话，不展示任务与统计；完全私密时不会出现；可随时关闭。</span></div>
+        <i class="sh-sw"></i>
+      </div>
+      <button type="button" class="btn-paper" id="saveBuddyCard">保存名片</button>
+    </div>
+
     <div class="drawer-card">
       <div class="dc-title"><span class="dc-dot"></span>添加搭子</div>
       <form class="buddy-add" id="buddyForm">
@@ -4364,6 +4476,13 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     </div>
     <ul class="buddy-list" id="buddyList"></ul>
     <p class="buddy-stamp-note">盖章只是给搭子的一句加油（🌱 太棒了 / ☕ 辛苦了 / 🫶 加油），没有排行榜，也不会比较谁更卷。</p>
+
+    <div class="drawer-card discover-card">
+      <div class="dc-title"><span class="dc-dot"></span>同目标搭子 <span class="dc-note">可选 · 只展示昵称和目标</span></div>
+      <p class="dc-help">想找人一起备考/打卡时看看。只有打开名片开关的人才会出现在这里；不想加也完全没关系。</p>
+      <div class="discover-goals" id="discoverGoals"></div>
+      <div class="discover-list" id="discoverList"></div>
+    </div>
   </div>
 </aside>
 <div class="modal-backdrop" id="deskModal" role="dialog" aria-modal="true" aria-labelledby="deskTitle">
@@ -4372,9 +4491,11 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <h2 id="deskTitle">今日手账桌</h2>
     <p class="hint desk-date" id="deskDate"></p>
     <p class="desk-presence"><span class="desk-dot" id="deskDot"></span><span id="deskPresenceText"></span></p>
+    <div class="desk-together" id="deskTogether"></div>
     <div class="desk-surface" id="deskSurface"></div>
     <div class="desk-stamp-row" id="deskStampRow"></div>
     <div class="desk-actions">
+      <button type="button" class="desk-btn primary" id="deskFocus">一起写 25 分钟</button>
       <button type="button" class="desk-btn ghost" id="deskInvite">邀请搭子</button>
       <button type="button" class="desk-btn ghost" id="deskToStamps">查看邮票</button>
       <button type="button" class="desk-btn primary" id="deskLeave">收工 · 结束今日在场</button>
@@ -4753,6 +4874,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <div class="mood-trend" id="moodTrend" hidden></div>
 
     <div class="stats-actions">
+      <button type="button" class="stats-btn ghost" id="statsMonthly">本月报告</button>
       <button type="button" class="stats-btn ghost" id="statsWeekly">生成周报卡片</button>
       <button type="button" class="stats-btn primary" id="statsSave">保存并关闭</button>
     </div>
@@ -4797,6 +4919,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <div class="actions-row" style="margin-top:14px">
       <button type="button" class="tape-btn" id="buddyProfileLetter">寄信</button>
       <button type="button" class="tape-btn" id="buddyProfileDispatch">派活</button>
+      <button type="button" class="bc-link danger" id="buddyProfileBlock">不再联系</button>
       <button type="button" class="cancel" id="buddyProfileDone">收起</button>
     </div>
   </div>
@@ -4826,6 +4949,54 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     </div>
   </div>
 </div>
+<div class="modal-backdrop" id="reportModal" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+  <div class="modal wide report-modal">
+    <button class="close stats-close" id="reportCloseX" type="button" aria-label="关闭月报">×</button>
+    <div class="m-head report-head">
+      <div class="titles">
+        <h2 id="reportTitle">月报与情绪报告</h2>
+        <p class="hint" id="reportSub">这个月，慢慢来</p>
+      </div>
+      <div class="report-nav" role="group" aria-label="选择月份">
+        <button type="button" id="reportPrev" aria-label="上个月">‹</button>
+        <span id="reportMonthLabel">—</span>
+        <button type="button" id="reportNext" aria-label="下个月">›</button>
+      </div>
+    </div>
+    <div id="reportBody">
+      <p class="report-lead" id="reportLead"></p>
+      <div class="report-stats" id="reportStats"></div>
+      <div class="report-empty" id="reportEmpty" hidden>
+        <div class="re-ic">🐾</div>
+        <b>这个月还没有记录</b>
+        <p>没关系，断更不用补卡。想写的时候，从今天的一件小事开始就好。</p>
+        <button type="button" class="tape-btn" id="reportEmptyCta">先记今天的一件事</button>
+      </div>
+      <div id="reportContent">
+        <div class="report-grid">
+          <section class="report-card">
+            <h3>这个月的心情</h3>
+            <div id="reportMood"></div>
+          </section>
+          <section class="report-card">
+            <h3>最常提到的词</h3>
+            <div id="reportWords"></div>
+          </section>
+        </div>
+        <section class="report-card">
+          <h3>这个月写下的句子</h3>
+          <div id="reportQuotes"></div>
+        </section>
+        <p class="report-note">这些只是你自己的记录，不是心理测评。如果持续很难受，可以找信任的人聊聊，或联系学校心理中心。</p>
+      </div>
+    </div>
+    <div class="actions-row report-actions">
+      <button type="button" class="stats-btn ghost" id="reportShare">做成月报卡片</button>
+      <button type="button" class="stats-btn primary" id="reportDone">收好</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="planModal" role="dialog" aria-modal="true" aria-labelledby="planTitle">
   <div class="modal wide plan-modal">
     <button class="close stats-close" id="planCloseX" type="button" aria-label="关闭备考计划">×</button>
@@ -4871,9 +5042,10 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <section class="sh-panel on" data-spanel="1">
       <div class="sh-sec">今天想记录哪一种？</div>
       <p class="hint">不用写得很完美，先选一个最省力的：日常碎片选「今日 Plog」，一周总结选「本周周报」。</p>
-      <div class="sh-types">
+      <div class="sh-types three">
         <button type="button" class="sh-type on" data-kind="today"><b>今日 Plog</b><span>一张日常碎片：完成的小事 + 一句心情</span></button>
         <button type="button" class="sh-type" data-kind="week"><b>本周周报</b><span>一周完成、复盘金句与节奏</span></button>
+        <button type="button" class="sh-type" data-kind="month"><b>本月小结</b><span>一个月的完成、心情与关键词</span></button>
       </div>
       <div id="shTagWrap">
         <div class="sh-sec">今天发什么板块？</div>
@@ -6484,6 +6656,7 @@ window.addEventListener("error", function (event) {
     $("buddyDrawer").setAttribute("aria-hidden", "false");
     loadPrefs();
     loadBuddies();
+    loadDiscover();
   }
   function closeBuddies() {
     setTabActive("");
@@ -6541,6 +6714,12 @@ window.addEventListener("error", function (event) {
           ? "对方拉上了窗帘，看不到今天的打卡"
           : ("今天完成 " + item.today + " 项 · 连续 " + item.streak + " 天" +
              (item.stamps ? " · 今日收到 " + item.stamps + " 枚印章" : ""))));
+        if (!hidden && (item.goal || item.bio)) {
+          var gb = el("div", "bc-goal");
+          if (item.goal) gb.appendChild(el("span", "bc-goal-pill", "🎯 " + item.goal));
+          if (item.bio) gb.appendChild(el("span", "bc-bio", item.bio));
+          info.appendChild(gb);
+        }
         top.appendChild(info);
         li.appendChild(top);
 
@@ -6606,6 +6785,15 @@ window.addEventListener("error", function (event) {
             });
         });
         links.appendChild(remove);
+        var blockBtn = el("button", "bc-link danger", "拉黑");
+        blockBtn.type = "button";
+        blockBtn.addEventListener("click", function () {
+          if (!window.confirm("拉黑 " + item.name + "？对方不会再出现在你的集邮册与同目标列表里，你也不会收到对方的信。")) return;
+          api("/api/buddy/block?name=" + encodeURIComponent(item.name))
+            .then(function () { $("buddyErr").hidden = true; toast("已拉黑，不会再打扰你", "ok"); return loadBuddies(); })
+            .catch(function (err) { $("buddyErr").hidden = false; $("buddyErr").textContent = err.message || "操作失败"; });
+        });
+        links.appendChild(blockBtn);
         actions.appendChild(links);
         li.appendChild(actions);
         list.appendChild(li);
@@ -6768,6 +6956,359 @@ window.addEventListener("error", function (event) {
     setTimeout(function () { pop.remove(); }, 3100);
   }
   /* ---------- 今日手账桌 / 拍立得视图 / 折纸小鸟 ---------- */
+  /* ---------- 搭子 2.0：名片 / 同目标 / 一起写 / 拉黑 ---------- */
+  var buddyCard = { goal: "", bio: "", discover: false };
+  var discoverGoal = "";
+  function syncBuddyCardInputs(data) {
+    buddyCard.goal = (data && data.buddygoal) || "";
+    buddyCard.bio = (data && data.buddybio) || "";
+    buddyCard.discover = !!(data && data.discover === "1");
+    if ($("buddyGoalSel")) $("buddyGoalSel").value = buddyCard.goal;
+    if ($("buddyBioInput")) $("buddyBioInput").value = buddyCard.bio;
+    if ($("discoverRow")) {
+      $("discoverRow").classList.toggle("on", buddyCard.discover);
+      $("discoverRow").setAttribute("aria-checked", buddyCard.discover ? "true" : "false");
+    }
+  }
+  function renderDiscoverGoals() {
+    var wrap = $("discoverGoals");
+    if (!wrap) return;
+    wrap.innerHTML = "";
+    [["", "全部"], ["四级", "四级"], ["六级", "六级"], ["初会", "初会"], ["考研", "考研"], ["期末周", "期末周"], ["长期目标", "长期目标"]].forEach(function (pair) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = discoverGoal === pair[0] ? "on" : "";
+      b.textContent = pair[1];
+      b.addEventListener("click", function () {
+        discoverGoal = pair[0];
+        loadDiscover();
+      });
+      wrap.appendChild(b);
+    });
+  }
+  function loadDiscover() {
+    if (!$("discoverList")) return;
+    renderDiscoverGoals();
+    var box = $("discoverList");
+    box.innerHTML = '<div class="discover-empty">正在看看有没有同目标的人…</div>';
+    api("/api/buddies/discover?goal=" + encodeURIComponent(discoverGoal)).then(function (data) {
+      var items = (data && data.items) || [];
+      box.innerHTML = "";
+      if (!items.length) {
+        box.appendChild(el("div", "discover-empty", discoverGoal
+          ? ("还没有公开「" + discoverGoal + "」目标的人。可以换个目标看看，或先把自己的名片打开。")
+          : "还没有公开名片的人。可以先把上面的名片打开，或换个目标看看。"));
+        return;
+      }
+      items.forEach(function (item) {
+        var row = el("div", "discover-item");
+        row.appendChild(el("span", "di-av", (item.name || "?").slice(0, 1).toUpperCase()));
+        var main = el("div", "di-main");
+        var nameRow = el("div", "di-name");
+        nameRow.appendChild(el("span", "", item.name));
+        nameRow.appendChild(el("span", "di-goal", "🎯 " + item.goal));
+        if (item.desk) nameRow.appendChild(el("span", "di-desk", "在写"));
+        main.appendChild(nameRow);
+        if (item.bio) main.appendChild(el("div", "di-bio", item.bio));
+        row.appendChild(main);
+        var add = el("button", "di-add", "加为搭子");
+        add.type = "button";
+        add.addEventListener("click", function () {
+          add.disabled = true;
+          api("/api/buddy/add?name=" + encodeURIComponent(item.name)).then(function () {
+            toast("已加 " + item.name + " 为搭子，对方不会被打扰", "ok");
+            return loadBuddies();
+          }).then(function () { loadDiscover(); })
+            .catch(function (err) { add.disabled = false; $("buddyErr").hidden = false; $("buddyErr").textContent = err.message || "添加失败"; });
+        });
+        row.appendChild(add);
+        box.appendChild(row);
+      });
+    }).catch(function () {
+      box.innerHTML = "";
+      box.appendChild(el("div", "discover-empty", "暂时没加载出来，稍后再试试"));
+    });
+  }
+  function renderDeskTogether() {
+    var box = $("deskTogether");
+    if (!box || !deskData) return;
+    var items = (deskData.buddies && deskData.buddies.items) || [];
+    var at = items.filter(function (x) { return x.desk && x.today >= 0; }).map(function (x) { return x.name; });
+    box.innerHTML = at.length
+      ? ('此刻在写：<b>' + shEsc(at.slice(0, 4).join("、")) + '</b>（' + at.length + ' 人）· 一起坐一会儿，不用说话，也不比时长。')
+      : "现在自习桌还很安静，安静写一会儿也很好。只显示「在写」，不比时长、不排名。";
+  }
+  function buddy2Bind() {
+    if ($("discoverRow")) {
+      var toggleDisc = function () {
+        buddyCard.discover = !buddyCard.discover;
+        $("discoverRow").classList.toggle("on", buddyCard.discover);
+        $("discoverRow").setAttribute("aria-checked", buddyCard.discover ? "true" : "false");
+      };
+      $("discoverRow").addEventListener("click", toggleDisc);
+      $("discoverRow").addEventListener("keydown", function (event) {
+        if (event.key === " " || event.key === "Enter") { event.preventDefault(); toggleDisc(); }
+      });
+    }
+    if ($("saveBuddyCard")) {
+      $("saveBuddyCard").addEventListener("click", function () {
+        var goal = $("buddyGoalSel") ? $("buddyGoalSel").value : "";
+        var bio = $("buddyBioInput") ? $("buddyBioInput").value.trim() : "";
+        if (buddyCard.discover && !goal) {
+          toast("先选一个目标，再打开「同目标搭子」开关", "ok");
+          if ($("buddyGoalSel")) $("buddyGoalSel").focus();
+          return;
+        }
+        var btn = this;
+        btn.disabled = true;
+        api("/api/prefs?buddygoal=" + encodeURIComponent(goal) + "&buddybio=" + encodeURIComponent(bio) + "&discover=" + (buddyCard.discover ? "1" : "0"))
+          .then(function (data) {
+            buddyCard.goal = goal; buddyCard.bio = bio;
+            if (data) syncBuddyCardInputs(data);
+            toast(goal ? "名片已保存，同目标的人可以看到你了" : "名片已保存（没设目标时不会出现在同目标列表）", "ok");
+            loadDiscover();
+          })
+          .catch(function (err) { toast((err && err.message) || "保存失败，请再试一次", "err"); })
+          .then(function () { btn.disabled = false; });
+      });
+    }
+    if ($("deskFocus")) {
+      $("deskFocus").addEventListener("click", function () {
+        var ts = Math.floor(Date.now() / 1000);
+        api("/api/prefs?offdesk=&focusing=" + ts).catch(function () {});
+        if ($("deskModal")) $("deskModal").classList.remove("show");
+        enterFocus();
+        toast("已坐下，一起写 25 分钟（搭子会看到「在写」）", "ok");
+      });
+    }
+    if ($("buddyProfileBlock")) {
+      $("buddyProfileBlock").addEventListener("click", function () {
+        if (!profileBuddy) return;
+        if (!window.confirm("不再联系 " + profileBuddy.name + "？对方不会出现在你的集邮册与同目标列表里，你也不会收到对方的信。")) return;
+        api("/api/buddy/block?name=" + encodeURIComponent(profileBuddy.name)).then(function () {
+          $("buddyProfileModal").classList.remove("show");
+          $("buddyErr").hidden = true;
+          toast("已拉黑，不会再打扰你", "ok");
+          return loadBuddies();
+        }).catch(function (err) { $("buddyErr").hidden = false; $("buddyErr").textContent = err.message || "操作失败"; });
+      });
+    }
+  }
+  buddy2Bind();
+
+  /* ---------- 月报与情绪报告 ---------- */
+  var MOOD_ORDER = ["😄", "🙂", "😪", "😢", "😰", "😶", "😣", "✨"];
+  var REPORT_STOP = {};
+  ["今天", "明天", "昨天", "自己", "觉得", "感觉", "还是", "但是", "然后", "就是", "没有", "可以", "不是", "什么", "这个", "那个", "一下", "有点", "已经", "因为", "所以", "或者", "其实", "真的", "我们", "他们", "你们", "时候", "如果", "这样", "一些", "还有", "可能", "应该", "知道", "不会", "不要", "不能", "一直", "只是", "不过", "而且", "以及", "一个", "一点", "一次", "事情", "晚上", "早上", "下午", "最近", "现在", "开始", "完成", "任务", "复盘", "手账", "记录", "不太", "好多", "很多", "比较", "非常", "特别", "希望", "需要", "想要", "有点", "虽然", "的话", "起来", "下来", "出来", "今天", "有点", "有点"].forEach(function (w) { REPORT_STOP[w] = 1; });
+  function shExtractWords(text) {
+    var t = String(text || "").trim();
+    if (!t) return [];
+    var counts = {};
+    try {
+      if (typeof Intl !== "undefined" && Intl.Segmenter) {
+        var seg = new Intl.Segmenter("zh", { granularity: "word" });
+        var segs = Array.from(seg.segment(t));
+        for (var si = 0; si < segs.length; si++) {
+          var segVal = segs[si];
+          if (!segVal.isWordLike) continue;
+          var w = String(segVal.segment || "").trim();
+          if (w.length < 2 || w.length > 6) continue;
+          if (REPORT_STOP[w]) continue;
+          if (/^[0-9a-zA-Z]+$/.test(w)) continue;
+          if (/^[\s，。！？、,.!?；;：:""''（）()【】\-—…~～]+$/.test(w)) continue;
+          counts[w] = (counts[w] || 0) + 1;
+        }
+      }
+    } catch (err) {}
+    return Object.keys(counts).filter(function (k) { return counts[k] >= 2; }).sort(function (a, b) { return counts[b] - counts[a]; }).slice(0, 8).map(function (k) { return { name: k, count: counts[k] }; });
+  }
+  function shBuildMonth(tasks, stats, reviews, mk) {
+    var y = Number(mk.slice(0, 4)), m = Number(mk.slice(5, 7));
+    var dim = new Date(y, m, 0).getDate();
+    var daysMap = {};
+    (stats.days || []).forEach(function (d) { if (d.date && d.date.slice(0, 7) === mk) daysMap[d.date] = d.count || 0; });
+    var counts = [], activeDays = 0, totalDone = 0, best = 0, cur = 0;
+    for (var d = 1; d <= dim; d++) {
+      var iso = mk + "-" + String(d).padStart(2, "0");
+      var c = daysMap[iso] || 0;
+      counts.push({ date: iso, day: d, count: c });
+      if (c > 0) { activeDays++; totalDone += c; cur++; if (cur > best) best = cur; } else cur = 0;
+    }
+    var monthReviews = (reviews || []).filter(function (r) { return r.date && r.date.slice(0, 7) === mk; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    var moodCounts = {}, moodByDay = {};
+    monthReviews.forEach(function (r) { if (r.mood) { moodCounts[r.mood] = (moodCounts[r.mood] || 0) + 1; moodByDay[r.date] = r.mood; } });
+    var moodDays = monthReviews.filter(function (r) { return r.mood; }).length;
+    var reviewDays = monthReviews.length;
+    var doneTasks = (tasks || []).filter(function (t) { return t.doneAt && t.doneAt.slice(0, 7) === mk; });
+    var tagCounts = {};
+    doneTasks.forEach(function (t) { (t.tags || []).forEach(function (tag) { tagCounts[tag] = (tagCounts[tag] || 0) + 1; }); });
+    var topTags = Object.keys(tagCounts).sort(function (a, b) { return tagCounts[b] - tagCounts[a]; }).slice(0, 6).map(function (k) { return { name: k, count: tagCounts[k] }; });
+    var topWords = shExtractWords(monthReviews.map(function (r) { return r.text || ""; }).join("\n"));
+    var quote = "", quoteDate = "";
+    monthReviews.forEach(function (r) { var t = (r.text || "").trim(); if (t.length > quote.length) { quote = t; quoteDate = r.date; } });
+    if (!quote) quote = SH_QUOTES[m % SH_QUOTES.length];
+    var bars = [];
+    var ranges = [[1, 7], [8, 14], [15, 21], [22, 28], [29, dim]];
+    ranges.forEach(function (rg) {
+      if (rg[0] > dim) return;
+      var to = Math.min(dim, rg[1]);
+      var wc = 0;
+      counts.forEach(function (x) { if (x.day >= rg[0] && x.day <= to) wc += x.count; });
+      bars.push({ d: rg[1] > 28 ? ("29–" + dim) : (rg[0] + "–" + to), l: shDayLevel(wc), c: wc });
+    });
+    return {
+      mk: mk, y: y, m: m, daysInMonth: dim, counts: counts,
+      activeDays: activeDays, totalDone: totalDone, bestStreak: best,
+      reviewDays: reviewDays, moodDays: moodDays, moodCounts: moodCounts, moodByDay: moodByDay,
+      monthReviews: monthReviews, doneTasks: doneTasks,
+      doneTitles: doneTasks.map(function (t) { return "「" + t.title + "」"; }),
+      topTags: topTags, topWords: topWords, quote: quote, quoteDate: quoteDate,
+      bars: bars, dateLabel: y + "年" + m + "月"
+    };
+  }
+  function shMonthMoodInsight(moodCounts) {
+    var top = Object.keys(moodCounts).sort(function (a, b) { return moodCounts[b] - moodCounts[a]; })[0];
+    if (!top) return "";
+    var out = "这个月最常出现的是 " + top + " " + (MOOD_NAMES[top] || "") + "（" + moodCounts[top] + " 次）。";
+    var low = (moodCounts["😰"] || 0) + (moodCounts["😣"] || 0) + (moodCounts["😢"] || 0);
+    var calm = (moodCounts["😄"] || 0) + (moodCounts["🙂"] || 0) + (moodCounts["✨"] || 0);
+    if (low >= 3) out += "这个月有些不容易的时刻。辛苦了，不用急着好起来，先照顾好自己。";
+    else if ((moodCounts["😪"] || 0) >= 3) out += "疲惫出现了好几次，记得给自己留一点休息的时间。";
+    else if (calm >= 3) out += "这个月有不少轻松一点的时刻，把它们留着，下次累的时候看看。";
+    return out;
+  }
+
+  var reportMonth = "";
+  var reportRaw = null;
+  function reportShift(delta) {
+    var p = reportMonth.split("-");
+    var d = new Date(Number(p[0]), Number(p[1]) - 1 + delta, 1);
+    reportMonth = shIso(d).slice(0, 7);
+    var max = shIso(new Date()).slice(0, 7);
+    if (reportMonth > max) reportMonth = max;
+    renderReport();
+  }
+  function openReport(monthKey) {
+    closeAllDrawers();
+    if ($("moreMenu")) $("moreMenu").hidden = true;
+    var max = shIso(new Date()).slice(0, 7);
+    reportMonth = monthKey || max;
+    if (reportMonth > max) reportMonth = max;
+    Promise.all([
+      api("/api/tasks"),
+      api("/api/stats?today=" + localTodayISO()),
+      api("/api/reviews")
+    ]).then(function (res) {
+      reportRaw = { tasks: res[0].tasks || [], stats: res[1] || {}, reviews: res[2].items || [] };
+      renderReport();
+      $("reportModal").classList.add("show");
+    }).catch(function (err) { setStatus((err && err.message) || "打不开月报，请稍后再试", "err"); });
+  }
+  function renderReport() {
+    if (!reportRaw || !$("reportModal")) return;
+    var max = shIso(new Date()).slice(0, 7);
+    if (reportMonth > max) reportMonth = max;
+    var r = shBuildMonth(reportRaw.tasks, reportRaw.stats, reportRaw.reviews, reportMonth);
+    $("reportMonthLabel").textContent = r.y + "年" + r.m + "月";
+    $("reportNext").disabled = reportMonth >= max;
+    var empty = r.totalDone === 0 && r.reviewDays === 0;
+    $("reportEmpty").hidden = !empty;
+    $("reportContent").hidden = empty;
+    $("reportLead").hidden = empty;
+    $("reportStats").hidden = empty;
+    if (empty) {
+      $("reportSub").textContent = "这个月还没有记录，没关系";
+      return;
+    }
+    $("reportSub").textContent = "这些只是你自己的记录，不评判，也不和谁比较";
+    var topMood = Object.keys(r.moodCounts).sort(function (a, b) { return r.moodCounts[b] - r.moodCounts[a]; })[0] || "";
+    var lead = r.m + " 月，你有 " + r.activeDays + " 天在认真生活，完成了 " + r.totalDone + " 件小事";
+    if (r.reviewDays > 0) lead += "，写下了 " + r.reviewDays + " 天的小记";
+    lead += "。";
+    if (r.activeDays >= 20) lead += " 这个月你来得很多，辛苦了。";
+    else if (r.activeDays >= 8) lead += " 有在持续，也有在休息，这样很好。";
+    else if (r.activeDays > 0) lead += " 来得不多也没关系，回来就好。";
+    else lead += " 这个月没有完成记录，但你还是来看了看自己，这就很好。";
+    $("reportLead").textContent = lead;
+
+    var statsHtml = '<div class="report-stat"><b>' + r.totalDone + '</b><span>完成的小事</span></div>' +
+      '<div class="report-stat"><b>' + r.activeDays + '</b><span>有记录的天数</span></div>' +
+      '<div class="report-stat"><b>' + r.reviewDays + '</b><span>写下的小记</span></div>';
+    if (gentleStats) statsHtml += '<div class="report-stat"><b>' + r.moodDays + '</b><span>记下心情的天</span></div>';
+    else statsHtml += '<div class="report-stat"><b>' + r.bestStreak + '</b><span>本月最长连续</span></div>';
+    $("reportStats").innerHTML = statsHtml;
+
+    var moodBox = $("reportMood");
+    var totalMood = 0;
+    MOOD_ORDER.forEach(function (k) { totalMood += r.moodCounts[k] || 0; });
+    if (!totalMood) {
+      moodBox.innerHTML = '<p class="report-muted">这个月还没有记录心情。下次复盘时，点一个表情就好。</p>';
+    } else {
+      var sorted = MOOD_ORDER.filter(function (k) { return r.moodCounts[k]; }).sort(function (a, b) { return r.moodCounts[b] - r.moodCounts[a]; });
+      var maxC = r.moodCounts[sorted[0]] || 1;
+      var bars = sorted.map(function (k) {
+        return '<div class="rm-row' + (k === sorted[0] ? " top" : "") + '"><span class="rm-e">' + k + '</span><span class="rm-n">' + (MOOD_NAMES[k] || "") + '</span><span class="rm-track"><i class="rm-fill" style="width:' + Math.max(8, Math.round(r.moodCounts[k] / maxC * 100)) + '%"></i></span><span class="rm-c">' + r.moodCounts[k] + '次</span></div>';
+      }).join("");
+      var strip = "";
+      r.counts.forEach(function (x) {
+        var mm = r.moodByDay[x.date];
+        strip += '<span class="rm-day' + (mm ? " has" : "") + '" title="' + (x.day) + '日' + (mm ? " · " + (MOOD_NAMES[mm] || "") : "") + '">' + (mm || x.day) + '</span>';
+      });
+      var insight = shMonthMoodInsight(r.moodCounts);
+      moodBox.innerHTML = '<div class="rm-bars">' + bars + '</div><div class="report-mood-strip">' + strip + '</div>' + (insight ? '<p class="report-insight">' + insight + '</p>' : '');
+    }
+
+    var wb = $("reportWords");
+    var wh = "";
+    if (r.topWords.length) {
+      wh += '<div class="rw-chips">' + r.topWords.map(function (w) { return '<span class="rw-chip"><b>' + shEsc(w.name) + '</b> ×' + w.count + '</span>'; }).join("") + '</div>';
+      wh += '<p class="report-muted">来自你这个月写的复盘文字，只统计出现 2 次以上的词。</p>';
+    } else {
+      wh += '<p class="report-muted">多写几句复盘，这里会慢慢出现你这个月常提到的词。</p>';
+    }
+    if (r.topTags.length) {
+      wh += '<div class="rw-sub">常做的事（标签）</div><div class="rw-chips">' + r.topTags.map(function (t) { return '<span class="rw-chip">' + shEsc(t.name) + ' <b>×' + t.count + '</b></span>'; }).join("") + '</div>';
+    }
+    wb.innerHTML = wh;
+
+    var qb = $("reportQuotes");
+    var qItems = r.monthReviews.filter(function (x) { return (x.text || "").trim(); });
+    if (!qItems.length) {
+      qb.innerHTML = '<p class="report-muted">这个月还没有写下句子。下次复盘写一句就好，几个字也算。</p>';
+    } else {
+      qb.innerHTML = '<div class="rq-list">' + qItems.slice().reverse().map(function (x) {
+        var dt = new Date(x.date + "T00:00:00");
+        return '<div class="rq-item"><div class="rq-meta"><span>' + (dt.getMonth() + 1) + '月' + dt.getDate() + '日</span><span>' + (x.mood || "") + ' ' + (MOOD_NAMES[x.mood] || "") + '</span></div><div class="rq-text">' + shEsc(x.text) + '</div></div>';
+      }).join("") + '</div>';
+    }
+  }
+  function reportBind() {
+    if (!$("reportModal")) return;
+    $("reportCloseX").addEventListener("click", function () { $("reportModal").classList.remove("show"); });
+    $("reportModal").addEventListener("click", function (event) { if (event.target === this) this.classList.remove("show"); });
+    $("reportDone").addEventListener("click", function () { $("reportModal").classList.remove("show"); });
+    $("reportPrev").addEventListener("click", function () { reportShift(-1); });
+    $("reportNext").addEventListener("click", function () { reportShift(1); });
+    $("reportShare").addEventListener("click", function () {
+      if (!reportRaw) return;
+      $("reportModal").classList.remove("show");
+      openShareCard("month", reportMonth);
+    });
+    if ($("reportEmptyCta")) {
+      $("reportEmptyCta").addEventListener("click", function () {
+        $("reportModal").classList.remove("show");
+        closeAllDrawers();
+        if ($("title")) { $("title").focus(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+      });
+    }
+    if ($("openReport")) $("openReport").addEventListener("click", function () { if ($("moreMenu")) $("moreMenu").hidden = true; openReport(); });
+    if ($("statsMonthly")) $("statsMonthly").addEventListener("click", function () {
+      $("statsModal").classList.remove("show");
+      openReport();
+    });
+  }
+  reportBind();
+
   /* ---------- 备考计划模板 · 考试倒计时 · 情绪安全 · 情绪洞察 · 轻留存 ---------- */
   var PLAN_TPL = [
     { id: "cet4", name: "四级 30 天", emoji: "📘", accent: "#a83a2a", days: 30, tag: "四级", desc: "每天一件小事：词汇 + 听力 + 阅读 + 写译，每周一次小模考。", tasks: [
@@ -7204,7 +7745,7 @@ window.addEventListener("error", function (event) {
     step: 1, kind: "today", tag: "daily", tpl: "highlight", priv: "public",
     anon: true, edits: { title: "", highlight: "", quote: "", nick: "" },
     copyBatch: 0, selectedCopy: 0, copyDraft: { title: "", body: "", tags: "" },
-    mood: "", posted: false, buddy: "", wm: true, longImage: false
+    mood: "", posted: false, buddy: "", wm: true, longImage: false, monthKey: ""
   };
   var shReal = null;
   var shBuddyItems = [];
@@ -7291,22 +7832,35 @@ window.addEventListener("error", function (event) {
         lastReview: lastReview, bars: bars, openTitles: [],
         dateRange: (monday.getMonth() + 1) + "/" + monday.getDate() + " – " +
           (new Date(monday.getTime() + 6 * 86400000).getMonth() + 1) + "/" + new Date(monday.getTime() + 6 * 86400000).getDate()
-      }
+      },
+      month: shBuildMonth(tasks, stats, reviews, shState.monthKey || shIso(new Date()).slice(0, 7))
     };
   }
 
   function shEmpty() {
     if (!shReal) return true;
-    return shState.kind === "week" ? shReal.week.weekDone === 0 : shReal.today.todayDone === 0;
+    if (shState.kind === "week") return shReal.week.weekDone === 0;
+    if (shState.kind === "month") return shReal.month.totalDone === 0 && shReal.month.reviewDays === 0;
+    return shReal.today.todayDone === 0;
   }
 
   function shGetBase() {
-    var t = shReal.today, w = shReal.week;
+    var t = shReal.today, w = shReal.week, mo = shReal.month || {};
     var tag = SH_TAGS[shState.tag] || SH_TAGS.daily;
     var kind = shState.kind;
-    var quote = (kind === "week" ? (w.lastReview || t.review) : (t.review || t.lastReview)) || SH_QUOTES[new Date().getDate() % SH_QUOTES.length];
+    var quote = (kind === "month" ? mo.quote : kind === "week" ? (w.lastReview || t.review) : (t.review || t.lastReview)) || SH_QUOTES[new Date().getDate() % SH_QUOTES.length];
     var base;
-    if (kind === "week") {
+    if (kind === "month") {
+      base = {
+        title: mo.m + " 月的小结", hand: "这个月完成了 " + mo.totalDone + " 件小事",
+        hl: mo.doneTitles && mo.doneTitles.length ? ("这个月完成了" + mo.doneTitles.slice(0, 4).join("、") + "。") : "这个月还没有完成记录，回来接着写就好。",
+        quote: quote,
+        stats: [{ v: String(mo.totalDone || 0), k: "本月完成" }, { v: String(mo.activeDays || 0), k: "有记录的天" }, { v: String(mo.reviewDays || 0), k: "写下的小记" }],
+        tagLabel: "本月小结", accent: "#33465c", date: mo.dateLabel || "",
+        wm: shState.anon ? "普通的一天 · 任务手账" : (((shState.edits || {}).nick || "").trim() || "普通的一天") + " · 任务手账",
+        hook: "这个月|慢慢来", bars: mo.bars || [], openTitles: t.openTitles, kind: "month"
+      };
+    } else if (kind === "week") {
       base = {
         title: "普通但开心的一周", hand: "这周完成了 " + w.weekDone + " 件小事",
         hl: w.doneTitles.length ? "这周完成了" + w.doneTitles.slice(0, 3).join("、") + "。" : "本周还没有完成记录，等你想记的时候，手账还在。",
@@ -7344,7 +7898,7 @@ window.addEventListener("error", function (event) {
     var tpl = shState.tpl;
     var body = "";
     if (tpl === "highlight") {
-      body = '<div class="sc-highlight"><div class="h-lab">' + (d.kind === "week" ? "本周最想保留的一页" : "今天完成的一件小事") + '</div><div class="h-txt">' + shEsc(d.hl) + '</div></div>' +
+      body = '<div class="sc-highlight"><div class="h-lab">' + (d.kind === "week" ? "本周最想保留的一页" : d.kind === "month" ? "这个月最想留下的一页" : "今天完成的一件小事") + '</div><div class="h-txt">' + shEsc(d.hl) + '</div></div>' +
         '<div class="sc-quote">' + shEsc(d.quote) + '</div>';
     } else if (tpl === "cover") {
       var titleIn = (shState.edits && shState.edits.title || "").trim();
@@ -7368,14 +7922,16 @@ window.addEventListener("error", function (event) {
       }
       var todoLines = [];
       if (d.kind === "week") { shReal.week.doneTitles.slice(0, 4).forEach(function (t) { todoLines.push("✓ " + t.replace(/[「」]/g, "")); }); }
+      else if (d.kind === "month") { shReal.month.doneTitles.slice(0, 4).forEach(function (t) { todoLines.push("✓ " + t.replace(/[「」]/g, "")); }); }
       else { shReal.today.openTitles.slice(0, 4).forEach(function (t) { todoLines.push("· " + t); }); }
       if (!todoLines.length) todoLines = ["今天还没有待办，写一件最小的事吧"];
       body = (exHtml || '<div class="sc-exam"><div class="ex-lab">备考手账</div><div class="ex-main">先每天碰一下，慢慢来</div></div>') +
-        '<div class="sc-plan-list"><div class="pl-lab">' + (d.kind === "week" ? "这一周的小事" : "接下来要做的小事") + '</div>' + todoLines.map(function (x) { return '<div class="pl-line">' + shEsc(x) + '</div>'; }).join("") + '</div>' +
+        '<div class="sc-plan-list"><div class="pl-lab">' + (d.kind === "week" ? "这一周的小事" : d.kind === "month" ? "这个月的小事" : "接下来要做的小事") + '</div>' + todoLines.map(function (x) { return '<div class="pl-line">' + shEsc(x) + '</div>'; }).join("") + '</div>' +
         '<div class="sc-quote">' + shEsc(d.quote) + '</div>';
     } else {
-      var lines = (shReal.today.openTitles.length ? shReal.today.openTitles : ["今天还没有待办，写一件最小的事吧"]).slice(0, 4);
-      body = '<div class="sc-private-list">任务明细（仅自己）<br>' + lines.map(function (x) { return "· " + shEsc(x); }).join("<br>") + '</div>' +
+      var privLines = d.kind === "month" ? (shReal.month.doneTitles.length ? shReal.month.doneTitles.map(function (x) { return x.replace(/[「」]/g, ""); }) : ["这个月还没有完成记录"]) : (shReal.today.openTitles.length ? shReal.today.openTitles : ["今天还没有待办，写一件最小的事吧"]);
+      var lines = privLines.slice(0, 4);
+      body = '<div class="sc-private-list">' + (d.kind === "month" ? "这个月完成的事（仅自己）" : "任务明细（仅自己）") + '<br>' + lines.map(function (x) { return "· " + shEsc(x); }).join("<br>") + '</div>' +
         '<div class="sc-quote">' + shEsc(d.quote) + '</div>';
     }
     var topTitle = tpl === "cover" ? "" : '<div class="sc-title">' + shEsc(d.title) + '</div><div class="sc-hand">' + shEsc(d.hand) + '</div>';
@@ -7480,20 +8036,22 @@ window.addEventListener("error", function (event) {
     var d = shGetBase();
     var kind = d.kind;
     var tag = SH_TAGS[shState.tag] || SH_TAGS.daily;
-    var doneTitles = (kind === "week" ? shReal.week.doneTitles : shReal.today.doneTitles).map(function (x) { return x.replace(/[「」]/g, ""); });
-    var doneCount = kind === "week" ? shReal.week.weekDone : shReal.today.todayDone;
+    var doneTitles = (kind === "week" ? shReal.week.doneTitles : kind === "month" ? shReal.month.doneTitles : shReal.today.doneTitles).map(function (x) { return x.replace(/[「」]/g, ""); });
+    var doneCount = kind === "week" ? shReal.week.weekDone : kind === "month" ? shReal.month.totalDone : shReal.today.todayDone;
     var quote = d.quote;
-    var tags = (kind === "week" ? ["#手账周报", "#普通但开心", "#记录生活", "#慢慢来"] : tag.tags).join(" ");
+    var tags = (kind === "week" ? ["#手账周报", "#普通但开心", "#记录生活", "#慢慢来"] : kind === "month" ? ["#月度总结", "#手账月报", "#情绪记录", "#慢慢来"] : tag.tags).join(" ");
     var baseLine;
-    if (kind === "week") {
+    if (kind === "month") {
+      baseLine = doneCount > 0 ? ("这个月完成了 " + doneCount + " 件小事，记录了 " + shReal.month.activeDays + " 天" + (doneTitles.length ? "，最想记下的是「" + doneTitles[0] + "」" : "") + "。") : "这个月没完成什么，但手账还在，回来接着写就行。";
+    } else if (kind === "week") {
       baseLine = doneCount > 0 ? "这周完成了 " + doneCount + " 件小事" + (doneTitles.length ? "，最想记下的是「" + doneTitles[0] + "」" : "") + "。" : "这周没完成什么，但手账还在，回来接着写就行。";
     } else {
       baseLine = doneCount > 0 ? "今天完成了 " + doneCount + " 件小事" + (doneTitles.length ? "，最想记下的是「" + doneTitles[0] + "」" : "") + "。" : "今天还没完成什么，但先坐下来写了几句。";
     }
     var A = [
-      { t: kind === "week" ? "普通但开心的一周" : "普通的一天，也值得记一下", b: baseLine + "\n" + quote + "\n不跟别人比，先和昨天的自己比一点点。", tags: tags },
-      { t: "拖延症晚期，但我今天还是做了一点", b: "不想开始的时候，就先做最小的一步。\n" + baseLine + "\n" + quote + "\n能坐下来就不错了。", tags: tags },
-      { t: kind === "week" ? "这周的小事，随手记一笔" : "今天的小事，随手记一笔", b: baseLine + "\n" + quote + "\n日子很普通，但我在认真过。", tags: tags }
+      { t: kind === "month" ? "这个月，慢慢来" : kind === "week" ? "普通但开心的一周" : "普通的一天，也值得记一下", b: baseLine + "\n" + quote + "\n不跟别人比，先和昨天的自己比一点点。", tags: tags },
+      { t: kind === "month" ? "不卷的一个月：先照顾好自己" : "拖延症晚期，但我今天还是做了一点", b: "不想开始的时候，就先做最小的一步。\n" + baseLine + "\n" + quote + "\n能坐下来就不错了。", tags: tags },
+      { t: kind === "month" ? "这个月的小事，随手记一笔" : kind === "week" ? "这周的小事，随手记一笔" : "今天的小事，随手记一笔", b: baseLine + "\n" + quote + "\n日子很普通，但我在认真过。", tags: tags }
     ];
     var B = [
       { t: doneCount > 0 ? "只完成了一点点，也算数" : "断更了几天，回来接着写", b: "没做什么大事，也没有很努力。\n" + baseLine + "\n" + quote + "\n慢慢来，比较快。", tags: tags },
@@ -7606,7 +8164,7 @@ window.addEventListener("error", function (event) {
     Array.prototype.forEach.call(document.querySelectorAll(".sh-type"), function (btn) {
       btn.classList.toggle("on", btn.dataset.kind === shState.kind);
     });
-    $("shTagWrap").hidden = shState.kind === "week";
+    $("shTagWrap").hidden = shState.kind !== "today";
     Array.prototype.forEach.call(document.querySelectorAll("#shTplSeg button"), function (btn) {
       btn.classList.toggle("on", btn.dataset.tpl === shState.tpl);
     });
@@ -7759,7 +8317,7 @@ window.addEventListener("error", function (event) {
         var boxY = cy + 10, boxH = 250;
         x.fillStyle = "#fdf6e6"; x.strokeStyle = "#ecdcb8"; x.lineWidth = 2;
         x.beginPath(); x.roundRect(80, boxY, W - 160, boxH, 24); x.fill(); x.stroke();
-        x.fillStyle = "#a83a2a"; x.font = "900 24px " + SANS; x.fillText(d.kind === "week" ? "本周最想保留的一页" : "今天完成的一件小事", 112, boxY + 48);
+        x.fillStyle = "#a83a2a"; x.font = "900 24px " + SANS; x.fillText(d.kind === "week" ? "本周最想保留的一页" : d.kind === "month" ? "这个月最想留下的一页" : "今天完成的一件小事", 112, boxY + 48);
         x.fillStyle = "#2f2720"; x.font = "800 36px " + SERIF; shWrapText(x, d.hl, 112, boxY + 104, W - 224, 54, 3);
         x.fillStyle = "#d39a3c"; x.fillRect(80, boxY + boxH + 34, 6, 64);
         x.fillStyle = "#6f6250"; x.font = "30px " + SANS; shWrapText(x, d.quote, 104, boxY + boxH + 58, W - 220, 44, 2);
@@ -7774,7 +8332,7 @@ window.addEventListener("error", function (event) {
         });
         var bw = W - 160, bx = 80, by = cy + 210, maxH = 150;
         d.bars.forEach(function (w, i) {
-          var col = bw / 7, bh = w.l === 0 ? 10 : 24 + w.l * 30;
+          var col = bw / Math.max(1, d.bars.length), bh = w.l === 0 ? 10 : 24 + w.l * 30;
           x.fillStyle = w.l === 0 ? "#efe7d4" : ["#f6d9c8", "#efb39a", "#e0815f", "#a83a2a"][w.l - 1];
           x.beginPath(); x.roundRect(bx + i * col + col / 2 - 22, by + maxH - bh, 44, bh, 8); x.fill();
           x.fillStyle = "#857660"; x.font = "700 22px " + SANS; x.textAlign = "center"; x.fillText(w.d, bx + i * col + col / 2, by + maxH + 30);
@@ -7808,8 +8366,9 @@ window.addEventListener("error", function (event) {
       } else {
         x.fillStyle = "#f6eeda"; x.beginPath(); x.roundRect(80, cy + 10, W - 160, 300, 24); x.fill();
         x.fillStyle = "#463a2c"; x.font = "30px " + SANS;
-        var lines = (shReal.today.openTitles.length ? shReal.today.openTitles : ["今天还没有待办，写一件最小的事吧"]).slice(0, 4);
-        x.fillText("任务明细（仅自己）", 112, cy + 62);
+        var privDraw = d.kind === "month" ? (shReal.month.doneTitles.length ? shReal.month.doneTitles.map(function (x) { return x.replace(/[「」]/g, ""); }) : ["这个月还没有完成记录"]) : (shReal.today.openTitles.length ? shReal.today.openTitles : ["今天还没有待办，写一件最小的事吧"]);
+        var lines = privDraw.slice(0, 4);
+        x.fillText(d.kind === "month" ? "这个月完成的事（仅自己）" : "任务明细（仅自己）", 112, cy + 62);
         lines.forEach(function (t, i) { x.fillText("· " + t, 112, cy + 120 + i * 58); });
         x.fillStyle = "#6f6250"; x.font = "30px " + SANS; shWrapText(x, d.quote, 80, cy + 350, W - 160, 44, 2);
       }
@@ -7824,13 +8383,15 @@ window.addEventListener("error", function (event) {
       x.fillStyle = "#faf3e3"; x.fillRect(0, baseH, W, H - baseH);
       for (var yy2 = baseH + 40; yy2 < H; yy2 += 48) { x.strokeStyle = "rgba(168,58,42,.05)"; x.lineWidth = 2; x.beginPath(); x.moveTo(56, yy2); x.lineTo(W - 56, yy2); x.stroke(); }
       x.strokeStyle = "rgba(168,58,42,.28)"; x.lineWidth = 3; x.beginPath(); x.roundRect(44, baseH + 26, W - 88, H - baseH - 70, 28); x.stroke();
-      x.fillStyle = "#8c2f22"; x.font = "900 48px " + SERIF; x.fillText(d.kind === "week" ? "这一周的清单" : "这一页的清单", 84, baseH + 116);
+      x.fillStyle = "#8c2f22"; x.font = "900 48px " + SERIF; x.fillText(d.kind === "week" ? "这一周的清单" : d.kind === "month" ? "这个月的清单" : "这一页的清单", 84, baseH + 116);
       var ex2 = examParse(examRaw);
       x.fillStyle = "#857660"; x.font = "700 26px " + SANS;
       x.fillText((ex2 ? (ex2.name + " · 还有 " + Math.max(0, examDaysLeft(ex2.date)) + " 天") + " · " : "") + "不用和谁比，按自己的节奏来", 84, baseH + 162);
       var listLines = [];
       if (d.kind === "week") {
         shReal.week.doneTitles.slice(0, 8).forEach(function (t) { listLines.push("✓ " + t.replace(/[「」]/g, "")); });
+      } else if (d.kind === "month") {
+        shReal.month.doneTitles.slice(0, 8).forEach(function (t) { listLines.push("✓ " + t.replace(/[「」]/g, "")); });
       } else {
         shReal.today.doneTitles.slice(0, 6).forEach(function (t) { listLines.push("✓ " + t.replace(/[「」]/g, "")); });
         shReal.today.openTitles.slice(0, 4).forEach(function (t) { listLines.push("· " + t); });
@@ -8025,7 +8586,7 @@ window.addEventListener("error", function (event) {
         step: 1, kind: "today", tag: "daily", tpl: "highlight", priv: "public",
         anon: true, edits: { title: "", highlight: "", quote: "", nick: "" },
         copyBatch: 0, selectedCopy: 0, copyDraft: { title: "", body: "", tags: "" },
-        mood: "", posted: false, buddy: "", wm: true, longImage: false
+        mood: "", posted: false, buddy: "", wm: true, longImage: false, monthKey: ""
       };
       shSyncInputs();
       shRenderAll();
@@ -8040,13 +8601,14 @@ window.addEventListener("error", function (event) {
     }
   }
 
-  function openShareCard(kind) {
+  function openShareCard(kind, monthKey) {
     closeAllDrawers();
     if ($("moreMenu")) $("moreMenu").hidden = true;
     if (!$("shareModal")) return;
     var loaded = shLoadDraft();
     if (kind) {
       shState.kind = kind; shState.step = 1; shState.tag = "daily"; shState.tpl = "highlight"; shState.priv = "public"; shState.anon = true;
+      shState.monthKey = kind === "month" ? (monthKey || shIso(new Date()).slice(0, 7)) : "";
       shState.edits = { title: "", highlight: "", quote: "", nick: "" };
       shState.copyBatch = 0; shState.selectedCopy = 0; shState.copyDraft = { title: "", body: "", tags: "" };
       shState.posted = false; shState.mood = "";
@@ -8086,6 +8648,7 @@ window.addEventListener("error", function (event) {
       if (prefs.me) myAccountName = prefs.me;
       deskData = { buddies: results[0], prefs: prefs, stats: results[2] };
       renderDesk();
+      renderDeskTogether();
       $("deskModal").classList.add("show");
     }).catch(function (err) { setStatus(err.message, "err"); });
   }
@@ -8688,6 +9251,7 @@ window.addEventListener("error", function (event) {
         if ($("myAccountName")) $("myAccountName").textContent = data.me;
         setTimeout(maybeInviteTip, 300);
       }
+      syncBuddyCardInputs(data);
       if ($("tagDrawer") && $("tagDrawer").classList.contains("show")) openTags();
     }).catch(function () {});
   }
@@ -10151,6 +10715,7 @@ window.addEventListener("error", function (event) {
   function enterFocus() {
     document.body.classList.add("focus-mode");
     closeAllDrawers();
+    if (window.TJ_MULTI) api("/api/prefs?focusing=" + Math.floor(Date.now() / 1000)).catch(function () {});
     focusLeft = 25 * 60;
     renderFocusClock();
     clearInterval(focusTimer);
@@ -10170,6 +10735,7 @@ window.addEventListener("error", function (event) {
     document.body.classList.remove("focus-mode");
     clearInterval(focusTimer);
     focusTimer = null;
+    if (window.TJ_MULTI) api("/api/prefs?focusing=").catch(function () {});
   }
   function closeAllDrawers() {
     ["drawer", "tagDrawer", "trashDrawer", "buddyDrawer", "letterDrawer", "sharedDrawer"].forEach(function (id) {
@@ -10359,7 +10925,7 @@ window.addEventListener("error", function (event) {
     $("buddyProfileName").textContent = item.name;
     $("buddyProfileMeta").textContent = hidden
       ? "对方拉上了窗帘，今天只露出「来过」"
-      : "今天完成 " + item.today + " 项 · 连续 " + item.streak + " 天";
+      : ("今天完成 " + item.today + " 项 · 连续 " + item.streak + " 天" + (item.goal ? " · 🎯 " + item.goal : "") + (item.bio ? " · " + item.bio : ""));
     var stats = $("buddyProfileStats");
     stats.innerHTML = "";
     [["今天完成", hidden ? "—" : item.today + " 项"],

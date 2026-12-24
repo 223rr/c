@@ -958,6 +958,7 @@ std::string mediaHeaders(const std::string& ext, const std::string& name, bool f
 }
 // ---------------- 手账搭子 ----------------
 std::string buddyListFile(const std::string& dataPath) { return dirOf(dataPath) + TJ_SEP + "buddies.txt"; }
+std::string blockListFile(const std::string& dataPath) { return dirOf(dataPath) + TJ_SEP + "blocks.txt"; }
 std::string stampFile(const std::string& dataPath) { return dirOf(dataPath) + TJ_SEP + "stamps.txt"; }
 std::string prefsFile(const std::string& dataPath) { return dirOf(dataPath) + TJ_SEP + "prefs.txt"; }
 std::string lettersFile(const std::string& dataPath) { return dirOf(dataPath) + TJ_SEP + "letters.txt"; }
@@ -1029,6 +1030,24 @@ bool saveBuddyNames(const std::string& dataPath, const std::vector<std::string>&
 }
 
 // 只泄露“今天完成几项、连续几天”，不暴露任何任务内容
+std::vector<std::string> loadBlockedNames(const std::string& dataPath) {
+    std::vector<std::string> names;
+    std::ifstream in(blockListFile(dataPath));
+    std::string line;
+    while (std::getline(in, line)) {
+        line = trim(line);
+        if (!line.empty()) names.push_back(line);
+    }
+    return names;
+}
+
+bool saveBlockedNames(const std::string& dataPath, const std::vector<std::string>& names) {
+    ScopedFileLock lock(blockListFile(dataPath));
+    std::ofstream out(blockListFile(dataPath));
+    if (!out) return false;
+    for (const std::string& name : names) out << name << "\n";
+    return static_cast<bool>(out);
+}
 struct BuddyState {
     std::string name;
     int today = 0;
@@ -2335,11 +2354,21 @@ self.addEventListener("fetch", function (event) {
                 const bool hidden = (privacy == "private");
                 const BuddyState state = hidden ? BuddyState{ name, -1, -1 } : buddyStateOf(baseDir, name);
                 bool atDesk = false;
-                if (!hidden && state.today > 0) {
-                    const std::map<std::string, std::string> buddyPrefs = loadPrefs(userDataDir(baseDir, sanitizeUser(name)) + TJ_SEP + "tasks.txt");
-                    auto offIt = buddyPrefs.find("offdesk");
-                    const std::string buddyOff = offIt == buddyPrefs.end() ? std::string() : offIt->second;
-                    atDesk = buddyOff != todayStr;
+                std::string buddyGoal, buddyBio;
+                if (!hidden) {
+                    const std::map<std::string, std::string> bp2 = loadPrefs(userDataDir(baseDir, sanitizeUser(name)) + TJ_SEP + "tasks.txt");
+                    auto offIt = bp2.find("offdesk");
+                    const std::string buddyOff = offIt == bp2.end() ? std::string() : offIt->second;
+                    bool focusingNow = false;
+                    auto fIt = bp2.find("focusing");
+                    if (fIt != bp2.end()) {
+                        long long ts = atoll(fIt->second.c_str());
+                        long long nowTs = static_cast<long long>(std::time(nullptr));
+                        if (ts > 0 && nowTs >= ts && nowTs - ts <= 1800) focusingNow = true;
+                    }
+                    atDesk = buddyOff != todayStr && (state.today > 0 || focusingNow);
+                    auto gIt = bp2.find("buddygoal"); if (gIt != bp2.end()) buddyGoal = gIt->second;
+                    auto bIt = bp2.find("buddybio"); if (bIt != bp2.end()) buddyBio = bIt->second;
                 }
                 if (atDesk) ++presence;
                 if (!firstItem) items << ",";
@@ -2367,11 +2396,80 @@ self.addEventListener("fetch", function (event) {
                 }
                 items << ",\"stamps\":" << todayStamps
                       << ",\"totalStamps\":" << totalStamps
+                      << ",\"goal\":\"" << jsonEscape(buddyGoal) << "\""
+                      << ",\"bio\":\"" << jsonEscape(buddyBio) << "\""
                       << ",\"mine\":\"" << jsonEscape(myStamp) << "\"}";
             }
             (void)mine;
             out << presence << ",\"items\":[" << items.str() << "]}";
             respond(client, 200, "OK", "application/json", out.str());
+        } else if (path == "/api/buddies/discover") {
+            if (!multiUser || currentUser.empty()) {
+                respond(client, 401, "Unauthorized", "application/json", errorJson("login required"));
+            } else {
+                const std::string goal = trim(queryValue(query, "goal"));
+                std::vector<std::string> mine = loadBuddyNames(dataPath);
+                std::vector<std::string> blocked = loadBlockedNames(dataPath);
+                const std::string todayStr = localDateString();
+                int count = 0;
+                std::ostringstream items;
+                bool first = true;
+                for (const auto& u : users) {
+                    const std::string& name = u.first;
+                    if (name == currentUser) continue;
+                    if (std::find(mine.begin(), mine.end(), name) != mine.end()) continue;
+                    if (std::find(blocked.begin(), blocked.end(), name) != blocked.end()) continue;
+                    if (privacyOf(baseDir, name) == "private") continue;
+                    std::map<std::string, std::string> bp = loadPrefs(userDataDir(baseDir, sanitizeUser(name)) + TJ_SEP + "tasks.txt");
+                    auto dIt = bp.find("discover");
+                    if (dIt == bp.end() || dIt->second != "1") continue;
+                    std::string g = bp.count("buddygoal") ? bp["buddygoal"] : "";
+                    std::string b = bp.count("buddybio") ? bp["buddybio"] : "";
+                    if (g.empty()) continue;
+                    if (!goal.empty() && g != goal) continue;
+                    if (count >= 12) break;
+                    bool atDesk = false;
+                    auto oIt = bp.find("offdesk");
+                    std::string off = oIt == bp.end() ? "" : oIt->second;
+                    BuddyState st = buddyStateOf(baseDir, name);
+                    bool focusingNow = false;
+                    auto fIt = bp.find("focusing");
+                    if (fIt != bp.end()) {
+                        long long ts = atoll(fIt->second.c_str());
+                        long long nowTs = static_cast<long long>(std::time(nullptr));
+                        if (ts > 0 && nowTs >= ts && nowTs - ts <= 1800) focusingNow = true;
+                    }
+                    atDesk = off != todayStr && (st.today > 0 || focusingNow);
+                    ++count;
+                    if (!first) items << ",";
+                    first = false;
+                    items << "{\"name\":\"" << jsonEscape(name) << "\",\"goal\":\"" << jsonEscape(g) << "\",\"bio\":\"" << jsonEscape(b) << "\",\"desk\":" << (atDesk ? "true" : "false") << "}";
+                }
+                respond(client, 200, "OK", "application/json", "{\"items\":[" + items.str() + "],\"count\":" + std::to_string(count) + "}");
+            }
+        } else if (path == "/api/buddy/block") {
+            const std::string name = trim(queryValue(query, "name"));
+            if (!multiUser || currentUser.empty()) {
+                respond(client, 401, "Unauthorized", "application/json", errorJson("login required"));
+            } else if (name.empty() || name == currentUser) {
+                respond(client, 400, "Bad Request", "application/json", errorJson("不能拉黑这个账号"));
+            } else {
+                std::vector<std::string> blocked = loadBlockedNames(dataPath);
+                if (std::find(blocked.begin(), blocked.end(), name) == blocked.end()) {
+                    blocked.push_back(name);
+                    saveBlockedNames(dataPath, blocked);
+                }
+                std::vector<std::string> names = loadBuddyNames(dataPath);
+                names.erase(std::remove(names.begin(), names.end(), name), names.end());
+                saveBuddyNames(dataPath, names);
+                respond(client, 200, "OK", "application/json", "{\"ok\":true}");
+            }
+        } else if (path == "/api/buddy/unblock") {
+            const std::string name = trim(queryValue(query, "name"));
+            std::vector<std::string> blocked = loadBlockedNames(dataPath);
+            blocked.erase(std::remove(blocked.begin(), blocked.end(), name), blocked.end());
+            saveBlockedNames(dataPath, blocked);
+            respond(client, 200, "OK", "application/json", "{\"ok\":true}");
         } else if (path == "/api/buddy/add") {
             const std::string name = trim(queryValue(query, "name"));
             if (!multiUser || currentUser.empty()) {
@@ -2480,6 +2578,7 @@ self.addEventListener("fetch", function (event) {
             saveAppearance("lite", {"0", "1"});
             saveAppearance("hidestats", {"0", "1"});
             saveAppearance("hidedue", {"0", "1"});
+            saveAppearance("discover", {"0", "1"});
             // 考试倒计时：name|YYYY-MM-DD（空值=清除）
             for (const auto& item : query) {
                 if (item.first != "exam") continue;
@@ -2499,6 +2598,41 @@ self.addEventListener("fetch", function (event) {
                 }
                 if (dateOk) {
                     prefs["exam"] = value;
+                    savePrefs(dataPath, prefs);
+                }
+                break;
+            }
+            // 搭子名片：buddygoal / buddybio（可空；限制长度，避免破坏 JSON/文件）
+            for (const auto& item : query) {
+                if (item.first == "buddygoal") {
+                    std::string v = trim(item.second);
+                    if (v.size() > 30) continue;
+                    if (v.empty()) prefs.erase("buddygoal"); else prefs["buddygoal"] = v;
+                    savePrefs(dataPath, prefs);
+                    continue;
+                }
+                if (item.first == "buddybio") {
+                    std::string v = trim(item.second);
+                    if (v.size() > 96) continue;
+                    if (v.empty()) prefs.erase("buddybio"); else prefs["buddybio"] = v;
+                    savePrefs(dataPath, prefs);
+                    continue;
+                }
+            }
+            // 专注中：unix 时间戳（30 分钟内算「在写」；空值=清除）
+            for (const auto& item : query) {
+                if (item.first != "focusing") continue;
+                std::string v = trim(item.second);
+                if (v.empty()) {
+                    prefs.erase("focusing");
+                    savePrefs(dataPath, prefs);
+                    break;
+                }
+                if (v.size() > 12) break;
+                bool digitsOk = true;
+                for (char ch : v) if (ch < 48 || ch > 57) digitsOk = false;
+                if (digitsOk) {
+                    prefs["focusing"] = v;
                     savePrefs(dataPath, prefs);
                 }
                 break;
@@ -2530,7 +2664,7 @@ self.addEventListener("fetch", function (event) {
             if (prefs.count("email")) email = prefs["email"];
             std::string tagList;
             if (prefs.count("tags")) tagList = prefs["tags"];
-            std::string paperPref, fontPref, accentPref, guidedPref, offDeskPref, markPref, litePref, examPref, hideStatsPref, hideDuePref;
+            std::string paperPref, fontPref, accentPref, guidedPref, offDeskPref, markPref, litePref, examPref, hideStatsPref, hideDuePref, buddyGoalPref, buddyBioPref, discoverPref;
             if (prefs.count("paper") && !prefs["paper"].empty()) paperPref = prefs["paper"];
             if (prefs.count("font") && !prefs["font"].empty()) fontPref = prefs["font"];
             if (prefs.count("accent") && !prefs["accent"].empty()) accentPref = prefs["accent"];
@@ -2541,9 +2675,15 @@ self.addEventListener("fetch", function (event) {
             if (prefs.count("exam")) examPref = prefs["exam"];
             if (prefs.count("hidestats")) hideStatsPref = prefs["hidestats"];
             if (prefs.count("hidedue")) hideDuePref = prefs["hidedue"];
+            if (prefs.count("buddygoal")) buddyGoalPref = prefs["buddygoal"];
+            if (prefs.count("buddybio")) buddyBioPref = prefs["buddybio"];
+            if (prefs.count("discover")) discoverPref = prefs["discover"];
             if (prefs.count("exam")) examPref = prefs["exam"];
             if (prefs.count("hidestats")) hideStatsPref = prefs["hidestats"];
             if (prefs.count("hidedue")) hideDuePref = prefs["hidedue"];
+            if (prefs.count("buddygoal")) buddyGoalPref = prefs["buddygoal"];
+            if (prefs.count("buddybio")) buddyBioPref = prefs["buddybio"];
+            if (prefs.count("discover")) discoverPref = prefs["discover"];
             respond(client, 200, "OK", "application/json",
                     "{\"privacy\":\"" + jsonEscape(privacy) + "\",\"email\":\"" + jsonEscape(email) +
                     "\",\"tags\":\"" + jsonEscape(tagList) +
@@ -2557,14 +2697,21 @@ self.addEventListener("fetch", function (event) {
                     "\",\"exam\":\"" + jsonEscape(examPref) +
                     "\",\"hidestats\":\"" + jsonEscape(hideStatsPref) +
                     "\",\"hidedue\":\"" + jsonEscape(hideDuePref) +
+                    "\",\"buddygoal\":\"" + jsonEscape(buddyGoalPref) +
+                    "\",\"buddybio\":\"" + jsonEscape(buddyBioPref) +
+                    "\",\"discover\":\"" + jsonEscape(discoverPref) +
                     "\",\"exam\":\"" + jsonEscape(examPref) +
                     "\",\"hidestats\":\"" + jsonEscape(hideStatsPref) +
                     "\",\"hidedue\":\"" + jsonEscape(hideDuePref) +
+                    "\",\"buddygoal\":\"" + jsonEscape(buddyGoalPref) +
+                    "\",\"buddybio\":\"" + jsonEscape(buddyBioPref) +
+                    "\",\"discover\":\"" + jsonEscape(discoverPref) +
                     "\",\"me\":\"" + jsonEscape(currentUser) + "\"}");
         } else if (path == "/api/letters") {
             std::ostringstream out;
             out << "{\"items\":[";
             const std::vector<std::string> lines = loadLetters(dataPath);
+            const std::vector<std::string> blockedForLetters = loadBlockedNames(dataPath);
             bool firstLetter = true;
             for (const std::string& line : lines) {
                 std::istringstream parts(line);
@@ -2573,6 +2720,7 @@ self.addEventListener("fetch", function (event) {
                 if (!std::getline(parts, day, '\t')) continue;
                 if (!std::getline(parts, style, '\t')) continue;
                 if (!std::getline(parts, text)) continue;
+                if (std::find(blockedForLetters.begin(), blockedForLetters.end(), from) != blockedForLetters.end()) continue;
                 if (!firstLetter) out << ",";
                 firstLetter = false;
                 out << "{\"from\":\"" << jsonEscape(from) << "\""
@@ -2590,10 +2738,15 @@ self.addEventListener("fetch", function (event) {
             // 写给自己的私密信：to 传 @me / self / 自己的账号
             const bool selfLetter = (to == "@me" || to == "self" || to == currentUser);
             if (selfLetter) to = currentUser;
+            std::vector<std::string> myBlockedSend = loadBlockedNames(dataPath);
+            std::vector<std::string> theirBlockedSend;
+            if (!selfLetter && users.find(to) != users.end()) theirBlockedSend = loadBlockedNames(userDataDir(baseDir, sanitizeUser(to)) + TJ_SEP + "tasks.txt");
             if (!multiUser || currentUser.empty()) {
                 respond(client, 401, "Unauthorized", "application/json", errorJson("login required"));
             } else if (!selfLetter && users.find(to) == users.end()) {
                 respond(client, 400, "Bad Request", "application/json", errorJson("收件人不存在"));
+            } else if (!selfLetter && (std::find(myBlockedSend.begin(), myBlockedSend.end(), to) != myBlockedSend.end() || std::find(theirBlockedSend.begin(), theirBlockedSend.end(), currentUser) != theirBlockedSend.end())) {
+                respond(client, 403, "Forbidden", "application/json", errorJson("这封信暂时寄不出去，先不打扰对方吧"));
             } else if (text.empty()) {
                 respond(client, 400, "Bad Request", "application/json", errorJson("写点内容再寄"));
             } else if (!selfLetter && privacyOf(baseDir, to) == "private") {
