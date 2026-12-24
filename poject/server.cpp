@@ -37,6 +37,8 @@
 namespace {
 
 #include "page_html.h"
+#include "marketing_html.h"
+#include "marketing_html.h"
 
 // ---------- 字符串与 JSON 工具 ----------
 
@@ -311,7 +313,7 @@ const char kLoginHtml[] = R"HTML(<!DOCTYPE html>
     <div class="msg" id="msg"></div>
     <div class="divider"><span>还没有账号</span></div>
     <div class="foot">新用户？<a href="/register">立即注册</a></div>
-    <footer>数据存储于服务器，仅本人可见</footer>
+    <footer>数据存储于服务器，仅本人可见 · <a href="/plans">备考计划模板</a> · <a href="/share">分享手账</a></footer>
   </section>
 </div>
 <script>
@@ -566,7 +568,7 @@ const char kRegisterHtml[] = R"HTML(<!DOCTYPE html>
     <div class="msg" id="msg"></div>
     <div class="divider"><span>已有账号</span></div>
     <div class="foot">回到 <a href="/login">登录</a></div>
-    <footer>数据存储于服务器，仅本人可见</footer>
+    <footer>数据存储于服务器，仅本人可见 · <a href="/plans">备考计划模板</a> · <a href="/share">分享手账</a></footer>
   </section>
 </div>
 <script>
@@ -820,7 +822,7 @@ const char kRecoverHtml[] = R"HTML(<!DOCTYPE html>
       <div class="msg" id="msg2"></div>
     </div>
 
-    <footer>数据存储于服务器，仅本人可见</footer>
+    <footer>数据存储于服务器，仅本人可见 · <a href="/plans">备考计划模板</a> · <a href="/share">分享手账</a></footer>
   </section>
 </div>
 <script>
@@ -1418,7 +1420,7 @@ int main(int argc, char* argv[]) {
                 }
             }
         }
-        const bool publicPath = (path == "/login" || path == "/register" || path == "/recover" || path == "/privacy" || path == "/favicon.ico" || path == "/api/client-error" ||
+        const bool publicPath = (path == "/login" || path == "/register" || path == "/recover" || path == "/privacy" || path == "/plans" || path == "/share" || path == "/sitemap.xml" || path == "/robots.txt" || path == "/manifest.webmanifest" || path == "/icon.svg" || path == "/favicon.ico" || path == "/api/client-error" ||
                                  path == "/app.css" || path == "/app.js" || path == "/sw.js" || path == "/api/config" ||
                                  path == "/api/login" || path == "/api/register" ||
                                  path == "/api/recover" || path == "/api/recover/question");
@@ -1624,7 +1626,21 @@ self.addEventListener("fetch", function (event) {
                     out << nowText() << "\t" << clientAddress(request) << "\t" << escapeLine(body.substr(0, 600)) << "\n";
                 }
                 respond(client, 200, "OK", "application/json", "{\"ok\":true}");
-            }        } else if (path == "/privacy") {
+            }        } else if (path == "/manifest.webmanifest") {
+            respond(client, 200, "OK", "application/manifest+json; charset=utf-8",
+                    "{\"name\":\"任务手账\",\"short_name\":\"任务手账\",\"description\":\"反焦虑的轻手账：写一件小事、记一句心情、做一张想发的卡片。\",\"start_url\":\"/\",\"scope\":\"/\",\"display\":\"standalone\",\"orientation\":\"portrait\",\"background_color\":\"#e8dcc4\",\"theme_color\":\"#e8dcc4\",\"lang\":\"zh-CN\",\"icons\":[{\"src\":\"/icon.svg\",\"sizes\":\"any\",\"type\":\"image/svg+xml\",\"purpose\":\"any\"}]}");
+        } else if (path == "/icon.svg") {
+            respond(client, 200, "OK", "image/svg+xml; charset=utf-8",
+                    "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><rect width=\"512\" height=\"512\" rx=\"96\" fill=\"#fbf6ea\"/><rect x=\"40\" y=\"40\" width=\"432\" height=\"432\" rx=\"64\" fill=\"#fffdf4\" stroke=\"#a83a2a\" stroke-width=\"14\"/><path d=\"M132 176h248M132 256h248M132 336h160\" stroke=\"#8c2f22\" stroke-width=\"26\" stroke-linecap=\"round\"/><rect x=\"332\" y=\"330\" width=\"84\" height=\"84\" rx=\"16\" fill=\"none\" stroke=\"#a83a2a\" stroke-width=\"14\" transform=\"rotate(-8 374 372)\"/><circle cx=\"152\" cy=\"112\" r=\"12\" fill=\"#d39a3c\"/></svg>");
+        } else if (path == "/plans") {
+            respond(client, 200, "OK", "text/html; charset=utf-8", kPlansHtml);
+        } else if (path == "/share") {
+            respond(client, 200, "OK", "text/html; charset=utf-8", kShareHtml);
+        } else if (path == "/sitemap.xml") {
+            respond(client, 200, "OK", "application/xml; charset=utf-8", kSitemapXml);
+        } else if (path == "/robots.txt") {
+            respond(client, 200, "OK", "text/plain; charset=utf-8", kRobotsTxt);
+        } else if (path == "/privacy") {
             respond(client, 200, "OK", "text/html", "<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>隐私与使用说明</title><style>body{font:15px/1.9 KaiTi,serif;background:#e8dcc4;margin:0;padding:40px 16px;color:#2b2a26}.card{max-width:640px;margin:0 auto;background:#fffdf4;border:1px solid #e3d8bd;padding:30px 34px;box-shadow:0 18px 34px -22px rgba(90,74,40,.6)}h1{font-size:22px;color:#9e4232;margin:0 0 12px}h2{font-size:16px;margin:18px 0 4px}p{color:#4a4438;margin:4px 0}a{color:#9e4232}</style></head><body><div class=\"card\"><h1>隐私与使用说明</h1><h2>数据存放</h2><p>你的任务、附件、信件都保存在本站服务器上，仅通过你的账号可以访问，不会展示给其他用户。</p><h2>可见范围</h2><p>搭子默认只能看到「今天完成几项、连续几天」；你可以在集邮册里随时拉上窗帘（完全私密）。</p><h2>账号与密码</h2><p>密码以加盐哈希保存，管理员也无法查看明文；忘记可用密保问题重置。</p><h2>删除数据</h2><p>在「更多 · 账号设置」里可以改密码、绑定邮箱、退出所有设备；删除账号会连同任务、附件、信件一并清除，无法恢复。</p><p style=\"margin-top:18px\"><a href=\"/register\">返回注册</a></p></div></body></html>");
         } else if (path == "/login") {
             respond(client, 200, "OK", "text/html", kLoginHtml);
@@ -2462,7 +2478,32 @@ self.addEventListener("fetch", function (event) {
             saveAppearance("accent", {"red", "blue", "green"});
             saveAppearance("mark", {"dot", "heart", "clover", "paw", "star"});
             saveAppearance("lite", {"0", "1"});
-            // 手账桌「收工」：记录今天已结束在场（空值=回到桌前）
+            saveAppearance("hidestats", {"0", "1"});
+            saveAppearance("hidedue", {"0", "1"});
+            // 考试倒计时：name|YYYY-MM-DD（空值=清除）
+            for (const auto& item : query) {
+                if (item.first != "exam") continue;
+                std::string value = trim(item.second);
+                if (value.empty()) {
+                    prefs.erase("exam");
+                    savePrefs(dataPath, prefs);
+                    break;
+                }
+                size_t bar = value.find("|");
+                if (bar == std::string::npos || bar == 0 || bar > 24) break;
+                std::string datePart = value.substr(bar + 1);
+                bool dateOk = (datePart.size() == 10 && datePart.compare(4, 1, "-") == 0 && datePart.compare(7, 1, "-") == 0);
+                for (size_t q = 0; dateOk && q < datePart.size(); ++q) {
+                    if (q == 4 || q == 7) continue;
+                    if (datePart[q] < 48 || datePart[q] > 57) dateOk = false;
+                }
+                if (dateOk) {
+                    prefs["exam"] = value;
+                    savePrefs(dataPath, prefs);
+                }
+                break;
+            }
+            // 手账桌「收工」'：记录今天已结束在场（空值=回到桌前）
             for (const auto& item : query) {
                 if (item.first != "offdesk") continue;
                 const std::string value = trim(item.second);
@@ -2489,7 +2530,7 @@ self.addEventListener("fetch", function (event) {
             if (prefs.count("email")) email = prefs["email"];
             std::string tagList;
             if (prefs.count("tags")) tagList = prefs["tags"];
-            std::string paperPref, fontPref, accentPref, guidedPref, offDeskPref, markPref, litePref;
+            std::string paperPref, fontPref, accentPref, guidedPref, offDeskPref, markPref, litePref, examPref, hideStatsPref, hideDuePref;
             if (prefs.count("paper") && !prefs["paper"].empty()) paperPref = prefs["paper"];
             if (prefs.count("font") && !prefs["font"].empty()) fontPref = prefs["font"];
             if (prefs.count("accent") && !prefs["accent"].empty()) accentPref = prefs["accent"];
@@ -2497,6 +2538,12 @@ self.addEventListener("fetch", function (event) {
             if (prefs.count("offdesk")) offDeskPref = prefs["offdesk"];
             if (prefs.count("mark")) markPref = prefs["mark"];
             if (prefs.count("lite")) litePref = prefs["lite"];
+            if (prefs.count("exam")) examPref = prefs["exam"];
+            if (prefs.count("hidestats")) hideStatsPref = prefs["hidestats"];
+            if (prefs.count("hidedue")) hideDuePref = prefs["hidedue"];
+            if (prefs.count("exam")) examPref = prefs["exam"];
+            if (prefs.count("hidestats")) hideStatsPref = prefs["hidestats"];
+            if (prefs.count("hidedue")) hideDuePref = prefs["hidedue"];
             respond(client, 200, "OK", "application/json",
                     "{\"privacy\":\"" + jsonEscape(privacy) + "\",\"email\":\"" + jsonEscape(email) +
                     "\",\"tags\":\"" + jsonEscape(tagList) +
@@ -2507,6 +2554,12 @@ self.addEventListener("fetch", function (event) {
                     "\",\"offdesk\":\"" + jsonEscape(offDeskPref) +
                     "\",\"mark\":\"" + jsonEscape(markPref) +
                     "\",\"lite\":\"" + jsonEscape(litePref) +
+                    "\",\"exam\":\"" + jsonEscape(examPref) +
+                    "\",\"hidestats\":\"" + jsonEscape(hideStatsPref) +
+                    "\",\"hidedue\":\"" + jsonEscape(hideDuePref) +
+                    "\",\"exam\":\"" + jsonEscape(examPref) +
+                    "\",\"hidestats\":\"" + jsonEscape(hideStatsPref) +
+                    "\",\"hidedue\":\"" + jsonEscape(hideDuePref) +
                     "\",\"me\":\"" + jsonEscape(currentUser) + "\"}");
         } else if (path == "/api/letters") {
             std::ostringstream out;
@@ -2966,6 +3019,67 @@ self.addEventListener("fetch", function (event) {
                 respond(client, 200, "OK", "application/json", "{\"ok\":true}",
                         sessionCookie("", secureCookie, 0) + csrfCookie("", secureCookie, 0));
             }
+        } else if (path == "/api/export.ics") {
+            auto icsEsc = [](const std::string& s) {
+                std::string out;
+                for (char c : s) {
+                    if (c == '\\') out += "\\\\";
+                    else if (c == ';') out += "\\;";
+                    else if (c == ',') out += "\\,";
+                    else if (c == '\n' || c == '\r') out += "\\n";
+                    else out += c;
+                }
+                return out;
+            };
+            auto icsDate = [](const std::string& d) {
+                std::string out;
+                for (char c : d) if (c >= '0' && c <= '9') out += c;
+                return out;
+            };
+            auto nextDay = [](const std::string& d) {
+                if (d.size() != 10) return d;
+                int y = atoi(d.substr(0, 4).c_str()), m = atoi(d.substr(5, 2).c_str()), day = atoi(d.substr(8, 2).c_str());
+                static const int mdays[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+                bool leap = (y % 4 == 0 && y % 100 != 0) || (y % 400 == 0);
+                if (m == 2 && leap) day += 1;
+                day += 1;
+                if (m < 1 || m > 12) { day = 1; m = 1; }
+                else if (day > mdays[m - 1]) { day = 1; m += 1; if (m > 12) { m = 1; y += 1; } }
+                char buf[16];
+                snprintf(buf, sizeof(buf), "%04d-%02d-%02d", y, m, day);
+                return std::string(buf);
+            };
+            std::ostringstream ics;
+            ics << "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//TaskJournal//CN\r\nCALSCALE:GREGORIAN\r\nMETHOD:PUBLISH\r\nX-WR-CALNAME:任务手账\r\nX-WR-TIMEZONE:Asia/Shanghai\r\n";
+            int icsIdx = 0;
+            for (const Task& task : manager.sorted(SortMode::Id)) {
+                if (task.done) continue;
+                std::string day = !task.due.empty() ? task.due : task.target;
+                if (day.size() != 10 || icsDate(day).size() != 8) continue;
+                ++icsIdx;
+                ics << "BEGIN:VEVENT\r\nUID:task-" << icsIdx << "-" << icsDate(day) << "@ptptsz.top\r\nDTSTAMP:20260101T000000Z\r\n";
+                ics << "DTSTART;VALUE=DATE:" << icsDate(day) << "\r\n";
+                ics << "DTEND;VALUE=DATE:" << icsDate(nextDay(day)) << "\r\n";
+                ics << "SUMMARY:" << icsEsc((task.due.empty() ? "目标日 · " : "截止 · ") + task.title) << "\r\n";
+                ics << "DESCRIPTION:" << icsEsc(std::string("任务手账 · ") + (task.due.empty() ? "目标日" : "截止日") + " · 优先级 " + priorityText(task.priority)) << "\r\n";
+                ics << "END:VEVENT\r\n";
+            }
+            std::map<std::string, std::string> icsPrefs = loadPrefs(dataPath);
+            if (icsPrefs.count("exam") && !icsPrefs["exam"].empty()) {
+                std::string ev = icsPrefs["exam"];
+                size_t bar = ev.find("|");
+                if (bar != std::string::npos && ev.size() >= bar + 11) {
+                    std::string nm = ev.substr(0, bar), day = ev.substr(bar + 1);
+                    if (day.size() == 10 && icsDate(day).size() == 8) {
+                        ics << "BEGIN:VEVENT\r\nUID:exam-" << icsDate(day) << "@ptptsz.top\r\nDTSTAMP:20260101T000000Z\r\n";
+                        ics << "DTSTART;VALUE=DATE:" << icsDate(day) << "\r\nDTEND;VALUE=DATE:" << icsDate(nextDay(day)) << "\r\n";
+                        ics << "SUMMARY:考试：" << icsEsc(nm) << "\r\nDESCRIPTION:任务手账 · 考试倒计时（记得带证件和文具）\r\nEND:VEVENT\r\n";
+                    }
+                }
+            }
+            ics << "END:VCALENDAR\r\n";
+            respond(client, 200, "OK", "text/calendar; charset=utf-8", ics.str(),
+                    "Content-Disposition: attachment; filename=taskjournal.ics\r\n");
         } else if (path == "/api/export.md") {
             std::ostringstream md;
             md << "# 任务手账\n\n";

@@ -7,6 +7,8 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>任务手账</title>
+<meta name="theme-color" content="#e8dcc4">
+<link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%275%27 fill=%27%23fffdf4%27 stroke=%27%239e4232%27 stroke-width=%272%27/%3E%3Cpath d=%27M8 10h16M8 16h16M8 22h10%27 stroke=%27%239e4232%27 stroke-width=%272.4%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
 <style>
 :root {
@@ -3824,6 +3826,101 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
 
 
+  /* ---------- 备考计划 / 倒计时 / 情绪安全 / 情绪洞察 / 轻连接 ---------- */
+  .rail-exam .rail-num { color: var(--red); }
+  .exam-bar {
+    display: none; align-items: center; gap: 8px; width: 100%;
+    font: inherit; font-size: 12.5px; color: #6b4a2a; text-align: left;
+    background: #FFF9EC; border: 1px dashed #E2CBA0; border-radius: 10px;
+    padding: 7px 12px; margin: 0 0 8px; cursor: pointer;
+  }
+  .exam-bar .eb-ic { font-size: 14px; }
+  .exam-bar .eb-text { flex: 1 1 auto; }
+  .exam-bar .eb-text b { color: #8c2f22; }
+  .exam-bar .eb-text em { font-style: normal; font-weight: 900; color: var(--red); font-size: 15px; }
+  .exam-bar .eb-edit { font-size: 11px; color: var(--ink-muted); border: 1px solid #E6DCC2; border-radius: 999px; padding: 1px 8px; }
+  .exam-bar.done { background: #F3F0E4; border-color: #DDD6BE; color: #6b6a58; }
+  .exam-bar.done .eb-text b { color: #55643f; }
+  .exam-bar.done .eb-text em { color: #55643f; }
+  @media (max-width: 1100px) { .exam-bar { display: flex; } }
+  @media (min-width: 1101px) { .exam-bar { display: none !important; } }
+
+  /* 情绪安全开关 */
+  body.gentle-hide-stats #railStreak { display: none; }
+  body.gentle-hide-stats .foot-stat:nth-child(2), body.gentle-hide-stats .foot-stat:nth-child(4) { display: none !important; }
+  body.gentle-hide-stats .foot-stats { grid-template-columns: repeat(2, 1fr); }
+  body.gentle-hide-stats .rate-wrap { display: none; }
+  body.gentle-hide-stats .milestone { display: none; }
+  body.gentle-hide-stats #statTodaySub { color: var(--ink-muted); }
+
+  /* 备考计划模板弹窗 */
+  .modal.plan-modal { max-width: 760px; }
+  .plan-tpls { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0 12px; }
+  .plan-tpl { text-align: left; font: inherit; background: #FFFDF7; border: 1.5px solid var(--line); border-radius: 11px; padding: 10px 12px; cursor: pointer; color: var(--ink); display: flex; flex-direction: column; gap: 3px; box-shadow: 2px 2px 0 rgba(47, 39, 32, .07); }
+  .plan-tpl b { font-size: 13.5px; display: flex; align-items: center; gap: 5px; }
+  .plan-tpl .pt-e { font-size: 15px; }
+  .plan-tpl span { font-size: 11.5px; color: var(--ink-muted); line-height: 1.6; }
+  .plan-tpl i { font-style: normal; font-size: 11px; color: var(--red-deep); font-weight: 700; margin-top: 2px; }
+  .plan-tpl.on { border-color: var(--red); background: #FFF9EF; box-shadow: 2px 2px 0 rgba(168, 58, 42, .16); }
+  .plan-set { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: #FBF6EA; border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; margin-bottom: 8px; }
+  .plan-set label { font-size: 12.5px; font-weight: 700; color: var(--ink); }
+  .plan-set input[type="date"] { font: inherit; font-size: 13.5px; color: var(--ink); background: #FFFDF7; border: 1px solid var(--line); border-radius: 7px; padding: 5px 8px; outline: none; }
+  .plan-set input[type="date"]:focus { border-color: var(--red); }
+  .plan-set .hint { flex: 1 1 240px; margin: 0; font-size: 11.5px; }
+  .plan-preview { font-size: 12px; color: #7a6340; margin: 4px 0 10px; line-height: 1.7; }
+  .plan-preview:empty { display: none; }
+  .plan-actions { margin-top: 6px; }
+  .plan-tips { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 11.5px; color: var(--ink-muted); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .plan-tips .bc-link { font: inherit; font-size: 11.5px; color: var(--red-deep); background: transparent; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+
+  /* 复盘：手账回信 */
+  .review-reply { display: flex; align-items: flex-start; gap: 8px; background: #FFF9EC; border: 1px dashed #E2CBA0; border-radius: 10px; padding: 8px 11px; margin: 8px 0 2px; }
+  .review-reply[hidden] { display: none; }
+  .review-reply .rr-ic { font-size: 20px; line-height: 1.3; flex: 0 0 auto; }
+  .review-reply b { display: block; font-size: 11.5px; color: #8a6a2a; letter-spacing: .04em; }
+  .review-reply p { margin: 2px 0 0; font-size: 12.5px; color: #5d4a30; line-height: 1.7; }
+
+  /* 足迹：最近 30 天心情 */
+  .mood-trend { background: #FFFDF7; border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; margin: 12px 0 4px; }
+  .mood-trend[hidden] { display: none; }
+  .mt-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 7px; }
+  .mt-head b { font-family: var(--font-title); font-size: 14px; color: var(--ink); }
+  .mt-head span { font-size: 11px; color: var(--ink-muted); line-height: 1.6; }
+  .mt-strip { display: flex; flex-wrap: wrap; gap: 4px; }
+  .mt-day { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; font-size: 12px; background: #F3EDDC; color: #C9BFA6; line-height: 1; }
+  .mt-day.has { background: #FFF4E0; border: 1px solid #EFD9B4; font-size: 13px; }
+  .mt-legend { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 10.5px; color: var(--ink-muted); margin-top: 6px; }
+
+  /* 邀请 & 共写模板 */
+  .invite-hint { font-size: 11px; color: var(--ink-muted); line-height: 1.6; margin-top: 7px; }
+  .my-account { flex-wrap: wrap; }
+  .shared-tpls { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin: 2px 0 8px; }
+  .shared-tpls .stp-label { width: 100%; font-size: 11px; color: var(--ink-muted); }
+  .shared-tpls button { font: inherit; font-size: 11.5px; color: var(--ink-soft); background: #FBF3E2; border: 1px solid #E6DCC2; border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+  .shared-tpls button.on { background: var(--red); color: #FFF7EC; border-color: var(--red); font-weight: 700; }
+
+  /* 分享手账：备考版 / 长图 / 水印 / 发布引导 */
+  .share-card .sc-exam { background: #fdf6e6; border: 1px solid #ecdcb8; border-radius: 9px; padding: 9px 11px; margin-bottom: 8px; }
+  .share-card .sc-exam .ex-lab { font-size: 10px; font-weight: 800; color: #a83a2a; letter-spacing: .08em; margin-bottom: 2px; }
+  .share-card .sc-exam .ex-main { font-family: var(--font-title); font-weight: 900; font-size: 16px; color: #8c2f22; line-height: 1.5; }
+  .share-card .sc-exam .ex-main b { font-size: 21px; color: var(--red); }
+  .share-card .sc-plan-list { background: #f6eeda; border-radius: 9px; padding: 9px 11px; }
+  .share-card .sc-plan-list .pl-lab { font-size: 10px; font-weight: 800; color: #a83a2a; letter-spacing: .08em; margin-bottom: 4px; }
+  .share-card .sc-plan-list .pl-line { font-size: 12px; color: #463a2c; line-height: 1.75; overflow-wrap: anywhere; }
+  .sh-opts { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 2px 0 9px; }
+  .sh-check { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--ink-soft); cursor: pointer; }
+  .sh-check input { accent-color: var(--red); width: 14px; height: 14px; }
+  .sh-post-guide { background: #FFF9EC; border: 1px dashed #E2CBA0; border-radius: 10px; padding: 10px 12px; margin-top: 10px; text-align: left; }
+  .sh-post-guide b { display: block; font-size: 12.5px; color: #6b4a2a; margin-bottom: 3px; }
+  .sh-post-guide p { margin: 0 0 7px; font-size: 11.5px; color: #7a6340; line-height: 1.7; }
+  @media (max-width: 640px) {
+    .plan-tpls { grid-template-columns: 1fr; }
+    .plan-set { padding: 8px 10px; }
+    .mt-day { width: 20px; height: 20px; font-size: 11px; }
+    .exam-bar { margin-bottom: 6px; }
+  }
+
+
 </style>
 </head>
 <body>
@@ -3880,6 +3977,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <div class="more-menu" id="moreMenu" hidden>
       <div class="menu-group mobile-only">
         <span class="grp-title">常用</span>
+        <button type="button" id="menuPlan"><span class="ico"><svg class="mi"><use href="#i-candle"/></svg></span>备考计划 / 倒计时</button>
         <button type="button" id="menuReview"><span class="ico"><svg class="mi"><use href="#i-file"/></svg></span>写今日回顾</button>
         <button type="button" id="menuTags"><span class="ico"><svg class="mi"><use href="#i-tag"/></svg></span>标签管理</button>
         <button type="button" id="menuStats"><span class="ico"><svg class="mi"><use href="#i-pin"/></svg></span>进度足迹</button>
@@ -3890,10 +3988,12 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       </div>
       <div class="menu-group">
         <span class="grp-title">手账与生活</span>
+        <button type="button" id="openPlan"><span class="ico"><svg class="mi"><use href="#i-candle"/></svg></span>备考计划 / 倒计时</button>
         <button type="button" id="openShareCard"><span class="ico"><svg class="mi"><use href="#i-copy"/></svg></span>分享手账（做张卡片）</button>
         <button type="button" id="openWeekly"><span class="ico"><svg class="mi"><use href="#i-chart"/></svg></span>把本周存成图片</button>
         <button type="button" id="focusBtn"><span class="ico"><svg class="mi"><use href="#i-candle"/></svg></span>专注模式</button>
         <button type="button" id="openSound"><span class="ico"><svg class="mi"><use href="#i-bell"/></svg></span>外观与声音</button>
+        <button type="button" id="installApp" hidden><span class="ico"><svg class="mi"><use href="#i-save"/></svg></span>安装到桌面</button>
         <button type="button" id="openTrash"><span class="ico"><svg class="mi"><use href="#i-trash"/></svg></span>回收站</button>
       </div>
       <div class="menu-group">
@@ -3902,6 +4002,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         <a href="/api/export.md"><span class="ico"><svg class="mi"><use href="#i-file"/></svg></span>导出文字稿（.md）</a>
         <a href="/api/export.json"><span class="ico"><svg class="mi"><use href="#i-save"/></svg></span>导出备份文件（.json）</a>
         <a href="/api/backup.txt"><span class="ico"><svg class="mi"><use href="#i-clock"/></svg></span>下载每日备份（.txt）</a>
+        <a href="/api/export.ics"><span class="ico"><svg class="mi"><use href="#i-clock"/></svg></span>导入到系统日历（.ics）</a>
       </div>
       <div class="menu-group">
         <span class="grp-title">账号</span>
@@ -3935,10 +4036,17 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       <div class="rail-title">提醒</div>
       <div class="rail-sub" id="railRemind">明天没有到期任务</div>
     </div>
+    <div class="rail-card rail-exam" id="railExamCard" hidden>
+      <div class="rail-title">考试倒计时</div>
+      <div class="rail-num" id="railExamDays">--</div>
+      <div class="rail-label" id="railExamName">—</div>
+      <div class="rail-sub" id="railExamDate"></div>
+    </div>
   </aside>
   <section class="sheet">
     <div class="offline-banner" id="offlineBanner" hidden role="status"></div>
     <div class="due-banner" id="dueBanner" hidden role="status"></div>
+    <button type="button" class="exam-bar" id="examBar" hidden aria-label="考试倒计时，点击修改"></button>
     <div class="decor-layer" id="decorLayer" aria-hidden="true"></div>
     <span class="tape" aria-hidden="true"></span>
     <svg class="clip" viewBox="0 0 34 64" fill="none" stroke="currentColor" stroke-width="2.4"
@@ -4234,7 +4342,9 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         <div class="bc-avatar me">我</div>
         <div class="acct-id"><span>账号 ID</span><strong id="myAccountName">—</strong></div>
         <button type="button" class="btn-paper" id="copyAccount">复制</button>
+        <button type="button" class="btn-paper" id="copyInvite">邀请链接</button>
       </div>
+      <div class="invite-hint">发邀请链接给朋友：TA 登录后打开链接，就能在集邮册里加你。</div>
     </div>
 
     <div class="drawer-card">
@@ -4317,6 +4427,14 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         <button type="submit" class="inline-icon-btn" title="新建联名清单" aria-label="新建联名清单">＋建</button>
       </form>
       <div class="form-err" id="sharedErr" role="alert" hidden></div>
+      <div class="shared-tpls" id="sharedTpls">
+        <span class="stp-label">从模板开始：</span>
+        <button type="button" data-stpl="group">小组作业</button>
+        <button type="button" data-stpl="trip">周末出游</button>
+        <button type="button" data-stpl="party">朋友聚会</button>
+        <button type="button" data-stpl="final">期末周复习</button>
+        <button type="button" data-stpl="home">合租生活</button>
+      </div>
       <ul class="shared-list" id="sharedList"></ul>
     </div>
     <div class="shared-detail" id="sharedDetail" hidden>
@@ -4427,6 +4545,17 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <p class="hint lite-hint">关掉手绘装饰、彩纸动效和后台轮询，留一张安静的白纸；电量低或想专注时很好用。</p>
 
     <div class="set-row">
+      <span class="set-label">隐藏连续天数与完成率</span>
+      <label class="toggle"><input type="checkbox" id="hideStatsOn"><span></span></label>
+    </div>
+    <p class="hint lite-hint">不想被数字催着走时打开：足迹里的连续/最佳与完成率会收起来，只留下“今天做了几件”。</p>
+    <div class="set-row">
+      <span class="set-label">关闭逾期提醒</span>
+      <label class="toggle"><input type="checkbox" id="hideDueOn"><span></span></label>
+    </div>
+    <p class="hint lite-hint">不显示顶部“有 N 项过期了”的提示条；任务本身还在，想处理时再处理。</p>
+
+    <div class="set-row">
       <span class="set-label">字体</span>
       <select id="fontSel" class="mini-select" aria-label="字体">
         <option value="hand">手写体</option>
@@ -4528,6 +4657,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       <button type="button" data-mood="😣" aria-pressed="false"><span class="mood-ico">😣</span><span class="mood-txt">愧疚</span></button>
       <button type="button" data-mood="✨" aria-pressed="false"><span class="mood-ico">✨</span><span class="mood-txt">小确幸</span></button>
     </div>
+    <div class="review-reply" id="reviewReply" hidden></div>
     <div class="review-label">写一句就好（选填）</div>
     <div class="review-prompts" id="reviewPrompts">
       <button type="button" data-prompt="今天最想完成、却没做成的是：">最想完成却没做的是…</button>
@@ -4620,6 +4750,8 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       <div class="milestone" id="milestone"><div><b>连续 7 天</b>好习惯纪念印</div></div>
     </div>
 
+    <div class="mood-trend" id="moodTrend" hidden></div>
+
     <div class="stats-actions">
       <button type="button" class="stats-btn ghost" id="statsWeekly">生成周报卡片</button>
       <button type="button" class="stats-btn primary" id="statsSave">保存并关闭</button>
@@ -4694,135 +4826,27 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     </div>
   </div>
 </div>
-<div class="modal-backdrop" id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
-  <div class="modal wide sh-modal">
-    <button class="close stats-close" id="shareCloseX" type="button" aria-label="关闭分享手账">×</button>
-    <div class="sh-head">
-      <div>
-        <h2 id="shareTitle">分享手账</h2>
-        <p class="hint">把普通日子，做成想发的卡片</p>
-      </div>
-      <button type="button" class="sh-help" id="shareHelp" aria-label="流程说明">?</button>
+<div class="modal-backdrop" id="planModal" role="dialog" aria-modal="true" aria-labelledby="planTitle">
+  <div class="modal wide plan-modal">
+    <button class="close stats-close" id="planCloseX" type="button" aria-label="关闭备考计划">×</button>
+    <h2 id="planTitle">备考计划模板</h2>
+    <p class="hint">选一个节奏，一键把每天的小任务排进手账；之后随时可以改或删。不用每天都很努力，先每天碰一下。</p>
+    <div class="plan-tpls" id="planTpls"></div>
+    <div class="plan-set">
+      <label for="planExamDate">考试日期</label>
+      <input type="date" id="planExamDate">
+      <span class="hint" id="planExamHint">设置后会在首页显示倒计时；也可以只生成任务不设倒计时。</span>
     </div>
-    <div class="sh-steps" id="shareSteps">
-      <button type="button" class="sh-step on" data-sstep="1"><i>1</i>选卡片</button>
-      <button type="button" class="sh-step" data-sstep="2"><i>2</i>模板·隐私</button>
-      <button type="button" class="sh-step" data-sstep="3"><i>3</i>文案</button>
-      <button type="button" class="sh-step" data-sstep="4"><i>4</i>分享</button>
+    <p class="plan-preview" id="planPreview"></p>
+    <div class="form-err" id="planErr" role="alert" hidden></div>
+    <div class="actions-row plan-actions">
+      <button type="button" class="cancel" id="planCancel">先不用</button>
+      <button type="button" id="planApply">套用到我的手账</button>
     </div>
-
-    <section class="sh-panel on" data-spanel="1">
-      <div class="sh-sec">今天想记录哪一种？</div>
-      <p class="hint">不用写得很完美，先选一个最省力的：日常碎片选「今日 Plog」，一周总结选「本周周报」。</p>
-      <div class="sh-types">
-        <button type="button" class="sh-type on" data-kind="today"><b>今日 Plog</b><span>一张日常碎片：完成的小事 + 一句心情</span></button>
-        <button type="button" class="sh-type" data-kind="week"><b>本周周报</b><span>一周完成、复盘金句与节奏</span></button>
-      </div>
-      <div id="shTagWrap">
-        <div class="sh-sec">今天发什么板块？</div>
-        <div class="sh-chips" id="shTagChips"></div>
-      </div>
-      <div class="sh-sec">改一改，更像你</div>
-      <p class="hint">标题、小事和心情都能改，卡片会实时更新；草稿只保存在这台设备上。</p>
-      <div class="sh-field"><label for="shTitleInput">卡片标题</label><input type="text" id="shTitleInput" maxlength="24" placeholder="今天完成的一件小事"></div>
-      <div class="sh-field"><label for="shHlInput" id="shHlLabel">今天完成的一件小事</label><textarea id="shHlInput" rows="2" maxlength="80" placeholder="写下今天完成的一件小事…"></textarea></div>
-      <div class="sh-field"><label for="shQuoteInput">一句心情 / 金句</label><input type="text" id="shQuoteInput" maxlength="48" placeholder="算了，能坐下来就不错了"></div>
-      <div class="sh-switch" id="shAnonRow" role="switch" aria-checked="true" tabindex="0">
-        <div><b>匿名署名（推荐）</b><span>公开版不显示账号名，用一句普通身份代替，减少被认出的压力。</span></div>
-        <i class="sh-sw"></i>
-      </div>
-      <div class="sh-field" id="shNickField" hidden><label for="shNickInput">公开署名昵称</label><input type="text" id="shNickInput" maxlength="16" placeholder="普通的一天"></div>
-      <div class="sh-sec">预览</div>
-      <div class="sh-preview"><div class="share-card" id="shCardMain"></div></div>
-      <div class="sh-meta"><span>比例 <b>3:4</b></span><span>导出 <b>1080×1440</b></span><span>默认 <b>不显示定位</b></span></div>
-    </section>
-
-    <section class="sh-panel" data-spanel="2">
-      <div class="sh-sec">选一个你敢发的模板</div>
-      <div class="sh-seg" id="shTplSeg">
-        <button type="button" class="on" data-tpl="highlight">亮点版</button>
-        <button type="button" data-tpl="cover">封面大字</button>
-        <button type="button" data-tpl="data">数据版</button>
-        <button type="button" data-tpl="private">私密版</button>
-      </div>
-      <p class="hint">亮点版只突出完成的小事和金句，弱化 0 连续与完成率；封面大字版适合信息流里被点开。</p>
-      <div class="sh-preview small"><div class="share-card" id="shCardSm"></div></div>
-      <div class="sh-sec">谁可以看到？</div>
-      <div class="sh-priv" id="shPrivList">
-        <button type="button" class="sh-priv-opt on" data-priv="public"><b>小红书公开版</b><span>隐藏账号 ID、学校、定位与任务明细，只留心情、完成数和手账装饰；默认匿名署名。</span></button>
-        <button type="button" class="sh-priv-opt" data-priv="buddy"><b>仅搭子可见</b><span>搭子能看到今天完成几项、连续几天，看不到具体任务内容。</span></button>
-        <button type="button" class="sh-priv-opt" data-priv="private"><b>完全私密</b><span>只保存在自己手机里，显示完整任务与复盘，不生成公开文案、不加水印。</span></button>
-      </div>
-      <div class="sh-scan">
-        <div class="sh-scan-t">发布前隐私扫描 <span id="shScanCount"></span></div>
-        <ul id="shScanList"></ul>
-        <button type="button" class="sh-mini" id="shMaskBtn">一键打码命中内容</button>
-      </div>
-      <button type="button" class="sh-quick" id="shQuickPick"><b>懒得选？用推荐搭配</b><span>今日 Plog · 亮点版 · 公开版 · 匿名署名，先敢发再说，之后随时能改。</span></button>
-    </section>
-
-    <section class="sh-panel" data-spanel="3">
-      <div class="sh-sec">帮你写好小红书文案</div>
-      <p class="hint">选一条最像你平时说话的，标题、正文、话题都能直接改；不用硬凹精致博主感。标题尽量 20 字内。</p>
-      <div class="sh-preview tiny"><div class="share-card" id="shCardXs"></div></div>
-      <div class="sh-real" id="shRealCheck">
-        <div class="sh-real-t">像真人吗？<span>参考随手发的习惯，不是爆款公式</span></div>
-        <div class="sh-real-grid" id="shRcGrid"></div>
-      </div>
-      <div id="shCopyList"></div>
-      <div class="sh-actions">
-        <button type="button" class="sh-btn ghost" id="shRegen">换一批说法</button>
-        <button type="button" class="sh-btn primary" id="shCopyAll">复制选中这条</button>
-      </div>
-    </section>
-
-    <section class="sh-panel" data-spanel="4">
-      <div class="sh-sec">保存或发给搭子</div>
-      <p class="hint">保存为 1080×1440 高清图；也可以先发给搭子。不强制公开，也没有排行榜。</p>
-      <button type="button" class="sh-btn primary block" id="shSaveImg">生成并保存高清图</button>
-      <div class="sh-export" id="shExportWrap" hidden>
-        <img id="shExportImg" alt="生成的分享卡片">
-        <p class="hint">手机上可长按图片保存到相册；电脑端点下面的按钮下载 PNG。</p>
-        <div class="sh-actions">
-          <a class="sh-btn green block" id="shDownloadLink" download="分享手账.png">下载 PNG（1080×1440）</a>
-          <button type="button" class="sh-btn ghost" id="shShareLink" hidden>分享给朋友</button>
-        </div>
-      </div>
-      <div class="sh-buddy-box">
-        <div class="sh-sec">发给搭子（可选）</div>
-        <p class="hint">只发给你选的搭子，不会公开；没加搭子也可以先只保存图片。</p>
-        <div class="sh-buddy-list" id="shBuddyList"></div>
-        <button type="button" class="sh-btn blue block" id="shSendBuddy">发送卡片给搭子</button>
-      </div>
-      <div class="sh-sec">发布后（可选）</div>
-      <div class="sh-post">
-        <p class="hint">不自动抓取点赞数，避免越刷越焦虑。你可以手动标记「已发布」，只记录当时的心情。</p>
-        <div class="sh-actions">
-          <button type="button" class="sh-btn ghost" id="shMarkPosted">标记已发布</button>
-          <button type="button" class="sh-btn ghost" id="shClearDraft">清空草稿</button>
-        </div>
-        <div class="sh-mood">
-          <textarea id="shMoodInput" rows="2" maxlength="80" placeholder="发完有点紧张，但很喜欢这张…"></textarea>
-          <button type="button" class="sh-btn ghost" id="shSaveMood">记心情</button>
-        </div>
-        <div class="sh-posted" id="shPostedState" hidden></div>
-      </div>
-      <div class="sh-gentle">
-        <b>发完先去做别的 🌿</b>
-        <p>发完别一直刷小眼睛啦，数字高低说明不了什么。先把手机放下一小时，去倒杯水、走两步。</p>
-        <p>要是数据很差、手痒想删，先忍 24 小时，或者先设成仅自己可见。喜欢的一页，别急着删。</p>
-      </div>
-      <div class="sh-empty" id="shEmptyNote" hidden>
-        <div class="e-ic">🐾</div>
-        <b>这周也辛苦了</b>
-        <p>哪怕只写一句话也能做成卡片。断更不用补卡，回来接着写就行。</p>
-        <button type="button" class="sh-btn primary" id="shEmptyCta">先记今天的一件事</button>
-      </div>
-    </section>
-
-    <div class="sh-bottom">
-      <button type="button" class="sh-btn ghost" id="shPrev">上一步</button>
-      <button type="button" class="sh-btn primary" id="shNext">下一步</button>
+    <div class="plan-tips">
+      <span>不想用模板？</span>
+      <button type="button" class="bc-link" id="planSetOnly">只设考试倒计时</button>
+      <button type="button" class="bc-link" id="planClearExam">清除倒计时</button>
     </div>
   </div>
 </div>
@@ -4876,9 +4900,10 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         <button type="button" class="on" data-tpl="highlight">亮点版</button>
         <button type="button" data-tpl="cover">封面大字</button>
         <button type="button" data-tpl="data">数据版</button>
+        <button type="button" data-tpl="plan">备考版</button>
         <button type="button" data-tpl="private">私密版</button>
       </div>
-      <p class="hint">亮点版只突出完成的小事和金句，弱化 0 连续与完成率；封面大字版适合信息流里被点开。</p>
+      <p class="hint">亮点版只突出完成的小事和金句，弱化 0 连续与完成率；封面大字版适合信息流里被点开；备考版会带上考试倒计时和待办清单。</p>
       <div class="sh-preview small"><div class="share-card" id="shCardSm"></div></div>
       <div class="sh-sec">谁可以看到？</div>
       <div class="sh-priv" id="shPrivList">
@@ -4912,6 +4937,10 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <section class="sh-panel" data-spanel="4">
       <div class="sh-sec">保存或发给搭子</div>
       <p class="hint">保存为 1080×1440 高清图；也可以先发给搭子。不强制公开，也没有排行榜。</p>
+      <div class="sh-opts">
+        <label class="sh-check"><input type="checkbox" id="shLongOn"> 长图（加一页清单）</label>
+        <label class="sh-check"><input type="checkbox" id="shWmOn" checked> 保留底部「任务手账」小字</label>
+      </div>
       <button type="button" class="sh-btn primary block" id="shSaveImg">生成并保存高清图</button>
       <div class="sh-export" id="shExportWrap" hidden>
         <img id="shExportImg" alt="生成的分享卡片">
@@ -4919,6 +4948,11 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         <div class="sh-actions">
           <a class="sh-btn green block" id="shDownloadLink" download="分享手账.png">下载 PNG（1080×1440）</a>
           <button type="button" class="sh-btn ghost" id="shShareLink" hidden>分享给朋友</button>
+        </div>
+        <div class="sh-post-guide">
+          <b>想发小红书？</b>
+          <p>① 点下面复制文案（标题+正文+话题）；② 保存图片；③ 打开小红书 → 发布 → 选图 → 粘贴文案。</p>
+          <button type="button" class="sh-btn ghost" id="shCopyPost">复制文案，准备发布</button>
         </div>
       </div>
       <div class="sh-buddy-box">
@@ -4960,7 +4994,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   </div>
 </div>
 
-<div class="modal-backdrop" id="reminder" role="dialog" aria-modal="true" aria-labelledby="remindTitle">
+<div class="modal-backdrop" <div class="modal-backdrop" id="reminder" role="dialog" aria-modal="true" aria-labelledby="remindTitle">
   <div class="modal remind-modal drop-in">
     <h2 id="remindTitle"><span class="remind-icon" id="remindIcon">🌤</span><span id="remindTitleText">有任务在等你</span></h2>
     <p class="hint" id="remindHint"></p>
@@ -5666,6 +5700,8 @@ window.addEventListener("error", function (event) {
         clearOfflineBanner();
         updateDueBanner(data.tasks);
         maybeProgressiveTip(data.stats);
+        maybeGentleNudges(data.stats);
+        renderExam();
       })
       .catch(function (err) {
         if (applySnapshotOffline()) return;
@@ -5697,7 +5733,7 @@ window.addEventListener("error", function (event) {
         setStatus(q ? "找到 " + list.length + " 条" : "");
         if (!q) updateDueBanner(data.tasks);
         maybeProgressiveTip(stats);
-        maybeProgressiveTip(stats);
+        maybeGentleNudges(stats);
 
         // 全部勾完时，自动弹出今日复盘
         var allDone = list.length > 0 && list.every(function (task) { return task.done; });
@@ -6732,13 +6768,443 @@ window.addEventListener("error", function (event) {
     setTimeout(function () { pop.remove(); }, 3100);
   }
   /* ---------- 今日手账桌 / 拍立得视图 / 折纸小鸟 ---------- */
+  /* ---------- 备考计划模板 · 考试倒计时 · 情绪安全 · 情绪洞察 · 轻留存 ---------- */
+  var PLAN_TPL = [
+    { id: "cet4", name: "四级 30 天", emoji: "📘", accent: "#a83a2a", days: 30, tag: "四级", desc: "每天一件小事：词汇 + 听力 + 阅读 + 写译，每周一次小模考。", tasks: [
+      [1, "背 30 个四级高频词，看 1 篇阅读（只对答案）", 2],
+      [2, "精听 1 套四级真题听力（听两遍，对原文）", 3],
+      [4, "背 30 个四级高频词 + 抄 5 个阅读生词", 2],
+      [6, "做 1 篇仔细阅读，标出定位句", 2],
+      [8, "精听 1 套听力 + 跟读 5 句", 2],
+      [10, "写 1 段四级翻译（先自己写再对照）", 2],
+      [12, "背 1 篇作文开头 + 3 个句型", 3],
+      [14, "限时做 1 套阅读（只求做完）", 2],
+      [16, "精听 1 套听力 + 整理错题", 2],
+      [18, "写 1 篇四级作文（不查词，先写完）", 3],
+      [20, "做 1 段翻译 + 复习 20 个旧词", 2],
+      [22, "按考试时间做半套真题（听力 + 阅读）", 3],
+      [24, "只复习错题和生词本", 2],
+      [26, "背作文万能句 + 仿写 2 句", 2],
+      [28, "完整模考 1 次（按考试时间）", 3],
+      [30, "看错题 + 早点睡，考试当天带好耳机和证件", 2]
+    ]},
+    { id: "cet6", name: "六级 30 天", emoji: "📗", accent: "#33465c", days: 30, tag: "六级", desc: "听力精听 + 阅读长难句 + 写作翻译各一篇，先拿稳 425。", tasks: [
+      [1, "背 30 个六级高频词，精听 1 套听力 Section A", 2],
+      [2, "做 1 篇长篇阅读（匹配题），标关键词", 2],
+      [4, "精听 1 套听力 + 跟读 5 句", 2],
+      [6, "做 1 篇仔细阅读，拆 3 个长难句", 2],
+      [8, "写 1 段六级翻译（文化/社会类）", 2],
+      [10, "背 1 篇作文结构 + 5 个连接词", 3],
+      [12, "限时做 2 篇阅读（不查词）", 2],
+      [14, "精听 2 套听力 + 整理错题", 3],
+      [16, "写 1 篇六级作文（30 分钟）", 3],
+      [18, "做 2 段翻译 + 对照", 2],
+      [20, "背 20 个旧词 + 复习错题", 2],
+      [22, "按考试时间做半套真题", 3],
+      [24, "只复习听力错题 + 生词", 2],
+      [26, "背作文模板 + 仿写", 2],
+      [28, "完整模考 1 次", 3],
+      [30, "看错题 + 早点睡，带好耳机和证件", 2]
+    ]},
+    { id: "kj", name: "初会 14 天", emoji: "📙", accent: "#6c7d52", days: 14, tag: "初会", desc: "经济法基础 + 会计实务交替：先过框架，再刷题，只看错题。", tasks: [
+      [1, "看经济法基础：总论 + 会计法律制度（只划重点）", 2],
+      [2, "刷 20 道经济法基础选择题，错题抄关键词", 2],
+      [3, "看初级会计实务：资产（存货、固定资产）", 2],
+      [4, "刷 20 道资产选择题 + 1 道不定项", 2],
+      [5, "看经济法：支付结算 + 增值税/消费税", 2],
+      [6, "刷 20 道税法选择题", 2],
+      [7, "复盘前 6 天错题（只看错题本）", 2],
+      [8, "看实务：负债 + 所有者权益", 2],
+      [9, "看实务：收入、费用、利润 + 刷 20 题", 3],
+      [10, "看经济法：企业所得税 + 个人所得税", 2],
+      [11, "刷 20 道所得税题 + 1 道不定项", 2],
+      [12, "看实务：财务报告 + 管理会计基础", 2],
+      [13, "做 1 套完整模拟卷（先做完再对答案）", 3],
+      [14, "只看错题 + 记 10 个必背公式/税率，早点睡", 2]
+    ]},
+    { id: "final", name: "期末周 7 天", emoji: "📚", accent: "#c08a2e", days: 7, tag: "期末", desc: "不挂科版：每天最多两件小事，留一点时间照顾自己。", tasks: [
+      [1, "列出所有考试科目和日期；先复习最没底的那门第一章", 3],
+      [1, "把最没底那门的重点拍下来/抄成 1 页", 2],
+      [2, "整理老师划的重点；做 1 套往年题", 3],
+      [3, "复习第二门第一章；背 5 个必考知识点", 2],
+      [4, "做第二门 1 套题；错题抄 1 页", 3],
+      [4, "留 30 分钟散步或早睡", 1],
+      [5, "快速过第三门重点；只看标题和公式", 2],
+      [6, "只看错题 + 公式/定义；不学新内容", 2],
+      [6, "准备好证件、笔、水，早点睡", 2],
+      [7, "考前 30 分钟看错题，带齐证件，深呼吸", 3]
+    ]},
+    { id: "kaoyan", name: "考研 21 天", emoji: "📕", accent: "#5b6b7d", days: 21, tag: "考研", desc: "真题、错题、背诵、作息交替；最后一周只做回顾。", tasks: [
+      [1, "做 1 套真题（按考试时间，不求分高）", 3],
+      [2, "只对答案 + 整理错题（不焦虑分数）", 2],
+      [3, "背 1 篇作文/政治大题要点", 3],
+      [4, "回顾错题本 + 1 篇阅读", 2],
+      [5, "专业课 1 个章节框架（手写关键词）", 2],
+      [6, "背 20 个单词 + 1 篇作文", 2],
+      [7, "休息半天，散步 20 分钟，保证睡眠", 1],
+      [8, "真题半套（数学/专业课）", 3],
+      [9, "错题回看 + 政治选择题 20 道", 2],
+      [10, "背政治大题 2 个专题", 3],
+      [11, "英语作文 1 篇 + 翻译 1 段", 2],
+      [12, "专业课框架默写 1 页", 2],
+      [13, "真题错题回顾（只看错题）", 2],
+      [14, "政治选择题 20 道 + 错题", 2],
+      [15, "背作文模板 + 高频词", 2],
+      [16, "按考试时间做 1 套完整真题", 3],
+      [17, "只对答案 + 标出错题", 2],
+      [18, "专业课重点回顾", 2],
+      [19, "政治大题 + 英语作文各 1", 2],
+      [20, "看错题 + 准备证件文具", 2],
+      [21, "只看错题，早睡；考场上先拿稳能拿的分", 2]
+    ]}
+  ];
+
+  /* 考试倒计时（prefs.exam = "名称|YYYY-MM-DD"） */
+  var examRaw = "";
+  try { examRaw = localStorage.getItem("tj_exam") || ""; } catch (err) {}
+  function examParse(str) {
+    if (!str) return null;
+    var p = String(str).split("|");
+    if (p.length < 2 || !p[0] || !/^\d{4}-\d{2}-\d{2}$/.test(p[1])) return null;
+    return { name: p[0], date: p[1] };
+  }
+  function examDaysLeft(dateStr) {
+    var d = new Date(dateStr + "T00:00:00");
+    var t = new Date(); t.setHours(0, 0, 0, 0);
+    return Math.round((d.getTime() - t.getTime()) / 86400000);
+  }
+  function renderExam() {
+    var ex = examParse(examRaw);
+    var card = $("railExamCard"), bar = $("examBar");
+    if (!ex) {
+      if (card) card.hidden = true;
+      if (bar) bar.hidden = true;
+      return;
+    }
+    var left = examDaysLeft(ex.date);
+    if (card) {
+      card.hidden = false;
+      $("railExamName").textContent = ex.name;
+      $("railExamDays").textContent = left > 0 ? String(left) : (left === 0 ? "0" : "✓");
+      $("railExamDate").textContent = left > 0 ? ("还有 " + left + " 天 · " + ex.date.slice(5)) : (left === 0 ? "就是今天，加油" : "考完啦，辛苦了");
+    }
+    if (bar) {
+      bar.hidden = false;
+      bar.classList.toggle("done", left <= 0);
+      var ebTxt = left > 0 ? ('<b>' + shEsc(ex.name) + '</b> · 还有 <em>' + left + '</em> 天') :
+        (left === 0 ? ('<b>' + shEsc(ex.name) + '</b> · 就是今天，加油') : ('<b>' + shEsc(ex.name) + '</b> · 考完啦，辛苦了'));
+      bar.innerHTML = '<span class="eb-ic">🎯</span><span class="eb-text">' + ebTxt + '</span><span class="eb-edit">改</span>';
+    }
+  }
+  function setExam(name, dateStr) {
+    examRaw = dateStr ? (name + "|" + dateStr) : "";
+    try { localStorage.setItem("tj_exam", examRaw); } catch (err) {}
+    renderExam();
+    if (window.TJ_MULTI) api("/api/prefs?exam=" + encodeURIComponent(examRaw)).catch(function () {});
+  }
+
+  var planTplId = "cet4";
+  function planSelected() {
+    var t = PLAN_TPL.filter(function (x) { return x.id === planTplId; })[0];
+    return t || PLAN_TPL[0];
+  }
+  function planPreview() {
+    var t = planSelected();
+    var dateVal = $("planExamDate") ? $("planExamDate").value : "";
+    var days = dateVal ? examDaysLeft(dateVal) : 0;
+    var hint = $("planExamHint");
+    if (hint) hint.textContent = dateVal && days >= 0 ? ("距考试还有 " + days + " 天 · 会按日期排进 " + t.tasks.length + " 条任务，可随时改或删。") : "设置考试日期后会在首页显示倒计时；也可以只生成任务。";
+    if ($("planApply")) $("planApply").textContent = "套用到我的手账（" + t.tasks.length + " 条）";
+  }
+  function planRender() {
+    var wrap = $("planTpls");
+    if (!wrap) return;
+    wrap.innerHTML = "";
+    PLAN_TPL.forEach(function (t) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "plan-tpl" + (planTplId === t.id ? " on" : "");
+      b.innerHTML = '<b><span class="pt-e">' + t.emoji + '</span>' + t.name + '</b><span>' + t.desc + '</span><i>' + t.tasks.length + ' 件小事 · ' + t.days + ' 天</i>';
+      b.addEventListener("click", function () {
+        planTplId = t.id;
+        planRender();
+        var inp = $("planExamDate");
+        if (inp) { inp.value = addDays(t.days); planPreview(); }
+      });
+      wrap.appendChild(b);
+    });
+    planPreview();
+  }
+  function openPlanModal() {
+    if (!$("planModal")) return;
+    var t = planSelected();
+    if ($("planExamDate") && !$("planExamDate").value) $("planExamDate").value = addDays(t.days);
+    if ($("planErr")) $("planErr").hidden = true;
+    if ($("planApply")) $("planApply").disabled = false;
+    planRender();
+    $("planModal").classList.add("show");
+    if (examParse(examRaw) && $("planExamDate")) $("planExamDate").value = examParse(examRaw).date;
+    planPreview();
+  }
+  function planApplyTasks() {
+    var tpl = planSelected();
+    var dateStr = $("planExamDate") ? $("planExamDate").value : "";
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+      $("planErr").hidden = false;
+      $("planErr").textContent = "先选一个考试日期，或点下面「只设考试倒计时」";
+      return;
+    }
+    var btn = $("planApply");
+    if (btn.disabled) return;
+    btn.disabled = true;
+    var old = btn.textContent;
+    btn.textContent = "正在排进手账…";
+    $("planErr").hidden = true;
+    api("/api/tasks").then(function (data) {
+      var existing = {};
+      (data.tasks || []).forEach(function (x) { existing[x.title + "|" + (x.due || "")] = true; });
+      var chain = Promise.resolve();
+      var added = 0;
+      tpl.tasks.forEach(function (item) {
+        var due = addDays(item[0]);
+        if (existing[item[1] + "|" + due]) return;
+        chain = chain.then(function () {
+          return api("/api/add?title=" + encodeURIComponent(item[1]) + "&due=" + due + "&priority=" + item[2] + "&tags=" + encodeURIComponent(tpl.tag || "备考")).then(function () { added += 1; });
+        });
+      });
+      return chain.then(function () {
+        setExam(tpl.name.replace(/\s+\d+\s*天$/, ""), dateStr);
+        if (state.tag) { state.tag = ""; }
+        return refresh();
+      }).then(function () {
+        btn.disabled = false;
+        btn.textContent = old;
+        $("planModal").classList.remove("show");
+        toast(added ? ("已排进 " + added + " 件小事，慢慢来") : "这些任务已经在手账里了，直接看今天就好", "ok");
+      });
+    }).catch(function (err) {
+      btn.disabled = false;
+      btn.textContent = old;
+      $("planErr").hidden = false;
+      $("planErr").textContent = (err && err.message) || "套用失败，请稍后再试";
+    });
+  }
+
+  /* 情绪安全：隐藏连续/完成率、关闭逾期提醒 */
+  var gentleStats = false, gentleDue = false;
+  function applyGentle(hideStats, hideDue, silent) {
+    gentleStats = !!hideStats;
+    gentleDue = !!hideDue;
+    document.body.classList.toggle("gentle-hide-stats", gentleStats);
+    document.body.classList.toggle("gentle-hide-due", gentleDue);
+    if ($("hideStatsOn")) $("hideStatsOn").checked = gentleStats;
+    if ($("hideDueOn")) $("hideDueOn").checked = gentleDue;
+    try {
+      localStorage.setItem("tj_hidestats", gentleStats ? "1" : "0");
+      localStorage.setItem("tj_hidedue", gentleDue ? "1" : "0");
+    } catch (err) {}
+    if (!silent && window.TJ_MULTI) {
+      api("/api/prefs?hidestats=" + (gentleStats ? "1" : "0") + "&hidedue=" + (gentleDue ? "1" : "0")).catch(function () {});
+    }
+    if (typeof updateDueBanner === "function") updateDueBanner(lastTasksCache);
+  }
+
+  /* 足迹：最近 30 天心情趋势 */
+  var MOOD_NAMES = { "😄": "开心", "🙂": "还不错", "😪": "疲惫", "😢": "难过", "😰": "焦虑", "😶": "迷茫", "😣": "愧疚", "✨": "小确幸" };
+  function loadMoodTrend() {
+    var box = $("moodTrend");
+    if (!box) return;
+    api("/api/reviews").then(function (data) {
+      var items = data.items || [];
+      var cutoff = new Date();
+      cutoff.setHours(0, 0, 0, 0);
+      cutoff.setDate(cutoff.getDate() - 29);
+      var recent = items.filter(function (r) { return new Date(r.date + "T00:00:00") >= cutoff; });
+      var moodItems = recent.filter(function (r) { return r.mood; });
+      box.hidden = false;
+      if (!moodItems.length) {
+        box.innerHTML = '<div class="mt-head"><b>最近 30 天的心情</b><span>还没有记录心情；下次复盘时点一个表情就好</span></div>';
+        return;
+      }
+      var count = {}, byDate = {};
+      moodItems.forEach(function (r) { count[r.mood] = (count[r.mood] || 0) + 1; byDate[r.date] = r.mood; });
+      var top = Object.keys(count).sort(function (a, b) { return count[b] - count[a]; }).slice(0, 3);
+      var strip = "";
+      var today = new Date();
+      for (var i = 29; i >= 0; i--) {
+        var d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+        var iso = shIso(d);
+        var m = byDate[iso];
+        strip += '<span class="mt-day' + (m ? " has" : "") + '" title="' + iso + (m ? " · " + (MOOD_NAMES[m] || "") : "") + '">' + (m || "·") + '</span>';
+      }
+      box.innerHTML = '<div class="mt-head"><b>最近 30 天的心情</b><span>记录了 ' + moodItems.length + ' 天 · 最常出现：' + top.map(function (m) { return m + " " + (MOOD_NAMES[m] || "") + " ×" + count[m]; }).join("、") + '</span></div>' +
+        '<div class="mt-strip">' + strip + '</div>' +
+        '<div class="mt-legend"><span>每个小格 = 一天</span><span>不评判好坏，只是看看</span></div>';
+    }).catch(function () {});
+  }
+
+  /* 复盘：手账回信 */
+  var REVIEW_REPLIES = {
+    "😄": ["开心的时候，就把这一刻多记一句吧。", "今天的你，值得被好好记下来。"],
+    "🙂": ["还不错，也是一种很好的状态。", "平平淡淡的一天，也在好好过。"],
+    "😪": ["累了就先歇一会儿，手账不会跑。", "辛苦啦，今天早点睡。", "不用每件事都做好，你已经做了很多。"],
+    "😢": ["难过的时候，不用急着振作。", "写下来就已经很勇敢了。"],
+    "😰": ["焦虑的时候，先只做一件最小的事。", "不用把明天的事都背在今天。", "呼吸一下，一件件来。"],
+    "😶": ["迷茫也没关系，先写下现在想到的。", "不知道往哪走的时候，就先走眼前这一步。"],
+    "😣": ["别对自己太凶，你已经在努力了。", "今天没做好，不代表你不好。"],
+    "✨": ["小确幸最值得记下来，哪怕很小。", "把这点甜留着，下次难过时拿出来看看。"]
+  };
+  function renderReviewReply() {
+    var box = $("reviewReply");
+    if (!box) return;
+    var list = moodValue ? (REVIEW_REPLIES[moodValue] || []) : [];
+    if (!list.length) { box.hidden = true; box.innerHTML = ""; return; }
+    var line = list[new Date().getDate() % list.length];
+    box.hidden = false;
+    box.innerHTML = '<span class="rr-ic">' + moodValue + '</span><div><b>手账回了你一句</b><p>' + line + '</p></div>';
+  }
+
+  /* 轻留存提示：断更回归 / 次日 / 周日周报 */
+  function tipBusy() { return $("tipCard") && !$("tipCard").hidden; }
+  function maybeGentleNudges(stats) {
+    if (!stats || tipBusy() || ($("guide") && !$("guide").hidden)) return;
+    var today = localTodayISO();
+    var days = stats.days || [];
+    var last = "";
+    for (var i = days.length - 2; i >= 0; i--) {
+      if (days[i].date < today && days[i].count > 0) { last = days[i].date; break; }
+    }
+    var seenBack = "";
+    try { seenBack = localStorage.getItem("tj_back_seen") || ""; } catch (err) {}
+    if (last && !(stats.todayDone > 0) && seenBack !== today) {
+      var gap = Math.round((new Date(today + "T00:00:00").getTime() - new Date(last + "T00:00:00").getTime()) / 86400000);
+      if (gap >= 3) {
+        try { localStorage.setItem("tj_back_seen", today); } catch (err) {}
+        showTip({ key: "back", title: "几天没来，也没关系", text: "不用补卡，也不用解释。今天想从哪件最小的事开始？", actions: [["先写一件", function () { if ($("title")) { $("title").focus(); window.scrollTo({ top: 0, behavior: "smooth" }); } }], ["随便看看", null]] });
+        return;
+      }
+    }
+    var y = addDays(-1);
+    var doneY = 0;
+    days.forEach(function (d) { if (d.date === y) doneY = d.count || 0; });
+    var seenNext = "";
+    try { seenNext = localStorage.getItem("tj_nextday_seen") || ""; } catch (err) {}
+    if (doneY > 0 && !(stats.todayDone > 0) && seenNext !== today) {
+      try { localStorage.setItem("tj_nextday_seen", today); } catch (err) {}
+      showTip({ key: "nextday", title: "昨天你记下了 " + doneY + " 件小事", text: "今天也来写一句吗？只写一件最小的就行，不写也没关系。", actions: [["写今天的一件", function () { if ($("title")) { $("title").focus(); window.scrollTo({ top: 0, behavior: "smooth" }); } }], ["今天先休息", null]] });
+      return;
+    }
+    var now = new Date();
+    if (now.getDay() === 0 && (stats.total || 0) > 0) {
+      var wkKey = "tj_weekly_seen_" + today;
+      var seenWk = "";
+      try { seenWk = localStorage.getItem(wkKey) || ""; } catch (err) {}
+      if (seenWk !== "1") {
+        try { localStorage.setItem(wkKey, "1"); } catch (err) {}
+        showTip({ key: "weekly", title: "这周快结束啦", text: "要不要把这周的小事做成一张周报卡片？不发也没关系，自己留着看看。", actions: [["做张周报卡片", function () { openShareCard("week"); }], ["先不用", null]] });
+      }
+    }
+  }
+
+  /* 邀请链接 & 共写清单模板 */
+  var SHARED_TPL = {
+    group: { name: "小组作业", tasks: ["确认选题和分工", "收集资料（每人 1 份）", "写初稿", "互改 + 排版", "提交 / 展示"] },
+    trip: { name: "周末出游", tasks: ["定时间和目的地", "查交通路线", "订票 / 订房", "列要带的东西", "分配拍照 / 记账"] },
+    party: { name: "朋友聚会", tasks: ["定时间和地点", "统计人数", "准备吃的 / 喝的", "想一个聊天话题", "收拾和收尾"] },
+    final: { name: "期末周复习", tasks: ["列出考试科目和日期", "整理各科重点", "做往年题", "背必考公式/定义", "互相提问抽查"] },
+    home: { name: "合租生活", tasks: ["倒垃圾", "拖地 / 扫地", "擦桌子", "买日用品", "分摊水电"] }
+  };
+  var sharedTpl = null;
+  function bindSharedTpls() {
+    var wrap = $("sharedTpls");
+    if (!wrap) return;
+    Array.prototype.forEach.call(wrap.querySelectorAll("button[data-stpl]"), function (btn) {
+      btn.addEventListener("click", function () {
+        var key = btn.dataset.stpl;
+        var tpl = SHARED_TPL[key];
+        if (!tpl) return;
+        sharedTpl = (sharedTpl === key) ? null : key;
+        Array.prototype.forEach.call(wrap.querySelectorAll("button[data-stpl]"), function (b) {
+          b.classList.toggle("on", b.dataset.stpl === sharedTpl);
+        });
+        if (sharedTpl && $("sharedName") && !$("sharedName").value.trim()) $("sharedName").value = tpl.name;
+        if ($("sharedName")) $("sharedName").focus();
+      });
+    });
+  }
+
+  var inviteFrom = "";
+  try { inviteFrom = new URLSearchParams(location.search).get("invite") || ""; } catch (err) {}
+  function maybeInviteTip() {
+    if (!inviteFrom || !myAccountName || inviteFrom === myAccountName) return;
+    var handled = "";
+    try { handled = sessionStorage.getItem("tj_invite_handled") || ""; } catch (err) {}
+    if (handled === inviteFrom) return;
+    try { sessionStorage.setItem("tj_invite_handled", inviteFrom); } catch (err) {}
+    showTip({
+      key: "invite", title: "有人邀请你一起写手账", text: inviteFrom + " 邀请你成为搭子。要不要去集邮册贴一下？不想加也完全没关系。",
+      actions: [["去集邮册", function () { openBuddies(); if ($("buddyName")) { $("buddyName").value = inviteFrom; $("buddyName").focus(); } }], ["先逛逛", null]]
+    });
+  }
+
+  /* PWA 安装 */
+  var deferredInstall = null;
+  window.addEventListener("beforeinstallprompt", function (event) {
+    event.preventDefault();
+    deferredInstall = event;
+    if ($("installApp")) $("installApp").hidden = false;
+  });
+  function maybeShowInstall() {
+    if ($("installApp")) $("installApp").hidden = !deferredInstall;
+  }
+
+  function p2Bind() {
+    if ($("openPlan")) $("openPlan").addEventListener("click", function () { if ($("moreMenu")) $("moreMenu").hidden = true; openPlanModal(); });
+    if ($("menuPlan")) $("menuPlan").addEventListener("click", function () { if ($("moreMenu")) $("moreMenu").hidden = true; openPlanModal(); });
+    if ($("examBar")) $("examBar").addEventListener("click", openPlanModal);
+    if ($("planCloseX")) $("planCloseX").addEventListener("click", function () { $("planModal").classList.remove("show"); });
+    if ($("planModal")) $("planModal").addEventListener("click", function (event) { if (event.target === this) this.classList.remove("show"); });
+    if ($("planCancel")) $("planCancel").addEventListener("click", function () { $("planModal").classList.remove("show"); });
+    if ($("planExamDate")) $("planExamDate").addEventListener("change", planPreview);
+    if ($("planApply")) $("planApply").addEventListener("click", planApplyTasks);
+    if ($("planSetOnly")) $("planSetOnly").addEventListener("click", function () {
+      var dateVal = $("planExamDate") ? $("planExamDate").value : "";
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateVal)) { $("planErr").hidden = false; $("planErr").textContent = "先选一个考试日期"; return; }
+      var tpl = planSelected();
+      setExam(tpl.name.replace(/\s+\d+\s*天$/, ""), dateVal);
+      $("planModal").classList.remove("show");
+      toast("倒计时设好了，加油（不用每天都很努力）", "ok");
+    });
+    if ($("planClearExam")) $("planClearExam").addEventListener("click", function () {
+      setExam("", "");
+      $("planModal").classList.remove("show");
+      toast("已清除考试倒计时", "ok");
+    });
+    if ($("hideStatsOn")) $("hideStatsOn").addEventListener("change", function () { applyGentle(this.checked, gentleDue); toast(this.checked ? "已隐藏连续天数与完成率" : "已恢复显示连续天数与完成率", "ok"); });
+    if ($("hideDueOn")) $("hideDueOn").addEventListener("change", function () { applyGentle(gentleStats, this.checked); toast(this.checked ? "已关闭顶部逾期提醒" : "已恢复逾期提醒", "ok"); });
+    if ($("copyInvite")) $("copyInvite").addEventListener("click", function () {
+      if (!myAccountName) { toast("账号信息还没加载好，稍等一下", "ok"); return; }
+      copyText(location.origin + "/?invite=" + encodeURIComponent(myAccountName), "邀请链接已复制，发给朋友吧");
+    });
+    if ($("installApp")) $("installApp").addEventListener("click", function () {
+      if (deferredInstall) {
+        deferredInstall.prompt();
+        deferredInstall.userChoice.then(function () { deferredInstall = null; $("installApp").hidden = true; }).catch(function () {});
+      } else {
+        toast("在浏览器菜单里选「添加到主屏幕 / 安装应用」也可以", "ok");
+      }
+    });
+    bindSharedTpls();
+  }
+  p2Bind();
+
   /* ---------- 分享手账 · 小红书卡片生成器 ---------- */
   var SH_KEY = "tj_share_draft_v1";
   var shState = {
     step: 1, kind: "today", tag: "daily", tpl: "highlight", priv: "public",
     anon: true, edits: { title: "", highlight: "", quote: "", nick: "" },
     copyBatch: 0, selectedCopy: 0, copyDraft: { title: "", body: "", tags: "" },
-    mood: "", posted: false, buddy: ""
+    mood: "", posted: false, buddy: "", wm: true, longImage: false
   };
   var shReal = null;
   var shBuddyItems = [];
@@ -6748,7 +7214,8 @@ window.addEventListener("error", function (event) {
     study: { label: "学习打卡", accent: "#33465c", tags: ["#学习碎片", "#打卡记录", "#studywithme", "#慢慢来"] },
     mood: { label: "情绪树洞", accent: "#5b6b7d", tags: ["#情绪树洞", "#普通但开心", "#记录生活", "#慢慢来"] },
     goods: { label: "生活好物", accent: "#6c7d52", tags: ["#平价好物", "#生活记录", "#好物分享", "#日常"] },
-    city: { label: "周末散步", accent: "#c08a2e", tags: ["#周末去哪儿", "#城市漫步", "#随手拍", "#日常"] }
+    city: { label: "周末散步", accent: "#c08a2e", tags: ["#周末去哪儿", "#城市漫步", "#随手拍", "#日常"] },
+    exam: { label: "备考冲刺", accent: "#a83a2a", tags: ["#备考日常", "#学习打卡", "#倒计时", "#慢慢来"] }
   };
   var SH_QUOTES = ["算了，能坐下来就不错了。", "今天没那么努力也没关系。", "慢慢来，比较快。", "先开始，就很好。", "普通日子也在好好过。", "断更不清零，回来接着写。"];
   var SH_SENS = [
@@ -6892,6 +7359,20 @@ window.addEventListener("error", function (event) {
       var stats = d.stats.map(function (s) { return '<div class="sc-stat"><div class="v">' + shEsc(s.v) + '</div><div class="k">' + shEsc(s.k) + '</div></div>'; }).join("");
       var bars = d.bars.map(function (w) { return '<div class="w"><i class="l' + w.l + '" style="height:' + (w.l === 0 ? 5 : 8 + w.l * 9) + 'px"></i><span>' + w.d + '</span></div>'; }).join("");
       body = '<div class="sc-stats">' + stats + '</div><div class="sc-week">' + bars + '</div><div class="sc-quote">' + shEsc(d.quote) + '</div>';
+    } else if (tpl === "plan") {
+      var exP = examParse(examRaw);
+      var exHtml = "";
+      if (exP) {
+        var leftP = examDaysLeft(exP.date);
+        exHtml = '<div class="sc-exam"><div class="ex-lab">考试倒计时</div><div class="ex-main">' + shEsc(exP.name) + ' · ' + (leftP > 0 ? ('还有 <b>' + leftP + '</b> 天') : (leftP === 0 ? "就是今天，加油" : "已经考完啦")) + '</div></div>';
+      }
+      var todoLines = [];
+      if (d.kind === "week") { shReal.week.doneTitles.slice(0, 4).forEach(function (t) { todoLines.push("✓ " + t.replace(/[「」]/g, "")); }); }
+      else { shReal.today.openTitles.slice(0, 4).forEach(function (t) { todoLines.push("· " + t); }); }
+      if (!todoLines.length) todoLines = ["今天还没有待办，写一件最小的事吧"];
+      body = (exHtml || '<div class="sc-exam"><div class="ex-lab">备考手账</div><div class="ex-main">先每天碰一下，慢慢来</div></div>') +
+        '<div class="sc-plan-list"><div class="pl-lab">' + (d.kind === "week" ? "这一周的小事" : "接下来要做的小事") + '</div>' + todoLines.map(function (x) { return '<div class="pl-line">' + shEsc(x) + '</div>'; }).join("") + '</div>' +
+        '<div class="sc-quote">' + shEsc(d.quote) + '</div>';
     } else {
       var lines = (shReal.today.openTitles.length ? shReal.today.openTitles : ["今天还没有待办，写一件最小的事吧"]).slice(0, 4);
       body = '<div class="sc-private-list">任务明细（仅自己）<br>' + lines.map(function (x) { return "· " + shEsc(x); }).join("<br>") + '</div>' +
@@ -7114,6 +7595,8 @@ window.addEventListener("error", function (event) {
     $("shNickField").hidden = !!shState.anon;
     $("shHlLabel").textContent = shState.kind === "week" ? "本周最想保留的一页" : "今天完成的一件小事";
     $("shMoodInput").value = shState.mood || "";
+    if ($("shLongOn")) $("shLongOn").checked = shState.longImage === true;
+    if ($("shWmOn")) $("shWmOn").checked = shState.wm !== false;
     if (shState.posted) {
       $("shPostedState").hidden = false;
       $("shPostedState").textContent = "✓ 已标记发布（不抓取点赞数，只记录你发过）";
@@ -7235,7 +7718,9 @@ window.addEventListener("error", function (event) {
         d.wm = shMaskString(d.wm);
       }
     }
-    var W = 1080, H = 1440;
+    var tall = shState.longImage === true;
+    var W = 1080, H = tall ? 2160 : 1440;
+    var baseH = 1440;
     var c = document.createElement("canvas");
     c.width = W; c.height = H;
     var x = c.getContext("2d");
@@ -7246,7 +7731,7 @@ window.addEventListener("error", function (event) {
     x.strokeStyle = "rgba(168,58,42,.05)"; x.lineWidth = 2;
     for (var yy = 70; yy < H; yy += 48) { x.beginPath(); x.moveTo(56, yy); x.lineTo(W - 56, yy); x.stroke(); }
     x.strokeStyle = "rgba(168,58,42,.28)"; x.lineWidth = 3;
-    x.beginPath(); x.roundRect(44, 44, W - 88, H - 88, 28); x.stroke();
+    x.beginPath(); x.roundRect(44, 44, W - 88, baseH - 88, 28); x.stroke();
     x.save(); x.translate(W / 2, 58); x.rotate(-0.035); x.fillStyle = "rgba(211,154,60,.45)"; x.fillRect(-104, -20, 208, 40); x.restore();
     x.fillStyle = "#857660"; x.font = "700 26px " + SANS; x.textBaseline = "alphabetic"; x.fillText(d.date, 80, 128);
     x.font = "900 24px " + SANS;
@@ -7297,6 +7782,29 @@ window.addEventListener("error", function (event) {
         });
         x.fillStyle = "#d39a3c"; x.fillRect(80, by + maxH + 64, 6, 60);
         x.fillStyle = "#6f6250"; x.font = "30px " + SANS; shWrapText(x, d.quote, 104, by + maxH + 88, W - 220, 44, 2);
+      } else if (tpl === "plan") {
+        var exC = examParse(examRaw);
+        var planY = cy + 6;
+        x.fillStyle = "#fdf6e6"; x.strokeStyle = "#ecdcb8"; x.lineWidth = 2;
+        x.beginPath(); x.roundRect(80, planY, W - 160, 140, 20); x.fill(); x.stroke();
+        if (exC) {
+          var pleft = examDaysLeft(exC.date);
+          x.fillStyle = "#a83a2a"; x.font = "900 26px " + SANS; x.fillText("考试倒计时", 112, planY + 48);
+          x.fillStyle = "#8c2f22"; x.font = "900 46px " + SERIF;
+          x.fillText(exC.name + " · " + (pleft > 0 ? ("还有 " + pleft + " 天") : (pleft === 0 ? "就是今天" : "已经考完啦")), 112, planY + 106);
+        } else {
+          x.fillStyle = "#a83a2a"; x.font = "900 32px " + SERIF; x.fillText("先每天碰一下，慢慢来", 112, planY + 84);
+        }
+        planY += 178;
+        x.fillStyle = "#a83a2a"; x.font = "900 26px " + SANS; x.fillText(d.kind === "week" ? "这一周的小事" : "接下来要做的小事", 80, planY + 18);
+        var todos = [];
+        if (d.kind === "week") { shReal.week.doneTitles.slice(0, 5).forEach(function (t) { todos.push("✓ " + t.replace(/[「」]/g, "")); }); }
+        else { shReal.today.openTitles.slice(0, 5).forEach(function (t) { todos.push("· " + t); }); }
+        if (!todos.length) todos = ["今天还没有待办，写一件最小的事吧"];
+        x.fillStyle = "#463a2c"; x.font = "32px " + SANS;
+        todos.forEach(function (t, i) { shWrapText(x, t, 84, planY + 76 + i * 58, W - 180, 46, 1); });
+        x.fillStyle = "#6f6250"; x.font = "30px " + SANS;
+        shWrapText(x, d.quote, 80, planY + 100 + todos.length * 58, W - 160, 44, 2);
       } else {
         x.fillStyle = "#f6eeda"; x.beginPath(); x.roundRect(80, cy + 10, W - 160, 300, 24); x.fill();
         x.fillStyle = "#463a2c"; x.font = "30px " + SANS;
@@ -7306,11 +7814,33 @@ window.addEventListener("error", function (event) {
         x.fillStyle = "#6f6250"; x.font = "30px " + SANS; shWrapText(x, d.quote, 80, cy + 350, W - 160, 44, 2);
       }
     }
-    x.strokeStyle = "#e2d5ba"; x.setLineDash([8, 8]); x.beginPath(); x.moveTo(80, H - 150); x.lineTo(W - 80, H - 150); x.stroke(); x.setLineDash([]);
-    x.fillStyle = "#857660"; x.font = "700 26px " + SANS; x.fillText(d.wm, 80, H - 96);
-    x.save(); x.translate(W - 130, H - 104); x.rotate(-0.14); x.strokeStyle = "#a83a2a"; x.lineWidth = 4;
+    x.strokeStyle = "#e2d5ba"; x.setLineDash([8, 8]); x.beginPath(); x.moveTo(80, baseH - 150); x.lineTo(W - 80, baseH - 150); x.stroke(); x.setLineDash([]);
+    var wmText = shState.wm === false ? (shState.anon ? "普通的一天" : (((shState.edits || {}).nick || "").trim() || "普通的一天")) : d.wm;
+    x.fillStyle = "#857660"; x.font = "700 26px " + SANS; x.fillText(wmText, 80, baseH - 96);
+    x.save(); x.translate(W - 130, baseH - 104); x.rotate(-0.14); x.strokeStyle = "#a83a2a"; x.lineWidth = 4;
     x.beginPath(); x.roundRect(-44, -44, 88, 88, 14); x.stroke();
     x.fillStyle = "#a83a2a"; x.font = "900 34px " + SERIF; x.textAlign = "center"; x.fillText("手账", 0, 12); x.restore(); x.textAlign = "left";
+    if (tall) {
+      x.fillStyle = "#faf3e3"; x.fillRect(0, baseH, W, H - baseH);
+      for (var yy2 = baseH + 40; yy2 < H; yy2 += 48) { x.strokeStyle = "rgba(168,58,42,.05)"; x.lineWidth = 2; x.beginPath(); x.moveTo(56, yy2); x.lineTo(W - 56, yy2); x.stroke(); }
+      x.strokeStyle = "rgba(168,58,42,.28)"; x.lineWidth = 3; x.beginPath(); x.roundRect(44, baseH + 26, W - 88, H - baseH - 70, 28); x.stroke();
+      x.fillStyle = "#8c2f22"; x.font = "900 48px " + SERIF; x.fillText(d.kind === "week" ? "这一周的清单" : "这一页的清单", 84, baseH + 116);
+      var ex2 = examParse(examRaw);
+      x.fillStyle = "#857660"; x.font = "700 26px " + SANS;
+      x.fillText((ex2 ? (ex2.name + " · 还有 " + Math.max(0, examDaysLeft(ex2.date)) + " 天") + " · " : "") + "不用和谁比，按自己的节奏来", 84, baseH + 162);
+      var listLines = [];
+      if (d.kind === "week") {
+        shReal.week.doneTitles.slice(0, 8).forEach(function (t) { listLines.push("✓ " + t.replace(/[「」]/g, "")); });
+      } else {
+        shReal.today.doneTitles.slice(0, 6).forEach(function (t) { listLines.push("✓ " + t.replace(/[「」]/g, "")); });
+        shReal.today.openTitles.slice(0, 4).forEach(function (t) { listLines.push("· " + t); });
+      }
+      if (!listLines.length) listLines = ["今天还没记，也没关系；先写一件最小的事就好。"];
+      x.fillStyle = "#463a2c"; x.font = "32px " + SANS;
+      listLines.slice(0, 9).forEach(function (t, i) { shWrapText(x, t, 92, baseH + 238 + i * 58, W - 190, 46, 1); });
+      x.fillStyle = "#a83a2a"; x.font = "36px " + HAND; x.fillText("断更不清零 · 今天只完成一件也很好", 92, H - 168);
+      x.fillStyle = "#857660"; x.font = "700 24px " + SANS; x.fillText("任务手账 · 反焦虑的轻手账", 92, H - 112);
+    }
     return c.toDataURL("image/png");
   }
   function shExportImage() {
@@ -7325,7 +7855,7 @@ window.addEventListener("error", function (event) {
         $("shExportImg").src = url;
         $("shDownloadLink").href = url;
         $("shExportWrap").hidden = false;
-        toast("已生成 1080×1440 图片，可长按保存", "ok");
+        toast("已生成 " + (shState.longImage ? "1080×2160 长图" : "1080×1440 图片") + "，可长按保存", "ok");
       } catch (err) {
         toast("生成失败，请重试", "err");
       }
@@ -7433,6 +7963,13 @@ window.addEventListener("error", function (event) {
     });
     $("shMaskBtn").addEventListener("click", shMaskSensitive);
     $("shSaveImg").addEventListener("click", shExportImage);
+    if ($("shLongOn")) $("shLongOn").addEventListener("change", function () { shState.longImage = this.checked; shSaveDraft(); if ($("shExportWrap")) $("shExportWrap").hidden = true; });
+    if ($("shWmOn")) $("shWmOn").addEventListener("change", function () { shState.wm = this.checked; shSaveDraft(); if ($("shExportWrap")) $("shExportWrap").hidden = true; });
+    if ($("shCopyPost")) $("shCopyPost").addEventListener("click", function () {
+      var arr = shMakeCopies();
+      var c = arr[shState.selectedCopy] || arr[0];
+      copyText(shCopyTextOf(c), "文案已复制：保存图片后去小红书粘贴吧");
+    });
     if ($("shShareLink")) {
       if (navigator.canShare && $("shExportImg")) {
         $("shShareLink").hidden = false;
@@ -7488,809 +8025,7 @@ window.addEventListener("error", function (event) {
         step: 1, kind: "today", tag: "daily", tpl: "highlight", priv: "public",
         anon: true, edits: { title: "", highlight: "", quote: "", nick: "" },
         copyBatch: 0, selectedCopy: 0, copyDraft: { title: "", body: "", tags: "" },
-        mood: "", posted: false, buddy: ""
-      };
-      shSyncInputs();
-      shRenderAll();
-      toast("草稿已清空", "ok");
-    });
-    if ($("shEmptyCta")) {
-      $("shEmptyCta").addEventListener("click", function () {
-        $("shareModal").classList.remove("show");
-        closeAllDrawers();
-        if ($("title")) { $("title").focus(); window.scrollTo({ top: 0, behavior: "smooth" }); }
-      });
-    }
-  }
-
-  function openShareCard(kind) {
-    closeAllDrawers();
-    if ($("moreMenu")) $("moreMenu").hidden = true;
-    if (!$("shareModal")) return;
-    var loaded = shLoadDraft();
-    if (kind) {
-      shState.kind = kind; shState.step = 1; shState.tag = "daily"; shState.tpl = "highlight"; shState.priv = "public"; shState.anon = true;
-      shState.edits = { title: "", highlight: "", quote: "", nick: "" };
-      shState.copyBatch = 0; shState.selectedCopy = 0; shState.copyDraft = { title: "", body: "", tags: "" };
-      shState.posted = false; shState.mood = "";
-    } else if (!loaded) {
-      shState.step = 1;
-    }
-    Promise.all([
-      api("/api/tasks"),
-      api("/api/stats?today=" + localTodayISO()),
-      api("/api/reviews"),
-      api("/api/buddies").catch(function () { return { items: [] }; })
-    ]).then(function (res) {
-      shReal = shBuildReal(res[0].tasks || [], res[1], res[2].items || []);
-      shBuddyItems = (res[3].items || []).filter(function (b) { return b.today >= 0; });
-      shSyncInputs();
-      shRenderAll();
-      $("shareModal").classList.add("show");
-    }).catch(function (err) { setStatus((err && err.message) || "打不开分享手账", "err"); });
-  }
-  shBind();
-  if ($("openShareCard")) $("openShareCard").addEventListener("click", function () { openShareCard(); });
-  if ($("railShare")) $("railShare").addEventListener("click", function () { openShareCard(); });
-
-
-  /* ---------- 分享手账 · 小红书卡片生成器 ---------- */
-  var SH_KEY = "tj_share_draft_v1";
-  var shState = {
-    step: 1, kind: "today", tag: "daily", tpl: "highlight", priv: "public",
-    anon: true, edits: { title: "", highlight: "", quote: "", nick: "" },
-    copyBatch: 0, selectedCopy: 0, copyDraft: { title: "", body: "", tags: "" },
-    mood: "", posted: false, buddy: ""
-  };
-  var shReal = null;
-  var shBuddyItems = [];
-  var shSavedDraft = false;
-  var SH_TAGS = {
-    daily: { label: "日常 Plog", accent: "#a83a2a", tags: ["#日常手账", "#普通日子", "#记录生活", "#plog"] },
-    study: { label: "学习打卡", accent: "#33465c", tags: ["#学习碎片", "#打卡记录", "#studywithme", "#慢慢来"] },
-    mood: { label: "情绪树洞", accent: "#5b6b7d", tags: ["#情绪树洞", "#普通但开心", "#记录生活", "#慢慢来"] },
-    goods: { label: "生活好物", accent: "#6c7d52", tags: ["#平价好物", "#生活记录", "#好物分享", "#日常"] },
-    city: { label: "周末散步", accent: "#c08a2e", tags: ["#周末去哪儿", "#城市漫步", "#随手拍", "#日常"] }
-  };
-  var SH_QUOTES = ["算了，能坐下来就不错了。", "今天没那么努力也没关系。", "慢慢来，比较快。", "先开始，就很好。", "普通日子也在好好过。", "断更不清零，回来接着写。"];
-  var SH_SENS = [
-    { re: /1[3-9]\d{9}/g, label: "手机号" },
-    { re: /(?:QQ|qq|Q号)\s*[:：]?\s*\d{5,12}/g, label: "QQ号" },
-    { re: /(?:微信|vx|v信|wechat)\s*[:：]?\s*[A-Za-z0-9_-]{6,}/gi, label: "微信号" },
-    { re: /学号\s*[:：]?\s*\d{6,}/g, label: "学号" },
-    { re: /\d{17}[\dXx]/g, label: "身份证号" },
-    { re: /\d+\s*(?:栋|号楼|单元|室|宿舍)/g, label: "宿舍/门牌号" },
-    { re: /[\u4e00-\u9fa5]{2,8}(?:大学|学院)(?!生|日常|生活|的)/g, label: "具体学校名" },
-    { re: /(?:定位|位置|坐标)\s*[:：]?\s*[\u4e00-\u9fa5A-Za-z0-9°.,\s]{2,20}/g, label: "定位信息" }
-  ];
-
-  function shIso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
-  function shEsc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
-  function shDayLevel(c) { return c <= 0 ? 0 : c <= 2 ? 1 : c <= 5 ? 2 : c <= 9 ? 3 : 4; }
-  function shSaveDraft() { try { localStorage.setItem(SH_KEY, JSON.stringify(shState)); } catch (err) {} }
-  function shLoadDraft() {
-    try {
-      var raw = localStorage.getItem(SH_KEY);
-      if (!raw) return false;
-      var s = JSON.parse(raw);
-      if (!s || typeof s !== "object") return false;
-      Object.keys(shState).forEach(function (k) { if (s[k] !== undefined) shState[k] = s[k]; });
-      if (!shState.edits) shState.edits = { title: "", highlight: "", quote: "", nick: "" };
-      if (!shState.copyDraft) shState.copyDraft = { title: "", body: "", tags: "" };
-      return true;
-    } catch (err) { return false; }
-  }
-
-  function shBuildReal(tasks, stats, reviews) {
-    var today = localTodayISO();
-    var countMap = {};
-    (stats.days || []).forEach(function (d) { countMap[d.date] = d.count; });
-    var doneToday = tasks.filter(function (t) { return t.doneAt === today; });
-    var openAll = tasks.filter(function (t) { return !t.done; });
-    var reviewToday = reviews.filter(function (r) { return r.date === today; })[0];
-    var now = new Date();
-    now.setHours(0, 0, 0, 0);
-    var todayStr = shIso(now);
-    var monday = new Date(now.getTime() - ((now.getDay() + 6) % 7) * 86400000);
-    var bars = [], weekDates = [], weekDone = 0;
-    for (var i = 0; i < 7; i++) {
-      var dt = new Date(monday.getTime() + i * 86400000);
-      var iso = shIso(dt);
-      weekDates.push(iso);
-      var c = iso > todayStr ? 0 : (countMap[iso] || 0);
-      if (iso <= todayStr) weekDone += c;
-      bars.push({ d: ["一", "二", "三", "四", "五", "六", "日"][i], l: shDayLevel(c), c: c });
-    }
-    var reviewDays = reviews.filter(function (r) { return weekDates.indexOf(r.date) >= 0; }).length;
-    var doneWeek = tasks.filter(function (t) { return t.doneAt && weekDates.indexOf(t.doneAt) >= 0; });
-    var streak = 0;
-    for (var k = (stats.days || []).length - 1; k >= 0; k--) {
-      if (stats.days[k].count > 0) streak += 1; else break;
-    }
-    var lastReview = "";
-    for (var r = 0; r < reviews.length; r++) {
-      if ((reviews[r].text || "").trim()) { lastReview = reviews[r].text.trim(); break; }
-    }
-    return {
-      today: {
-        doneTitles: doneToday.map(function (t) { return "「" + t.title + "」"; }),
-        openTitles: openAll.slice(0, 4).map(function (t) { return t.title + (t.due && t.due < today ? "（已过期）" : ""); }),
-        todayDone: stats.todayDone || 0, streak: streak, weekDone: weekDone,
-        review: (reviewToday && reviewToday.text ? reviewToday.text.trim() : ""),
-        lastReview: lastReview, bars: bars,
-        dateStr: (now.getMonth() + 1) + "月" + now.getDate() + "日 周" + ["日", "一", "二", "三", "四", "五", "六"][now.getDay()]
-      },
-      week: {
-        doneTitles: doneWeek.map(function (t) { return "「" + t.title + "」"; }),
-        weekDone: weekDone, streak: streak, reviewDays: reviewDays,
-        lastReview: lastReview, bars: bars, openTitles: [],
-        dateRange: (monday.getMonth() + 1) + "/" + monday.getDate() + " – " +
-          (new Date(monday.getTime() + 6 * 86400000).getMonth() + 1) + "/" + new Date(monday.getTime() + 6 * 86400000).getDate()
-      }
-    };
-  }
-
-  function shEmpty() {
-    if (!shReal) return true;
-    return shState.kind === "week" ? shReal.week.weekDone === 0 : shReal.today.todayDone === 0;
-  }
-
-  function shGetBase() {
-    var t = shReal.today, w = shReal.week;
-    var tag = SH_TAGS[shState.tag] || SH_TAGS.daily;
-    var kind = shState.kind;
-    var quote = (kind === "week" ? (w.lastReview || t.review) : (t.review || t.lastReview)) || SH_QUOTES[new Date().getDate() % SH_QUOTES.length];
-    var base;
-    if (kind === "week") {
-      base = {
-        title: "普通但开心的一周", hand: "这周完成了 " + w.weekDone + " 件小事",
-        hl: w.doneTitles.length ? "这周完成了" + w.doneTitles.slice(0, 3).join("、") + "。" : "本周还没有完成记录，等你想记的时候，手账还在。",
-        quote: quote,
-        stats: [{ v: String(w.weekDone), k: "本周完成" }, { v: String(w.streak), k: "连续打卡" }, { v: String(w.reviewDays), k: "本周复盘" }],
-        tagLabel: "本周周报", accent: "#a83a2a", date: "本周 · " + w.dateRange,
-        wm: shState.anon ? "普通的一天 · 任务手账" : (((shState.edits || {}).nick || "").trim() || "普通的一天") + " · 任务手账",
-        hook: "普通但开心|的一周", bars: w.bars, openTitles: t.openTitles, kind: "week"
-      };
-    } else {
-      base = {
-        title: t.doneTitles.length ? ("今天完成了" + t.doneTitles[0]).slice(0, 24) : "今天还没记",
-        hand: t.doneTitles.length ? "今天完成了 " + t.todayDone + " 件小事" : "哪怕写一句话也行",
-        hl: t.doneTitles.length ? ("今天完成了" + t.doneTitles.join("、") + "。") : "今天还没有完成记录，不用补卡，也不用自责；先写一件最小的事就好。",
-        quote: quote,
-        stats: [{ v: String(t.todayDone), k: "今日完成" }, { v: String(t.streak), k: "连续天数" }, { v: String(t.weekDone), k: "本周完成" }],
-        tagLabel: tag.label, accent: tag.accent, date: t.dateStr + " · 今日",
-        wm: shState.anon ? "普通的一天 · 任务手账" : (((shState.edits || {}).nick || "").trim() || "普通的一天") + " · 任务手账",
-        hook: t.doneTitles.length ? ("今天完成了|" + t.doneTitles[0]) : "今天还没记|先写一句也行",
-        bars: t.bars, openTitles: t.openTitles, kind: "today"
-      };
-    }
-    var ed = shState.edits || {};
-    if ((ed.title || "").trim()) base.title = ed.title.trim();
-    if ((ed.highlight || "").trim()) base.hl = ed.highlight.trim();
-    if ((ed.quote || "").trim()) base.quote = ed.quote.trim();
-    if ((ed.nick || "").trim() || shState.anon) {
-      base.wm = shState.anon ? "普通的一天 · 任务手账" : ((ed.nick || "").trim() + " · 任务手账");
-    }
-    return base;
-  }
-
-  function shCardHTML() {
-    var d = shGetBase();
-    var tpl = shState.tpl;
-    var body = "";
-    if (tpl === "highlight") {
-      body = '<div class="sc-highlight"><div class="h-lab">' + (d.kind === "week" ? "本周最想保留的一页" : "今天完成的一件小事") + '</div><div class="h-txt">' + shEsc(d.hl) + '</div></div>' +
-        '<div class="sc-quote">' + shEsc(d.quote) + '</div>';
-    } else if (tpl === "cover") {
-      var titleIn = (shState.edits && shState.edits.title || "").trim();
-      var parts;
-      if (titleIn) parts = titleIn.indexOf("|") >= 0 ? titleIn.split("|") : titleIn.split(/\s+/);
-      else parts = d.hook.split("|");
-      parts = parts.filter(function (x) { return x; }).slice(0, 2);
-      body = '<div class="sc-cover" style="background:' + d.accent + '"><div class="cv-tag">' + shEsc(d.tagLabel) + ' · 任务手账</div>' +
-        '<div class="cv-title">' + parts.map(function (p, i) { return '<div class="cv-line' + (i > 0 ? " hl" : "") + '">' + shEsc(p) + '</div>'; }).join("") + '</div>' +
-        '<div class="cv-hand">' + shEsc(d.hand) + '</div></div>';
-    } else if (tpl === "data") {
-      var stats = d.stats.map(function (s) { return '<div class="sc-stat"><div class="v">' + shEsc(s.v) + '</div><div class="k">' + shEsc(s.k) + '</div></div>'; }).join("");
-      var bars = d.bars.map(function (w) { return '<div class="w"><i class="l' + w.l + '" style="height:' + (w.l === 0 ? 5 : 8 + w.l * 9) + 'px"></i><span>' + w.d + '</span></div>'; }).join("");
-      body = '<div class="sc-stats">' + stats + '</div><div class="sc-week">' + bars + '</div><div class="sc-quote">' + shEsc(d.quote) + '</div>';
-    } else {
-      var lines = (shReal.today.openTitles.length ? shReal.today.openTitles : ["今天还没有待办，写一件最小的事吧"]).slice(0, 4);
-      body = '<div class="sc-private-list">任务明细（仅自己）<br>' + lines.map(function (x) { return "· " + shEsc(x); }).join("<br>") + '</div>' +
-        '<div class="sc-quote">' + shEsc(d.quote) + '</div>';
-    }
-    var topTitle = tpl === "cover" ? "" : '<div class="sc-title">' + shEsc(d.title) + '</div><div class="sc-hand">' + shEsc(d.hand) + '</div>';
-    return '<div class="sc-tape"></div>' +
-      '<div class="sc-top"><div class="sc-date">' + shEsc(d.date) + '</div><span class="sc-tagchip" style="background:' + d.accent + '">' + shEsc(d.tagLabel) + '</span>' + topTitle +
-      '<svg class="sc-deco" viewBox="0 0 48 48" fill="none"><path d="M24 40c-7-5-13-10-13-17a7 7 0 0 1 13-3 7 7 0 0 1 13 3c0 7-6 12-13 17z" fill="#f3d9c8" stroke="#e0815f" stroke-width="1.4"/></svg></div>' +
-      '<div class="sc-body">' + body + '</div>' +
-      '<div class="sc-foot"><span class="wm">' + shEsc(d.wm) + '</span><span class="sp"></span><span class="stamp">手账</span></div>' +
-      '<div class="sc-mask-tag"><span>' + (shState.priv === "private" ? "私密版 · 只保存在本机" : "公开版已隐藏账号与明细") + '</span></div>';
-  }
-
-  function shRenderCards() {
-    var html = shCardHTML();
-    ["shCardMain", "shCardSm", "shCardXs"].forEach(function (id) {
-      var el = $(id);
-      if (!el) return;
-      el.innerHTML = html;
-      el.className = "share-card " + (shState.priv === "private" ? "private" : "public") + (shState.tpl === "cover" ? " cover" : "");
-      var mask = el.querySelector(".sc-mask-tag");
-      if (mask) mask.classList.toggle("show", shState.priv === "public");
-    });
-    shRenderScan();
-  }
-
-  /* 隐私扫描 */
-  function shScanText() {
-    var c = shState.copyDraft || {}, e = shState.edits || {};
-    return [e.title, e.highlight, e.quote, e.nick, c.title, c.body, c.tags].join("\n");
-  }
-  function shFindHits(text) {
-    var hits = [];
-    SH_SENS.forEach(function (s) {
-      var m = String(text || "").match(s.re);
-      if (m) m.forEach(function (x) { hits.push({ label: s.label, value: x }); });
-    });
-    return hits;
-  }
-  function shMaskString(s) {
-    SH_SENS.forEach(function (rule) { s = String(s || "").replace(rule.re, "██"); });
-    return s;
-  }
-  function shRenderScan() {
-    var list = $("shScanList"), cnt = $("shScanCount"), btn = $("shMaskBtn");
-    if (!list || !cnt || !btn) return;
-    if (shState.priv === "private") {
-      cnt.textContent = "";
-      btn.disabled = true;
-      btn.textContent = "完全私密：无需公开扫描";
-      list.innerHTML = '<li class="ok">完全私密：不生成公开文案、不加水印、不对外分享</li><li class="ok">完整任务与复盘仅保存在本机</li>';
-      return;
-    }
-    if (shState.priv === "buddy") {
-      cnt.textContent = "";
-      btn.disabled = true;
-      btn.textContent = "仅搭子：不公开文本";
-      list.innerHTML = '<li class="ok">仅搭子可见：完成项数、连续天数</li><li class="ok">任务具体内容对搭子不可见</li>';
-      return;
-    }
-    var hits = shFindHits(shScanText());
-    btn.disabled = hits.length === 0;
-    btn.textContent = hits.length ? "一键打码命中内容（" + hits.length + "）" : "未发现强敏感信息";
-    if (hits.length) {
-      var uniq = {};
-      hits.forEach(function (h) { uniq[h.label] = h.value; });
-      cnt.textContent = "发现 " + hits.length + " 处";
-      list.innerHTML = Object.keys(uniq).map(function (k) { return '<li class="hit">⚠ 疑似' + shEsc(k) + "：" + shEsc(uniq[k]) + "</li>"; }).join("") +
-        '<li class="warn">发布前再人工检查：背景校牌、快递单、宿舍门牌、教室号</li>';
-    } else {
-      cnt.textContent = "";
-      list.innerHTML = '<li class="ok">已隐藏：账号 ID、学校、宿舍、教室、定位、任务明细</li>' +
-        '<li class="ok">分享图默认去除地理位置信息</li>' +
-        '<li class="warn">建议发布前再检查：背景里的校牌、快递单、宿舍门牌</li>';
-    }
-  }
-  function shMaskSensitive() {
-    var keyMap = { title: "shTitleInput", highlight: "shHlInput", quote: "shQuoteInput", nick: "shNickInput" };
-    var changed = 0;
-    Object.keys(keyMap).forEach(function (k) {
-      var v = (shState.edits || {})[k] || "";
-      if (!v) return;
-      var nv = shMaskString(v);
-      if (nv !== v) {
-        shState.edits[k] = nv;
-        changed += 1;
-        if ($(keyMap[k])) $(keyMap[k]).value = nv;
-      }
-    });
-    ["title", "body", "tags"].forEach(function (k) {
-      var v = (shState.copyDraft || {})[k] || "";
-      if (!v) return;
-      var nv = shMaskString(v);
-      if (nv !== v) { shState.copyDraft[k] = nv; changed += 1; }
-    });
-    shRenderCards();
-    shRenderCopy();
-    shSaveDraft();
-    toast(changed ? "已把命中内容替换为 ██，可以继续手动修改" : "没有需要打码的内容", "ok");
-  }
-
-  /* 文案生成 */
-  function shMakeCopies() {
-    var d = shGetBase();
-    var kind = d.kind;
-    var tag = SH_TAGS[shState.tag] || SH_TAGS.daily;
-    var doneTitles = (kind === "week" ? shReal.week.doneTitles : shReal.today.doneTitles).map(function (x) { return x.replace(/[「」]/g, ""); });
-    var doneCount = kind === "week" ? shReal.week.weekDone : shReal.today.todayDone;
-    var quote = d.quote;
-    var tags = (kind === "week" ? ["#手账周报", "#普通但开心", "#记录生活", "#慢慢来"] : tag.tags).join(" ");
-    var baseLine;
-    if (kind === "week") {
-      baseLine = doneCount > 0 ? "这周完成了 " + doneCount + " 件小事" + (doneTitles.length ? "，最想记下的是「" + doneTitles[0] + "」" : "") + "。" : "这周没完成什么，但手账还在，回来接着写就行。";
-    } else {
-      baseLine = doneCount > 0 ? "今天完成了 " + doneCount + " 件小事" + (doneTitles.length ? "，最想记下的是「" + doneTitles[0] + "」" : "") + "。" : "今天还没完成什么，但先坐下来写了几句。";
-    }
-    var A = [
-      { t: kind === "week" ? "普通但开心的一周" : "普通的一天，也值得记一下", b: baseLine + "\n" + quote + "\n不跟别人比，先和昨天的自己比一点点。", tags: tags },
-      { t: "拖延症晚期，但我今天还是做了一点", b: "不想开始的时候，就先做最小的一步。\n" + baseLine + "\n" + quote + "\n能坐下来就不错了。", tags: tags },
-      { t: kind === "week" ? "这周的小事，随手记一笔" : "今天的小事，随手记一笔", b: baseLine + "\n" + quote + "\n日子很普通，但我在认真过。", tags: tags }
-    ];
-    var B = [
-      { t: doneCount > 0 ? "只完成了一点点，也算数" : "断更了几天，回来接着写", b: "没做什么大事，也没有很努力。\n" + baseLine + "\n" + quote + "\n慢慢来，比较快。", tags: tags },
-      { t: "不卷的一页：先照顾好自己", b: "今天没有很厉害，但也没有放弃。\n" + baseLine + "\n" + quote + "\n先这样，明天再说。", tags: tags },
-      { t: "记录一下今天的心情", b: quote + "\n" + baseLine + "\n不用发得多精致，真实就好。", tags: tags }
-    ];
-    return shState.copyBatch % 2 === 0 ? A : B;
-  }
-  function shCopyTextOf(c) {
-    var use = (shState.copyDraft && (shState.copyDraft.title || shState.copyDraft.body)) ? shState.copyDraft : c;
-    return (use.title || c.t) + "\n\n" + (use.body || c.b) + "\n" + (use.tags || c.tags);
-  }
-  function shRenderCopy() {
-    var arr = shMakeCopies();
-    var wrap = $("shCopyList");
-    if (!wrap) return;
-    if (shState.selectedCopy >= arr.length) shState.selectedCopy = 0;
-    wrap.innerHTML = "";
-    arr.forEach(function (c, i) {
-      var picked = i === shState.selectedCopy;
-      var div = document.createElement("div");
-      div.className = "sh-copy-card" + (picked ? " picked" : "");
-      div.innerHTML = '<div class="c-head"><span class="c-no">' + (i + 1) + '</span><span class="c-title">' + shEsc(c.t) + '</span>' +
-        '<button type="button" class="c-pick" data-pick="' + i + '">' + (picked ? "已选用" : "选用") + '</button>' +
-        '<button type="button" class="c-copy" data-ci="' + i + '">复制</button></div>' +
-        '<div class="c-body">' + shEsc((picked && shState.copyDraft.body) ? shState.copyDraft.body : c.b).replace(/\n/g, "<br>") + '</div>' +
-        '<div class="c-tags">' + shEsc((picked && shState.copyDraft.tags) ? shState.copyDraft.tags : c.tags) + '</div>' +
-        '<div class="sh-copy-edit"><textarea data-ce="title" rows="1" aria-label="文案标题">' + shEsc(picked && shState.copyDraft.title ? shState.copyDraft.title : c.t) + '</textarea>' +
-        '<textarea data-ce="body" rows="3" aria-label="文案正文">' + shEsc(picked && shState.copyDraft.body ? shState.copyDraft.body : c.b) + '</textarea>' +
-        '<textarea data-ce="tags" rows="1" aria-label="话题标签">' + shEsc(picked && shState.copyDraft.tags ? shState.copyDraft.tags : c.tags) + '</textarea></div>';
-      wrap.appendChild(div);
-    });
-    Array.prototype.forEach.call(wrap.querySelectorAll("[data-pick]"), function (btn) {
-      btn.addEventListener("click", function () {
-        var i = Number(btn.dataset.pick);
-        var arr2 = shMakeCopies();
-        shState.selectedCopy = i;
-        shState.copyDraft = { title: arr2[i].t, body: arr2[i].b, tags: arr2[i].tags };
-        shRenderCopy();
-        shRenderScan();
-        shSaveDraft();
-        toast("已选用第 " + (i + 1) + " 条，可在下面直接改", "ok");
-      });
-    });
-    Array.prototype.forEach.call(wrap.querySelectorAll(".c-copy"), function (btn) {
-      btn.addEventListener("click", function () {
-        var arr2 = shMakeCopies();
-        var c = arr2[Number(btn.dataset.ci)] || arr2[shState.selectedCopy] || arr2[0];
-        copyText(shCopyTextOf(c), "已复制标题+正文+话题");
-      });
-    });
-    Array.prototype.forEach.call(wrap.querySelectorAll(".sh-copy-edit textarea"), function (ta) {
-      ta.addEventListener("input", function () {
-        shState.copyDraft[ta.dataset.ce] = ta.value;
-        shSaveDraft();
-        shRenderScan();
-        shRenderRealCheck();
-      });
-    });
-    if (shState.selectedCopy < arr.length && !shState.copyDraft.body && !shState.copyDraft.title && !shState.copyDraft.tags) {
-      var c0 = arr[shState.selectedCopy];
-      shState.copyDraft = { title: c0.t, body: c0.b, tags: c0.tags };
-    }
-    shRenderRealCheck();
-  }
-  function shRenderRealCheck() {
-    var box = $("shRcGrid");
-    if (!box) return;
-    var arr = shMakeCopies();
-    var c = (shState.copyDraft && (shState.copyDraft.title || shState.copyDraft.body)) ? shState.copyDraft : (arr[shState.selectedCopy] || arr[0]);
-    var title = c.title || "", tags = c.tags || "";
-    var tlen = Array.from(title).length;
-    var emoji = (title.match(/\p{Emoji}/gu) || []).length;
-    var tagN = (tags.match(/#/g) || []).length;
-    var bad = /必买|最全|第一|国家级|全网最低|保姆级|闭眼入/i.test(title + tags);
-    var hlen = Array.from(shGetBase().hook || "").length;
-    var items = [
-      { ok: tlen > 0 && tlen <= 20, t: "标题 " + tlen + " 字" + (tlen > 20 ? "，建议压到 20 字内" : "，前 10 字放场景或数字") },
-      { ok: emoji <= 2, t: "标题 emoji " + emoji + " 个，1–2 个就够" },
-      { ok: tagN >= 3 && tagN <= 6, t: "话题 " + tagN + " 个，3–6 个更像随手发" },
-      { ok: !bad, t: bad ? "含硬广/极限词，不像日常记录" : "没有硬广或极限词" },
-      { ok: hlen <= 14, t: "封面大字 " + hlen + " 字，8–12 字缩略图更清楚" }
-    ];
-    box.innerHTML = items.map(function (it) {
-      return '<div class="rc-item ' + (it.ok ? "ok" : "warn") + '"><span class="ic">' + (it.ok ? "✓" : "!") + '</span><span>' + shEsc(it.t) + '</span></div>';
-    }).join("");
-  }
-
-  /* 表单同步 / 渲染全部 */
-  function shSyncInputs() {
-    if (!$("shareModal")) return;
-    var ed = shState.edits || {};
-    $("shTitleInput").value = ed.title || "";
-    $("shHlInput").value = ed.highlight || "";
-    $("shQuoteInput").value = ed.quote || "";
-    $("shNickInput").value = ed.nick || "";
-    $("shAnonRow").classList.toggle("on", !!shState.anon);
-    $("shAnonRow").setAttribute("aria-checked", shState.anon ? "true" : "false");
-    $("shNickField").hidden = !!shState.anon;
-    $("shHlLabel").textContent = shState.kind === "week" ? "本周最想保留的一页" : "今天完成的一件小事";
-    $("shMoodInput").value = shState.mood || "";
-    if (shState.posted) {
-      $("shPostedState").hidden = false;
-      $("shPostedState").textContent = "✓ 已标记发布（不抓取点赞数，只记录你发过）";
-    } else {
-      $("shPostedState").hidden = true;
-    }
-    Array.prototype.forEach.call(document.querySelectorAll(".sh-type"), function (btn) {
-      btn.classList.toggle("on", btn.dataset.kind === shState.kind);
-    });
-    $("shTagWrap").hidden = shState.kind === "week";
-    Array.prototype.forEach.call(document.querySelectorAll("#shTplSeg button"), function (btn) {
-      btn.classList.toggle("on", btn.dataset.tpl === shState.tpl);
-    });
-    Array.prototype.forEach.call(document.querySelectorAll("#shPrivList .sh-priv-opt"), function (btn) {
-      btn.classList.toggle("on", btn.dataset.priv === shState.priv);
-    });
-    shRenderTagChips();
-    shRenderBuddyList();
-  }
-  function shRenderTagChips() {
-    var wrap = $("shTagChips");
-    if (!wrap) return;
-    wrap.innerHTML = "";
-    Object.keys(SH_TAGS).forEach(function (k) {
-      var b = document.createElement("button");
-      b.type = "button";
-      b.className = "sh-chip" + (shState.tag === k ? " on" : "");
-      b.textContent = SH_TAGS[k].label;
-      b.addEventListener("click", function () {
-        shState.tag = k;
-        shState.copyBatch = 0;
-        shState.selectedCopy = 0;
-        shState.copyDraft = { title: "", body: "", tags: "" };
-        shRenderTagChips();
-        shRenderCopy();
-        shRenderCards();
-        shSaveDraft();
-      });
-      wrap.appendChild(b);
-    });
-  }
-  function shRenderBuddyList() {
-    var box = $("shBuddyList");
-    if (!box) return;
-    box.innerHTML = "";
-    if (!shBuddyItems.length) {
-      box.appendChild(el("span", "sh-buddy-empty", "还没有搭子。可以先保存图片，想发的时候再加搭子。"));
-      if ($("shSendBuddy")) $("shSendBuddy").hidden = true;
-      return;
-    }
-    if ($("shSendBuddy")) $("shSendBuddy").hidden = false;
-    shBuddyItems.forEach(function (b) {
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "sh-buddy" + (shState.buddy === b.name ? " on" : "");
-      btn.innerHTML = '<span class="av">' + shEsc((b.name || "?").slice(0, 1).toUpperCase()) + '</span><span>' + shEsc(b.name) + '</span>';
-      btn.addEventListener("click", function () {
-        shState.buddy = b.name;
-        shRenderBuddyList();
-        shSaveDraft();
-      });
-      box.appendChild(btn);
-    });
-  }
-  function shRenderAll() {
-    if (!$("shareModal")) return;
-    shSyncInputs();
-    shRenderCards();
-    shRenderCopy();
-    shGoStep(shState.step || 1);
-    shRenderBuddyList();
-    if ($("shExportWrap")) $("shExportWrap").hidden = true;
-    if ($("shEmptyNote")) $("shEmptyNote").hidden = !(shEmpty() && shState.step === 4);
-  }
-  function shGoStep(n) {
-    n = Math.max(1, Math.min(4, Number(n) || 1));
-    shState.step = n;
-    shSaveDraft();
-    Array.prototype.forEach.call(document.querySelectorAll(".sh-step"), function (s) {
-      var v = Number(s.dataset.sstep);
-      s.classList.toggle("on", v === n);
-      s.classList.toggle("done", v < n);
-    });
-    Array.prototype.forEach.call(document.querySelectorAll(".sh-panel"), function (p) {
-      p.classList.toggle("on", Number(p.dataset.spanel) === n);
-    });
-    if ($("shPrev")) $("shPrev").style.visibility = n === 1 ? "hidden" : "visible";
-    if ($("shNext")) $("shNext").textContent = n === 4 ? "保存图片" : (n === 3 ? "下一步：去分享" : "下一步");
-    if ($("shEmptyNote")) $("shEmptyNote").hidden = !(shEmpty() && n === 4);
-    var modal = document.querySelector(".sh-modal");
-    if (modal) modal.scrollTop = 0;
-  }
-
-  /* 导出 1080×1440 PNG */
-  function shWrapText(ctx, text, x, y, maxW, lh, maxLines) {
-    var chars = String(text || "").split(""), line = "", lines = [];
-    for (var i = 0; i < chars.length; i++) {
-      var test = line + chars[i];
-      if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = chars[i]; }
-      else { line = test; }
-    }
-    if (line) lines.push(line);
-    if (maxLines && lines.length > maxLines) {
-      lines = lines.slice(0, maxLines);
-      lines[maxLines - 1] = lines[maxLines - 1].slice(0, -1) + "…";
-    }
-    lines.forEach(function (l, idx) { ctx.fillText(l, x, y + idx * lh); });
-    return y + lines.length * lh;
-  }
-  function shDrawExport() {
-    var d = shGetBase();
-    var tpl = shState.tpl, priv = shState.priv;
-    if (priv === "public") {
-      var hits = shFindHits(shScanText());
-      if (hits.length) {
-        d.title = shMaskString(d.title);
-        d.hl = shMaskString(d.hl);
-        d.quote = shMaskString(d.quote);
-        d.wm = shMaskString(d.wm);
-      }
-    }
-    var W = 1080, H = 1440;
-    var c = document.createElement("canvas");
-    c.width = W; c.height = H;
-    var x = c.getContext("2d");
-    var SERIF = '"Noto Serif SC","Songti SC","STSong","SimSun",serif';
-    var HAND = '"KaiTi","STKaiti","楷体",cursive';
-    var SANS = '"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif';
-    x.fillStyle = "#faf3e3"; x.fillRect(0, 0, W, H);
-    x.strokeStyle = "rgba(168,58,42,.05)"; x.lineWidth = 2;
-    for (var yy = 70; yy < H; yy += 48) { x.beginPath(); x.moveTo(56, yy); x.lineTo(W - 56, yy); x.stroke(); }
-    x.strokeStyle = "rgba(168,58,42,.28)"; x.lineWidth = 3;
-    x.beginPath(); x.roundRect(44, 44, W - 88, H - 88, 28); x.stroke();
-    x.save(); x.translate(W / 2, 58); x.rotate(-0.035); x.fillStyle = "rgba(211,154,60,.45)"; x.fillRect(-104, -20, 208, 40); x.restore();
-    x.fillStyle = "#857660"; x.font = "700 26px " + SANS; x.textBaseline = "alphabetic"; x.fillText(d.date, 80, 128);
-    x.font = "900 24px " + SANS;
-    var tagW = x.measureText(d.tagLabel).width + 44;
-    x.fillStyle = d.accent; x.beginPath(); x.roundRect(W - 80 - tagW, 100, tagW, 44, 22); x.fill();
-    x.fillStyle = "#fff"; x.fillText(d.tagLabel, W - 80 - tagW + 22, 130);
-    var cy = 196;
-    if (tpl === "cover") {
-      x.fillStyle = d.accent; x.beginPath(); x.roundRect(80, 210, W - 160, 760, 30); x.fill();
-      x.fillStyle = "rgba(255,255,255,.85)"; x.font = "900 26px " + SANS; x.fillText(d.tagLabel + " · 任务手账", 128, 280);
-      var hp = (d.hook || d.title).split("|");
-      if ((shState.edits && shState.edits.title || "").trim()) {
-        var edT = shState.edits.title.trim();
-        hp = edT.indexOf("|") >= 0 ? edT.split("|") : edT.split(/\s+/);
-      }
-      hp = hp.filter(function (p) { return p; }).slice(0, 2);
-      var hy = 392;
-      hp.forEach(function (p, i) { x.fillStyle = i > 0 ? "#ffe3a3" : "#fff"; x.font = "900 80px " + SERIF; x.fillText(p, 128, hy); hy += 102; });
-      x.fillStyle = "rgba(255,255,255,.92)"; x.font = "38px " + HAND; x.fillText(d.hand, 128, hy + 26);
-      x.fillStyle = "rgba(255,255,255,.7)"; x.font = "700 24px " + SANS; x.fillText("记录普通日子", 128, 910);
-    } else {
-      x.fillStyle = "#8c2f22"; x.font = "900 58px " + SERIF; cy = shWrapText(x, d.title, 80, 210, W - 160, 74, 3);
-      x.fillStyle = "#d39a3c"; x.font = "38px " + HAND; x.fillText(d.hand, 82, cy + 34); cy += 70;
-      if (tpl === "highlight") {
-        var boxY = cy + 10, boxH = 250;
-        x.fillStyle = "#fdf6e6"; x.strokeStyle = "#ecdcb8"; x.lineWidth = 2;
-        x.beginPath(); x.roundRect(80, boxY, W - 160, boxH, 24); x.fill(); x.stroke();
-        x.fillStyle = "#a83a2a"; x.font = "900 24px " + SANS; x.fillText(d.kind === "week" ? "本周最想保留的一页" : "今天完成的一件小事", 112, boxY + 48);
-        x.fillStyle = "#2f2720"; x.font = "800 36px " + SERIF; shWrapText(x, d.hl, 112, boxY + 104, W - 224, 54, 3);
-        x.fillStyle = "#d39a3c"; x.fillRect(80, boxY + boxH + 34, 6, 64);
-        x.fillStyle = "#6f6250"; x.font = "30px " + SANS; shWrapText(x, d.quote, 104, boxY + boxH + 58, W - 220, 44, 2);
-      } else if (tpl === "data") {
-        var sw = (W - 160 - 2 * 20) / 3;
-        d.stats.forEach(function (s, i) {
-          var sx = 80 + i * (sw + 20);
-          x.fillStyle = "#f6eeda"; x.beginPath(); x.roundRect(sx, cy + 10, sw, 150, 20); x.fill();
-          x.fillStyle = "#8c2f22"; x.font = "900 58px " + SERIF; x.textAlign = "center"; x.fillText(s.v, sx + sw / 2, cy + 82);
-          x.fillStyle = "#857660"; x.font = "700 24px " + SANS; x.fillText(s.k, sx + sw / 2, cy + 124);
-          x.textAlign = "left";
-        });
-        var bw = W - 160, bx = 80, by = cy + 210, maxH = 150;
-        d.bars.forEach(function (w, i) {
-          var col = bw / 7, bh = w.l === 0 ? 10 : 24 + w.l * 30;
-          x.fillStyle = w.l === 0 ? "#efe7d4" : ["#f6d9c8", "#efb39a", "#e0815f", "#a83a2a"][w.l - 1];
-          x.beginPath(); x.roundRect(bx + i * col + col / 2 - 22, by + maxH - bh, 44, bh, 8); x.fill();
-          x.fillStyle = "#857660"; x.font = "700 22px " + SANS; x.textAlign = "center"; x.fillText(w.d, bx + i * col + col / 2, by + maxH + 30);
-          x.textAlign = "left";
-        });
-        x.fillStyle = "#d39a3c"; x.fillRect(80, by + maxH + 64, 6, 60);
-        x.fillStyle = "#6f6250"; x.font = "30px " + SANS; shWrapText(x, d.quote, 104, by + maxH + 88, W - 220, 44, 2);
-      } else {
-        x.fillStyle = "#f6eeda"; x.beginPath(); x.roundRect(80, cy + 10, W - 160, 300, 24); x.fill();
-        x.fillStyle = "#463a2c"; x.font = "30px " + SANS;
-        var lines = (shReal.today.openTitles.length ? shReal.today.openTitles : ["今天还没有待办，写一件最小的事吧"]).slice(0, 4);
-        x.fillText("任务明细（仅自己）", 112, cy + 62);
-        lines.forEach(function (t, i) { x.fillText("· " + t, 112, cy + 120 + i * 58); });
-        x.fillStyle = "#6f6250"; x.font = "30px " + SANS; shWrapText(x, d.quote, 80, cy + 350, W - 160, 44, 2);
-      }
-    }
-    x.strokeStyle = "#e2d5ba"; x.setLineDash([8, 8]); x.beginPath(); x.moveTo(80, H - 150); x.lineTo(W - 80, H - 150); x.stroke(); x.setLineDash([]);
-    x.fillStyle = "#857660"; x.font = "700 26px " + SANS; x.fillText(d.wm, 80, H - 96);
-    x.save(); x.translate(W - 130, H - 104); x.rotate(-0.14); x.strokeStyle = "#a83a2a"; x.lineWidth = 4;
-    x.beginPath(); x.roundRect(-44, -44, 88, 88, 14); x.stroke();
-    x.fillStyle = "#a83a2a"; x.font = "900 34px " + SERIF; x.textAlign = "center"; x.fillText("手账", 0, 12); x.restore(); x.textAlign = "left";
-    return c.toDataURL("image/png");
-  }
-  function shExportImage() {
-    var btn = $("shSaveImg");
-    if (!btn || !shReal) return;
-    btn.disabled = true;
-    var old = btn.textContent;
-    btn.textContent = "正在绘制高清图…";
-    var done = function () {
-      try {
-        var url = shDrawExport();
-        $("shExportImg").src = url;
-        $("shDownloadLink").href = url;
-        $("shExportWrap").hidden = false;
-        toast("已生成 1080×1440 图片，可长按保存", "ok");
-      } catch (err) {
-        toast("生成失败，请重试", "err");
-      }
-      btn.disabled = false;
-      btn.textContent = old;
-    };
-    if (document.fonts && document.fonts.ready) {
-      Promise.all([
-        document.fonts.load('900 58px "Noto Serif SC"'),
-        document.fonts.load('800 36px "Noto Serif SC"'),
-        document.fonts.load('700 26px "Noto Sans SC"')
-      ]).then(done).catch(done);
-    } else {
-      setTimeout(done, 60);
-    }
-  }
-
-  /* 事件绑定 */
-  function shBind() {
-    if (!$("shareModal")) return;
-    $("shareCloseX").addEventListener("click", function () { $("shareModal").classList.remove("show"); });
-    $("shareModal").addEventListener("click", function (event) { if (event.target === this) this.classList.remove("show"); });
-    if ($("shareHelp")) $("shareHelp").addEventListener("click", function () { toast("流程：选卡片 → 改内容/模板/隐私 → 写文案 → 导出或发给搭子", "ok"); });
-    Array.prototype.forEach.call(document.querySelectorAll(".sh-step"), function (s) {
-      s.addEventListener("click", function () { shGoStep(Number(s.dataset.sstep)); });
-    });
-    $("shPrev").addEventListener("click", function () { if (shState.step > 1) shGoStep(shState.step - 1); });
-    $("shNext").addEventListener("click", function () {
-      if (shState.step < 4) shGoStep(shState.step + 1);
-      else shExportImage();
-    });
-    Array.prototype.forEach.call(document.querySelectorAll(".sh-type"), function (btn) {
-      btn.addEventListener("click", function () {
-        shState.kind = btn.dataset.kind;
-        shState.tpl = shState.tpl === "private" ? "highlight" : shState.tpl;
-        if (shState.priv === "private" && shState.kind !== "today") shState.priv = "public";
-        shState.copyBatch = 0;
-        shState.selectedCopy = 0;
-        shState.copyDraft = { title: "", body: "", tags: "" };
-        shSyncInputs();
-        shRenderCards();
-        shRenderCopy();
-        shSaveDraft();
-      });
-    });
-    Array.prototype.forEach.call(document.querySelectorAll("#shTplSeg button"), function (btn) {
-      btn.addEventListener("click", function () {
-        shState.tpl = btn.dataset.tpl;
-        if (shState.tpl === "private") shState.priv = "private";
-        else if (shState.priv === "private") shState.priv = "public";
-        shSyncInputs();
-        shRenderCards();
-        shSaveDraft();
-      });
-    });
-    Array.prototype.forEach.call(document.querySelectorAll("#shPrivList .sh-priv-opt"), function (btn) {
-      btn.addEventListener("click", function () {
-        shState.priv = btn.dataset.priv;
-        if (shState.priv === "private") shState.tpl = "private";
-        else if (shState.tpl === "private") shState.tpl = "highlight";
-        shSyncInputs();
-        shRenderCards();
-        shSaveDraft();
-      });
-    });
-    $("shAnonRow").addEventListener("click", function () {
-      shState.anon = !shState.anon;
-      $("shAnonRow").classList.toggle("on", shState.anon);
-      $("shAnonRow").setAttribute("aria-checked", shState.anon ? "true" : "false");
-      $("shNickField").hidden = shState.anon;
-      shRenderCards();
-      shSaveDraft();
-    });
-    $("shAnonRow").addEventListener("keydown", function (event) {
-      if (event.key === " " || event.key === "Enter") { event.preventDefault(); this.click(); }
-    });
-    [["shTitleInput", "title"], ["shHlInput", "highlight"], ["shQuoteInput", "quote"], ["shNickInput", "nick"]].forEach(function (pair) {
-      $(pair[0]).addEventListener("input", function () {
-        shState.edits[pair[1]] = this.value;
-        shRenderCards();
-        shSaveDraft();
-      });
-    });
-    $("shQuickPick").addEventListener("click", function () {
-      shState.kind = "today"; shState.tag = "daily"; shState.tpl = "highlight"; shState.priv = "public"; shState.anon = true;
-      shState.copyBatch = 0; shState.selectedCopy = 0; shState.copyDraft = { title: "", body: "", tags: "" };
-      shSyncInputs();
-      shRenderCards();
-      shRenderCopy();
-      shSaveDraft();
-      toast("已按推荐配好：亮点版 + 匿名公开", "ok");
-    });
-    $("shRegen").addEventListener("click", function () {
-      shState.copyBatch = (shState.copyBatch + 1) % 2;
-      shState.selectedCopy = 0;
-      shState.copyDraft = { title: "", body: "", tags: "" };
-      shRenderCopy();
-      shSaveDraft();
-      toast("已换一批说法，可继续改", "ok");
-    });
-    $("shCopyAll").addEventListener("click", function () {
-      var arr = shMakeCopies();
-      var c = arr[shState.selectedCopy] || arr[0];
-      copyText(shCopyTextOf(c), "已复制标题+正文+话题");
-    });
-    $("shMaskBtn").addEventListener("click", shMaskSensitive);
-    $("shSaveImg").addEventListener("click", shExportImage);
-    if ($("shShareLink")) {
-      if (navigator.canShare && $("shExportImg")) {
-        $("shShareLink").hidden = false;
-        $("shShareLink").addEventListener("click", function () {
-          var src = $("shExportImg").src;
-          if (!src) return;
-          try {
-            var arr = src.split(","), mime = (arr[0].match(/:(.*?);/) || [])[1] || "image/png";
-            var bin = atob(arr[1]), len = bin.length, buf = new Uint8Array(len);
-            for (var i = 0; i < len; i++) buf[i] = bin.charCodeAt(i);
-            var file = new File([buf], "分享手账.png", { type: mime });
-            if (navigator.canShare({ files: [file] })) {
-              navigator.share({ files: [file], title: "我的分享手账", text: "把普通日子做成了一张卡片" }).catch(function () {});
-            } else {
-              toast("这个浏览器不支持直接分享，点「下载 PNG」也可以", "ok");
-            }
-          } catch (err) { toast("分享失败，请下载图片后手动发送", "err"); }
-        });
-      }
-    }
-    $("shSendBuddy").addEventListener("click", function () {
-      if (!shState.buddy) { toast("先选一位搭子，或先保存图片", "ok"); return; }
-      var arr = shMakeCopies();
-      var c = arr[shState.selectedCopy] || arr[0];
-      var text = shCopyTextOf(c).slice(0, 380);
-      text += "\n（分享手账卡片）";
-      api("/api/letter/send?to=" + encodeURIComponent(shState.buddy) + "&style=&text=" + encodeURIComponent(text))
-        .then(function () { toast("已发给 " + shState.buddy + "，对方会在信箱看到", "ok"); })
-        .catch(function (err) {
-          var msg = err && err.message ? err.message : "发送失败";
-          if (msg.indexOf("私密") >= 0) msg = "对方拉上了窗帘，暂时收不到信";
-          toast(msg, "ok");
-        });
-    });
-    $("shMarkPosted").addEventListener("click", function () {
-      shState.posted = true;
-      shSaveDraft();
-      $("shPostedState").hidden = false;
-      $("shPostedState").textContent = "✓ 已标记发布（不抓取点赞数，只记录你发过）";
-      toast("已记录，不抓取数据", "ok");
-    });
-    $("shSaveMood").addEventListener("click", function () {
-      shState.mood = $("shMoodInput").value;
-      shSaveDraft();
-      $("shPostedState").hidden = false;
-      $("shPostedState").textContent = shState.mood ? "✓ 已记下此刻心情：" + shState.mood : "✓ 已记下此刻心情";
-      toast("心情已存到草稿", "ok");
-    });
-    $("shClearDraft").addEventListener("click", function () {
-      if (!window.confirm("清空草稿（标题、文案、心情）？此操作不可撤销。")) return;
-      try { localStorage.removeItem(SH_KEY); } catch (err) {}
-      shState = {
-        step: 1, kind: "today", tag: "daily", tpl: "highlight", priv: "public",
-        anon: true, edits: { title: "", highlight: "", quote: "", nick: "" },
-        copyBatch: 0, selectedCopy: 0, copyDraft: { title: "", body: "", tags: "" },
-        mood: "", posted: false, buddy: ""
+        mood: "", posted: false, buddy: "", wm: true, longImage: false
       };
       shSyncInputs();
       shRenderAll();
@@ -8774,6 +8509,20 @@ window.addEventListener("error", function (event) {
         if (data && data.id) {
           openSharedDetail({ owner: data.owner || "", id: data.id, name: name, mine: true });
           setTimeout(function () { if ($("sharedInviteName")) $("sharedInviteName").focus(); }, 120);
+          var tplKey = sharedTpl;
+          sharedTpl = null;
+          if ($("sharedTpls")) Array.prototype.forEach.call($("sharedTpls").querySelectorAll("button[data-stpl]"), function (b) { b.classList.remove("on"); });
+          if (tplKey && SHARED_TPL[tplKey]) {
+            var tplTasks = SHARED_TPL[tplKey].tasks;
+            var tplQ = "?owner=" + encodeURIComponent(data.owner || "") + "&id=" + encodeURIComponent(data.id);
+            var tplChain = Promise.resolve();
+            tplTasks.forEach(function (title) {
+              tplChain = tplChain.then(function () { return api("/api/shared/add" + tplQ + "&title=" + encodeURIComponent(title)); });
+            });
+            tplChain.then(function () { return loadSharedTasks(); }).then(function () {
+              toast("清单已按模板建好，还差 " + tplTasks.length + " 件小事", "ok");
+            }).catch(function () {});
+          }
         }
       });
     }).catch(function (err) {
@@ -8920,6 +8669,14 @@ window.addEventListener("error", function (event) {
       if (data.font) applyFont(data.font, true);
       if (data.accent) applyAccent(data.accent, true);
       if (data.lite !== undefined && data.lite !== "") applyLite(data.lite === "1", true);
+      if (data.exam) {
+        examRaw = data.exam;
+        try { localStorage.setItem("tj_exam", examRaw); } catch (err) {}
+        renderExam();
+      }
+      if (data.hidestats === "0" || data.hidestats === "1" || data.hidedue === "0" || data.hidedue === "1") {
+        applyGentle(data.hidestats === "1", data.hidedue === "1", true);
+      }
       if (data.mark && MARK_NAME[data.mark]) {
         savedMark = data.mark;
         setMarkVisual(data.mark);
@@ -8929,6 +8686,7 @@ window.addEventListener("error", function (event) {
       if (data.me) {
         myAccountName = data.me;
         if ($("myAccountName")) $("myAccountName").textContent = data.me;
+        setTimeout(maybeInviteTip, 300);
       }
       if ($("tagDrawer") && $("tagDrawer").classList.contains("show")) openTags();
     }).catch(function () {});
@@ -9117,6 +8875,7 @@ window.addEventListener("error", function (event) {
       btn.setAttribute("aria-pressed", String(btn.dataset.mood === moodValue));
     });
     if ($("reviewHint")) $("reviewHint").hidden = true;
+    if (typeof renderReviewReply === "function") renderReviewReply();
   }
 
   $("moods").addEventListener("click", function (event) {
@@ -9443,8 +9202,8 @@ window.addEventListener("error", function (event) {
       }
       $("markConfirmMask").classList.remove("show");
 
-      $("statsHint").innerHTML = "今天已完成 <b id=\"sumToday\">" + todayCount + "</b>/<b id=\"sumTotal\">" + todayTotal + "</b> 项 · 完成率 <span class=\"rate\" id=\"sumRate\">" + ratio + "%</span>" +
-        "<span class=\"progress\" aria-hidden=\"true\"><i id=\"sumBar\" style=\"width:" + ratio + "%\"></i></span>";
+      $("statsHint").innerHTML = "今天已完成 <b id=\"sumToday\">" + todayCount + "</b>/<b id=\"sumTotal\">" + todayTotal + "</b> 项<span class=\"rate-wrap\"> · 完成率 <span class=\"rate\" id=\"sumRate\">" + ratio + "%</span>" +
+        "<span class=\"progress\" aria-hidden=\"true\"><i id=\"sumBar\" style=\"width:" + ratio + "%\"></i></span></span>";
 
       animateNumber($("statToday"), todayCount, "", 520);
       animateNumber($("statStreak"), streak, "", 620);
@@ -9452,6 +9211,7 @@ window.addEventListener("error", function (event) {
       animateNumber($("statBest"), stats.bestStreak || 0, "", 720);
       $("statTodaySub").textContent = "共 " + todayTotal + " 项";
       renderStatsHeat(stats, statsRange);
+      loadMoodTrend();
 
       // 连续 7 / 30 天，盖一枚金色纪念印并撒纸屑
       var badge = $("milestone");
@@ -9580,6 +9340,11 @@ window.addEventListener("error", function (event) {
     lastTasksCache = tasks || [];
     var banner = $("dueBanner");
     if (!banner) return;
+    if (document.body.classList.contains("gentle-hide-due") || gentleDue) {
+      banner.hidden = true;
+      banner.innerHTML = "";
+      return;
+    }
     var parts = dueParts(lastTasksCache);
     var hasAny = parts.overdue.length || parts.dueToday.length;
     if (!hasAny || dueDismissed === today()) {
@@ -11033,9 +10798,9 @@ window.addEventListener("error", function (event) {
   var tipSeen = false;
   var TIP_DEFS = [
     { key: "foot", need: 1,
-      title: "第一枚脚印点亮了",
-      text: "去「进度足迹」看看这周的脚印吧——1 周视图里，今天会亮起来。",
-      actions: [["看看足迹", function () { openStats(); }], ["知道啦", null]] },
+      title: "第一件小事完成啦",
+      text: "可以做成一张卡片留念，也可以去「进度足迹」看看这周的脚印。发不发都可以，先记给自己。",
+      actions: [["做张卡片", function () { openShareCard("today"); }], ["看看足迹", function () { openStats(); }], ["知道啦", null]] },
     { key: "buddies", need: 2,
       title: "想找个人一起打卡吗？",
       text: "集邮册里可以叫上搭子互相盖个章。默认完全私密，只有你能看到打卡；先自己用也完全没问题。",
@@ -11095,9 +10860,9 @@ window.addEventListener("error", function (event) {
   var tipSeen = false;
   var TIP_DEFS = [
     { key: "foot", need: 1,
-      title: "第一枚脚印点亮了",
-      text: "去「进度足迹」看看这周的脚印吧——1 周视图里，今天会亮起来。",
-      actions: [["看看足迹", function () { openStats(); }], ["知道啦", null]] },
+      title: "第一件小事完成啦",
+      text: "可以做成一张卡片留念，也可以去「进度足迹」看看这周的脚印。发不发都可以，先记给自己。",
+      actions: [["做张卡片", function () { openShareCard("today"); }], ["看看足迹", function () { openStats(); }], ["知道啦", null]] },
     { key: "buddies", need: 2,
       title: "想找个人一起打卡吗？",
       text: "集邮册里可以叫上搭子互相盖个章。默认完全私密，只有你能看到打卡；先自己用也完全没问题。",
@@ -11651,6 +11416,11 @@ window.addEventListener("error", function (event) {
   syncChipTexts();
   sortButtons();
   bootstrapLoad().catch(function (err) { setStatus(err.message, "err"); });
+  loadPrefs();
+  renderExam();
+  applyGentle((function () { try { return localStorage.getItem("tj_hidestats") === "1"; } catch (err) { return false; } })(), (function () { try { return localStorage.getItem("tj_hidedue") === "1"; } catch (err) { return false; } })(), true);
+  maybeShowInstall();
+  setTimeout(maybeInviteTip, 1500);
   runAfterFirstPaint(function () { loadSound(); });
   if ("serviceWorker" in navigator && location.protocol === "https:") {
     window.addEventListener("load", function () {
