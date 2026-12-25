@@ -9808,8 +9808,13 @@ window.addEventListener("error", function (event) {
       }
       $("markConfirmMask").classList.remove("show");
 
-      $("statsHint").innerHTML = "今天已完成 <b id=\"sumToday\">" + todayCount + "</b>/<b id=\"sumTotal\">" + todayTotal + "</b> 项<span class=\"rate-wrap\"> · 完成率 <span class=\"rate\" id=\"sumRate\">" + ratio + "%</span>" +
-        "<span class=\"progress\" aria-hidden=\"true\"><i id=\"sumBar\" style=\"width:" + ratio + "%\"></i></span></span>";
+      if (todayTotal === 0) {
+        // 周期任务不设截止日、不计入「今日应完成」：只有周期任务时不再显示 0/0
+        $("statsHint").innerHTML = "今天已完成 <b id=\"sumToday\">" + todayCount + "</b> 件小事 · 今天没有截止任务<span class=\"rate-wrap\">（周期任务不设截止日，不计入应完成）</span>";
+      } else {
+        $("statsHint").innerHTML = "今天已完成 <b id=\"sumToday\">" + todayCount + "</b>/<b id=\"sumTotal\">" + todayTotal + "</b> 项<span class=\"rate-wrap\"> · 完成率 <span class=\"rate\" id=\"sumRate\">" + ratio + "%</span>" +
+          "<span class=\"progress\" aria-hidden=\"true\"><i id=\"sumBar\" style=\"width:" + ratio + "%\"></i></span></span>";
+      }
 
       animateNumber($("statToday"), todayCount, "", 520);
       animateNumber($("statStreak"), streak, "", 620);
@@ -10589,7 +10594,7 @@ window.addEventListener("error", function (event) {
     order = order.filter(function (id) { return id !== dragTaskId; });
     var at = order.indexOf(targetId);
     order.splice(above ? at : at + 1, 0, dragTaskId);
-    api("/api/reorder?order=" + order.join(",")).then(function () {
+    api("/api/reorder?order=" + order.join(",") + "&today=" + localTodayISO()).then(function () {
       toast("顺序已保存", "ok");
       return refresh();
     }).then(function () {
@@ -10829,7 +10834,7 @@ window.addEventListener("error", function (event) {
     if (at < 0 || to < 0 || to >= order.length) return;
     order.splice(at, 1);
     order.splice(to, 0, id);
-    api("/api/reorder?order=" + order.join(",")).then(function () {
+    api("/api/reorder?order=" + order.join(",") + "&today=" + localTodayISO()).then(function () {
       toast("已移动到第 " + (to + 1) + " 位", "ok");
       return refresh();
     }).catch(function (err) { setStatus(err.message, "err"); });
