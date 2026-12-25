@@ -3826,6 +3826,8 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
 
 
+  .pop .pop-hint { font-size: 11px; color: var(--ink-muted); line-height: 1.55; margin-top: 5px; max-width: 200px; }
+
   /* ---------- 备考计划 / 倒计时 / 情绪安全 / 情绪洞察 / 轻连接 ---------- */
   .rail-exam .rail-num { color: var(--red); }
   .exam-bar {
@@ -4209,6 +4211,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
           <option value="weekly">每周</option>
           <option value="monthly">每月</option>
         </select>
+        <div class="pop-hint">周期任务按日期出现：完成后下一次不会立刻冒出，到那一天才出现在清单里</div>
       </div>
       <div class="pop" id="popTarget" hidden>
         <span class="pop-label">目标完成日</span>
@@ -5650,7 +5653,9 @@ window.addEventListener("error", function (event) {
     var meta = el("div", "meta");
     if (task.repeat) {
       var repeatText = task.repeat === "daily" ? "每天" : task.repeat === "weekly" ? "每周" : "每月";
-      meta.appendChild(el("span", "meta-chip", "↻ " + repeatText));
+      var repChip = el("span", "meta-chip", "↻ " + repeatText);
+      repChip.title = "周期任务：完成后，下一次会在对应日期出现";
+      meta.appendChild(repChip);
     }
     if (task.spent > 0) {
       meta.appendChild(el("span", "", "⏱ " + Math.max(1, Math.round(task.spent / 60)) + " 分"));
@@ -5885,7 +5890,7 @@ window.addEventListener("error", function (event) {
     currentQuery = q;
     var statsPromise = api("/api/stats?today=" + localTodayISO()).catch(function () { return null; });
     return Promise.all([
-      api("/api/tasks?sort=" + encodeURIComponent(state.sort) + "&q=" + encodeURIComponent(q)),
+      api("/api/tasks?sort=" + encodeURIComponent(state.sort) + "&q=" + encodeURIComponent(q) + "&today=" + localTodayISO()),
       statsPromise
     ])
       .then(function (results) {
@@ -5965,6 +5970,7 @@ window.addEventListener("error", function (event) {
     void button.offsetWidth;
     button.classList.add("busy");
 
+    var addedRepeat = $("repeat").value;
     var path = "/api/add?title=" + encodeURIComponent(title) +
                "&priority=" + priority +
                "&due=" + encodeURIComponent(due) +
@@ -5986,7 +5992,8 @@ window.addEventListener("error", function (event) {
       return refresh(data.id);
     }).then(function () {
       $("hint").classList.remove("show");
-      setStatus("记下了，先做最小一步吧 ✎", "ok");
+      if (addedRepeat && due > today()) setStatus("周期任务会在 " + due + " 那天出现在清单里", "ok");
+      else setStatus("记下了，先做最小一步吧 ✎", "ok");
     }).catch(function (err) { flashHint(err.message || "没能记下，请再试一次"); });
   });
 
@@ -6230,7 +6237,7 @@ window.addEventListener("error", function (event) {
   function reloadDrawer() {
     if (!drawerTask) return Promise.resolve();
     var id = drawerTask.id;
-    return api("/api/tasks").then(function (data) {
+    return api("/api/tasks?today=" + localTodayISO()).then(function (data) {
       data.tasks.forEach(function (t) {
         if (t.id === id) {
           drawerTask = t;
@@ -6503,7 +6510,7 @@ window.addEventListener("error", function (event) {
   }
 
   function tagBulk(from, to, merge) {
-    return api("/api/tasks").then(function (data) {
+    return api("/api/tasks?today=" + localTodayISO()).then(function (data) {
       var chain = Promise.resolve();
       data.tasks.forEach(function (task) {
         if ((task.tags || []).indexOf(from) < 0) return;
@@ -6533,7 +6540,7 @@ window.addEventListener("error", function (event) {
   }
   function itemExists() { return true; }
   function openTags() {
-    api("/api/tasks").then(function (data) {
+    api("/api/tasks?today=" + localTodayISO()).then(function (data) {
       var counts = {};
       data.tasks.forEach(function (task) {
         (task.tags || []).forEach(function (tag) {
@@ -7195,7 +7202,7 @@ window.addEventListener("error", function (event) {
     reportMonth = monthKey || max;
     if (reportMonth > max) reportMonth = max;
     Promise.all([
-      api("/api/tasks"),
+      api("/api/tasks?today=" + localTodayISO()),
       api("/api/stats?today=" + localTodayISO()),
       api("/api/reviews")
     ]).then(function (res) {
@@ -7501,7 +7508,7 @@ window.addEventListener("error", function (event) {
     var old = btn.textContent;
     btn.textContent = "正在排进手账…";
     $("planErr").hidden = true;
-    api("/api/tasks").then(function (data) {
+    api("/api/tasks?today=" + localTodayISO()).then(function (data) {
       var existing = {};
       (data.tasks || []).forEach(function (x) { existing[x.title + "|" + (x.due || "")] = true; });
       var chain = Promise.resolve();
@@ -8616,7 +8623,7 @@ window.addEventListener("error", function (event) {
       shState.step = 1;
     }
     Promise.all([
-      api("/api/tasks"),
+      api("/api/tasks?today=" + localTodayISO()),
       api("/api/stats?today=" + localTodayISO()),
       api("/api/reviews"),
       api("/api/buddies").catch(function () { return { items: [] }; })
@@ -11207,7 +11214,7 @@ window.addEventListener("error", function (event) {
   }
   function openWeekly() {
     $("moreMenu").hidden = true;
-    api("/api/tasks").then(function (taskData) {
+    api("/api/tasks?today=" + localTodayISO()).then(function (taskData) {
       return api("/api/stats?today=" + localTodayISO()).then(function (stats) {
         return api("/api/reviews").then(function (reviews) {
           return { tasks: taskData.tasks, stats: stats, reviews: reviews.items };

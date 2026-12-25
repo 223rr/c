@@ -45,6 +45,20 @@ namespace {
 
 // 网页接口里 1/2/3 直接就是枚举值（1=低、2=中、3=高），
 // 也接受「高/中/低」这类名字，和命令行保持一致。
+bool isIsoDateString(const std::string& s) {
+    if (s.size() != 10 || s[4] != '-' || s[7] != '-') return false;
+    for (int i = 0; i < 10; ++i) {
+        if (i == 4 || i == 7) continue;
+        if (!std::isdigit(static_cast<unsigned char>(s[i]))) return false;
+    }
+    return true;
+}
+
+// 周期任务：完成后的下一次会提前准备好，但要等到它自己的日期才出现；未到期前不显示、不计数
+bool isFutureRepeatHidden(const Task& task, const std::string& today) {
+    return !task.done && !task.repeat.empty() && !task.due.empty() && task.due > today;
+}
+
 bool priorityFromValue(const std::string& text, Priority& out) {
     int number = 0;
     if (parseInt(text, number)) {
@@ -1877,6 +1891,11 @@ self.addEventListener("fetch", function (event) {
                     return toLower(task.title).find(keyword) == std::string::npos;
                 }), tasks.end());
             }
+            std::string tasksToday = trim(queryValue(query, "today"));
+            if (!isIsoDateString(tasksToday)) tasksToday = localDateString();
+            tasks.erase(std::remove_if(tasks.begin(), tasks.end(), [&](const Task& task) {
+                return isFutureRepeatHidden(task, tasksToday);
+            }), tasks.end());
             respond(client, 200, "OK", "application/json", tasksToJson(tasks));
         } else if (path == "/api/bootstrap") {
             // 首屏聚合接口：一次请求拿齐 任务 + 统计 + 装饰，减少首屏往返
@@ -1904,10 +1923,14 @@ self.addEventListener("fetch", function (event) {
             if (clientToday != serverToday) dayShift = clientToday > serverToday ? 1 : -1;
             std::vector<std::pair<std::string, int>> days;
             for (int i = 363; i >= 0; --i) days.emplace_back(localDateString(-i + dayShift), 0);
+            tasks.erase(std::remove_if(tasks.begin(), tasks.end(), [&](const Task& task) {
+                return isFutureRepeatHidden(task, clientToday);
+            }), tasks.end());
             std::size_t totalDone = 0;
             std::size_t total = 0;
             long long focusSeconds = 0;
             for (const Task& task : manager.sorted(SortMode::Id)) {
+                if (isFutureRepeatHidden(task, clientToday)) continue;
                 ++total;
                 focusSeconds += task.spent;
                 if (task.doneAt.empty()) continue;
@@ -1941,11 +1964,17 @@ self.addEventListener("fetch", function (event) {
             }
             if (ids.empty()) {
                 respond(client, 400, "Bad Request", "application/json", errorJson("order 不能为空"));
-            } else if (!manager.reorder(ids)) {
-                respond(client, 400, "Bad Request", "application/json", errorJson("顺序里必须包含全部任务"));
             } else {
-                saveTasksLocked(manager, dataPath);
-                respond(client, 200, "OK", "application/json", "{\"ok\":true}");
+                std::set<int> given(ids.begin(), ids.end());
+                for (const Task& t : manager.sorted(SortMode::Id)) {
+                    if (!given.count(t.id) && isFutureRepeatHidden(t, localDateString())) ids.push_back(t.id);
+                }
+                if (!manager.reorder(ids)) {
+                    respond(client, 400, "Bad Request", "application/json", errorJson("顺序里必须包含全部任务"));
+                } else {
+                    saveTasksLocked(manager, dataPath);
+                    respond(client, 200, "OK", "application/json", "{\"ok\":true}");
+                }
             }
         } else if (path == "/api/import") {
             // 批量导入：每行一条，字段用制表符或 | 分隔：标题、优先级、截止、目标、标签
@@ -2149,6 +2178,7 @@ self.addEventListener("fetch", function (event) {
             std::size_t todayTotal = 0;
             std::set<std::string> doneDates;
             for (const Task& task : manager.sorted(SortMode::Id)) {
+                if (isFutureRepeatHidden(task, clientToday)) continue;
                 ++total;
                 focusSeconds += task.spent;
                 const bool doneToday = task.doneAt == clientToday;
@@ -2302,6 +2332,7 @@ self.addEventListener("fetch", function (event) {
             out << "{\"app\":\"taskjournal\",\"version\":1,\"tasks\":[";
             bool first = true;
             for (const Task& task : manager.sorted(SortMode::Id)) {
+                if (isFutureRepeatHidden(task, localDateString())) continue;
                 if (!first) out << ",";
                 first = false;
                 out << "{\"title\":\"" << jsonEscape(task.title) << "\""
@@ -3207,6 +3238,7 @@ self.addEventListener("fetch", function (event) {
             int icsIdx = 0;
             for (const Task& task : manager.sorted(SortMode::Id)) {
                 if (task.done) continue;
+                if (isFutureRepeatHidden(task, localDateString())) continue;
                 std::string day = !task.due.empty() ? task.due : task.target;
                 if (day.size() != 10 || icsDate(day).size() != 8) continue;
                 ++icsIdx;
@@ -3241,6 +3273,7 @@ self.addEventListener("fetch", function (event) {
             for (int done = 0; done < 2; ++done) {
                 bool header = false;
                 for (const Task& task : all) {
+                    if (isFutureRepeatHidden(task, localDateString())) continue;
                     if ((done == 1) != task.done) continue;
                     if (!header) { md << groups[0][done]; header = true; }
                     md << groups[1][done] << task.title;
@@ -3591,17 +3624,22 @@ self.addEventListener("fetch", function (event) {
                                          escapeLine("「" + dispatchedTitle + "」已经完成啦 🎉"));
                     }
 
-                    // 重复任务：刚被勾选完成时，自动生成下一次
+                    // 重复任务：完成这一次后只准备好下一次；它要等到自己的日期才出现（不要打勾后立即冒出新任务）
                     if (ok && !wasDone) {
                         const Task* live = manager.find(id);
                         if (live != nullptr && !live->repeat.empty()) {
                             const Task source = *live; // 复制一份，add 会让迭代器失效
-                            const std::string nextDue = shiftDate(source.due, source.repeat);
-                            const std::string nextTarget = source.target.empty()
-                                                               ? std::string()
-                                                               : shiftDate(source.target, source.repeat);
-                            if (manager.add(source.title, source.priority, nextDue, nextTarget,
-                                            source.repeat)) {
+                            const std::string todayStr = localDateString();
+                            // 逾期才完成时，下一次从今天往后算，避免下一次还是今天/过去、立刻出现在清单里
+                            const std::string baseDue = (source.due.empty() || source.due < todayStr) ? todayStr : source.due;
+                            const std::string nextDue = shiftDate(baseDue, source.repeat);
+                            const std::string targetBase = source.target.empty() ? std::string() : (source.target < baseDue ? baseDue : source.target);
+                            const std::string nextTarget = targetBase.empty() ? std::string() : shiftDate(targetBase, source.repeat);
+                            bool alreadyNext = false;
+                            for (const Task& t : manager.sorted(SortMode::Id)) {
+                                if (!t.done && t.repeat == source.repeat && t.due == nextDue && t.title == source.title) { alreadyNext = true; break; }
+                            }
+                            if (!alreadyNext && isIsoDateString(nextDue) && nextDue > todayStr && manager.add(source.title, source.priority, nextDue, nextTarget, source.repeat)) {
                                 const std::vector<Task> all = manager.sorted(SortMode::Id);
                                 if (!all.empty()) {
                                     const int newId = all.back().id;
@@ -3611,6 +3649,19 @@ self.addEventListener("fetch", function (event) {
                                     }
                                 }
                             }
+                        }
+                    } else if (ok && wasDone) {
+                        // 取消勾选：若下一次还没到日期、也还没开始做，就一起撤掉，避免以后重复出现
+                        const Task* live = manager.find(id);
+                        if (live != nullptr && !live->repeat.empty()) {
+                            const std::string todayStr = localDateString();
+                            const std::string baseDue = (live->due.empty() || live->due < todayStr) ? todayStr : live->due;
+                            const std::string nextDue = shiftDate(baseDue, live->repeat);
+                            std::vector<int> drop;
+                            for (const Task& t : manager.sorted(SortMode::Id)) {
+                                if (t.id != id && !t.done && t.repeat == live->repeat && t.due == nextDue && t.title == live->title && t.due > todayStr) drop.push_back(t.id);
+                            }
+                            for (int did : drop) manager.remove(did);
                         }
                     }
                 } else if (path == "/api/remove") {
