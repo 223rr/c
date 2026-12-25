@@ -38,7 +38,6 @@ namespace {
 
 #include "page_html.h"
 #include "marketing_html.h"
-#include "marketing_html.h"
 
 // ---------- 字符串与 JSON 工具 ----------
 
@@ -54,9 +53,26 @@ bool isIsoDateString(const std::string& s) {
     return true;
 }
 
-// 周期任务：完成后的下一次会提前准备好，但要等到它自己的日期才出现；未到期前不显示、不计数
+// 周期任务：下一期按完成日算出的出现日期（hiddenUntil）未到前不显示、不计数；周期任务没有截止/目标日期
 bool isFutureRepeatHidden(const Task& task, const std::string& today) {
-    return !task.done && !task.repeat.empty() && !task.due.empty() && task.due > today;
+    return !task.done && !task.repeat.empty() && !task.hiddenUntil.empty() && task.hiddenUntil > today;
+}
+
+// 旧数据兼容：周期任务不应有截止/目标日期；未完成且原截止日在未来的，转为内部 hiddenUntil；其余清空
+void migrateRepeatTasks(TaskManager& manager, const std::string& dataPath) {
+    const std::string today = localDateString();
+    bool changed = false;
+    for (const Task& task : manager.sorted(SortMode::Id)) {
+        if (task.repeat.empty()) continue;
+        if (task.due.empty() && task.target.empty()) continue;
+        std::string hu = task.hiddenUntil;
+        if (!task.done && hu.empty() && !task.due.empty() && task.due > today) hu = task.due;
+        manager.setHiddenUntil(task.id, hu);
+        manager.setDue(task.id, "");
+        manager.setTarget(task.id, "");
+        changed = true;
+    }
+    if (changed) manager.save(dataPath);
 }
 
 bool priorityFromValue(const std::string& text, Priority& out) {
@@ -295,9 +311,9 @@ const char kLoginHtml[] = R"HTML(<!DOCTYPE html>
     </div>
     <div class="quote">今天也要加油呀 ✨</div>
     <ul class="features">
-      <li><span class="fi">✓</span>数据私密保存，仅本人可见</li>
+      <li><span class="fi">✓</span>默认仅自己可见，可在集邮册调整可见范围</li>
       <li><span class="fi">✉</span>每日复盘，像写纸质手账</li>
-      <li><span class="fi">👥</span>手账搭子互相监督打卡</li>
+      <li><span class="fi">👥</span>手账搭子互相加油打卡（不排名、不监督）</li>
     </ul>
   </aside>
 
@@ -327,7 +343,7 @@ const char kLoginHtml[] = R"HTML(<!DOCTYPE html>
     <div class="msg" id="msg"></div>
     <div class="divider"><span>还没有账号</span></div>
     <div class="foot">新用户？<a href="/register">立即注册</a></div>
-    <footer>数据存储于服务器，仅本人可见 · <a href="/plans">备考计划模板</a> · <a href="/share">分享手账</a></footer>
+    <footer>数据存储于服务器，默认仅自己可见 · <a href="/plans">备考计划模板</a> · <a href="/share">分享手账</a></footer>
   </section>
 </div>
 <script>
@@ -508,7 +524,7 @@ const char kRegisterHtml[] = R"HTML(<!DOCTYPE html>
     <span class="tape"></span>
     <div class="logo"><span class="stamp">TO-DO DIARY</span><strong>任务手账</strong></div>
     <h1>从今天起，<br>认真记录<em>每一天</em>。</h1>
-    <p class="lead">账号只在你自己手里：密码加盐哈希保存，任务与信件仅本人可见。</p>
+    <p class="lead">账号只在你自己手里：密码加盐哈希保存；内容默认仅自己可见，共写清单与寄信只对相关搭子可见。</p>
     <div class="art" aria-hidden="true">
       <svg viewBox="0 0 340 180" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
         <rect x="52" y="26" width="150" height="118" rx="6" fill="#fffdf4" stroke="#c9b491"/>
@@ -526,7 +542,7 @@ const char kRegisterHtml[] = R"HTML(<!DOCTYPE html>
     <div class="quote">慢慢来，比较快</div>
     <ul class="features">
       <li><span class="fi">✓</span>密码加盐哈希保存</li>
-      <li><span class="fi">🔒</span>默认仅本人可见，可设隐私等级</li>
+      <li><span class="fi">🔒</span>默认完全私密，可设隐私等级</li>
       <li><span class="fi">✉</span>可设置密保，忘记密码时找回</li>
     </ul>
   </aside>
@@ -582,7 +598,7 @@ const char kRegisterHtml[] = R"HTML(<!DOCTYPE html>
     <div class="msg" id="msg"></div>
     <div class="divider"><span>已有账号</span></div>
     <div class="foot">回到 <a href="/login">登录</a></div>
-    <footer>数据存储于服务器，仅本人可见 · <a href="/plans">备考计划模板</a> · <a href="/share">分享手账</a></footer>
+    <footer>数据存储于服务器，默认仅自己可见 · <a href="/plans">备考计划模板</a> · <a href="/share">分享手账</a></footer>
   </section>
 </div>
 <script>
@@ -836,7 +852,7 @@ const char kRecoverHtml[] = R"HTML(<!DOCTYPE html>
       <div class="msg" id="msg2"></div>
     </div>
 
-    <footer>数据存储于服务器，仅本人可见 · <a href="/plans">备考计划模板</a> · <a href="/share">分享手账</a></footer>
+    <footer>数据存储于服务器，默认仅自己可见 · <a href="/plans">备考计划模板</a> · <a href="/share">分享手账</a></footer>
   </section>
 </div>
 <script>
@@ -1339,6 +1355,7 @@ int main(int argc, char* argv[]) {
     std::vector<Task> localTrash;
     if (localManager.load(localDataPath)) {
         std::cout << "Loaded " << localManager.size() << " task(s) from " << localDataPath << "\n";
+        migrateRepeatTasks(localManager, localDataPath);
     }
 
     WSADATA wsa{};
@@ -1499,6 +1516,7 @@ int main(int argc, char* argv[]) {
                 std::lock_guard<std::mutex> guard(mapsMutex);
                 if (loadedUsers.find(currentUser) == loadedUsers.end()) {
                     managers[currentUser].load(dataPath);
+                    migrateRepeatTasks(managers[currentUser], dataPath);
                     loadedUsers.insert(currentUser);
                 }
                 managerPtr = &managers[currentUser];
@@ -1674,7 +1692,7 @@ self.addEventListener("fetch", function (event) {
         } else if (path == "/robots.txt") {
             respond(client, 200, "OK", "text/plain; charset=utf-8", kRobotsTxt);
         } else if (path == "/privacy") {
-            respond(client, 200, "OK", "text/html", "<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>隐私与使用说明</title><style>body{font:15px/1.9 KaiTi,serif;background:#e8dcc4;margin:0;padding:40px 16px;color:#2b2a26}.card{max-width:640px;margin:0 auto;background:#fffdf4;border:1px solid #e3d8bd;padding:30px 34px;box-shadow:0 18px 34px -22px rgba(90,74,40,.6)}h1{font-size:22px;color:#9e4232;margin:0 0 12px}h2{font-size:16px;margin:18px 0 4px}p{color:#4a4438;margin:4px 0}a{color:#9e4232}</style></head><body><div class=\"card\"><h1>隐私与使用说明</h1><h2>数据存放</h2><p>你的任务、附件、信件都保存在本站服务器上，仅通过你的账号可以访问，不会展示给其他用户。</p><h2>可见范围</h2><p>搭子默认只能看到「今天完成几项、连续几天」；你可以在集邮册里随时拉上窗帘（完全私密）。</p><h2>账号与密码</h2><p>密码以加盐哈希保存，管理员也无法查看明文；忘记可用密保问题重置。</p><h2>删除数据</h2><p>在「更多 · 账号设置」里可以改密码、绑定邮箱、退出所有设备；删除账号会连同任务、附件、信件一并清除，无法恢复。</p><p style=\"margin-top:18px\"><a href=\"/register\">返回注册</a></p></div></body></html>");
+            respond(client, 200, "OK", "text/html", "<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>隐私与使用说明</title><style>body{font:15px/1.9 KaiTi,serif;background:#e8dcc4;margin:0;padding:40px 16px;color:#2b2a26}.card{max-width:640px;margin:0 auto;background:#fffdf4;border:1px solid #e3d8bd;padding:30px 34px;box-shadow:0 18px 34px -22px rgba(90,74,40,.6)}h1{font-size:22px;color:#9e4232;margin:0 0 12px}h2{font-size:16px;margin:18px 0 4px}p{color:#4a4438;margin:4px 0}a{color:#9e4232}</style></head><body><div class=\"card\"><h1>隐私与使用说明</h1><h2>数据存放</h2><p>你的任务、附件、信件都保存在本站服务器上。默认仅自己可见；你可以在集邮册里调整打卡可见范围（新账号默认完全私密）。</p><h2>可见范围</h2><p>哪些内容会被别人看到：你主动加入的「共写清单」对清单成员可见；你寄出的信只有收件人能看到；你派给搭子的任务会出现在对方手账里；分享手账导出的图片由你自己保存与发送，不会自动公开。打卡可见范围：完全私密＝只有你自己；仅搭子＝搭子能看到你今天完成几项、连续几天；公开＝目前与「仅搭子」相同（仅搭子能看到完成数与连续天数，看不到具体任务）。</p><h2>账号与密码</h2><p>密码以加盐哈希保存，管理员也无法查看明文；忘记可用密保问题重置。</p><h2>删除数据</h2><p>在「更多 · 账号设置」里可以改密码、绑定邮箱、退出所有设备；删除账号会连同任务、附件、信件一并清除，无法恢复。</p><p style=\"margin-top:18px\"><a href=\"/\">返回首页</a></p></div></body></html>");
         } else if (path == "/login") {
             respond(client, 200, "OK", "text/html", kLoginHtml);
         } else if (path == "/register") {
@@ -2117,10 +2135,12 @@ self.addEventListener("fetch", function (event) {
             respond(client, 200, "OK", "application/json", out.str());
         } else if (path == "/api/add") {
             const std::string title = queryValue(query, "title");
-            const std::string due = queryValue(query, "due");
+            std::string due = queryValue(query, "due");
             std::string target = queryValue(query, "target");
             if (target == "-") target.clear();
             const std::string repeat = queryValue(query, "repeat");
+            // 周期任务没有截止日期和目标日期：即使传了也忽略
+            if (!repeat.empty()) { due.clear(); target.clear(); }
             Priority priority = Priority::Medium;
             priorityFromValue(queryValue(query, "priority", "2"), priority);
 
@@ -2185,7 +2205,8 @@ self.addEventListener("fetch", function (event) {
                 const bool dueToday = task.due == clientToday;
                 // 今日口径：今天完成的 ∪ 今天到期的 ∪ 还没做完、且没定日期或已逾期的（都算今天要面对的事）
                 const bool waitingToday = !task.done && (task.due.empty() || task.due < clientToday);
-                if (doneToday || dueToday || waitingToday) ++todayTotal;
+                // 周期任务没有截止日期，不参与「今日应完成」；完成当天仍计入已完成
+                if (doneToday || (task.repeat.empty() && (dueToday || waitingToday))) ++todayTotal;
                 if (task.doneAt.empty()) continue;
                 ++totalDone;
                 doneDates.insert(task.doneAt);
@@ -3238,6 +3259,7 @@ self.addEventListener("fetch", function (event) {
             int icsIdx = 0;
             for (const Task& task : manager.sorted(SortMode::Id)) {
                 if (task.done) continue;
+                if (!task.repeat.empty()) continue; // 周期任务没有截止日期，不进系统日历
                 if (isFutureRepeatHidden(task, localDateString())) continue;
                 std::string day = !task.due.empty() ? task.due : task.target;
                 if (day.size() != 10 || icsDate(day).size() != 8) continue;
@@ -3278,8 +3300,12 @@ self.addEventListener("fetch", function (event) {
                     if (!header) { md << groups[0][done]; header = true; }
                     md << groups[1][done] << task.title;
                     md << "　`" << priorityText(task.priority) << "`";
-                    if (!task.target.empty()) md << "　🎯 " << task.target;
-                    if (!task.due.empty()) md << "　⏳ " << task.due;
+                    if (task.repeat.empty()) { // 周期任务没有截止/目标日期
+                        if (!task.target.empty()) md << "　🎯 " << task.target;
+                        if (!task.due.empty()) md << "　⏳ " << task.due;
+                    } else {
+                        md << "　↻ " << task.repeat;
+                    }
                     md << "\n";
                 }
                 if (header) md << "\n";
@@ -3624,22 +3650,18 @@ self.addEventListener("fetch", function (event) {
                                          escapeLine("「" + dispatchedTitle + "」已经完成啦 🎉"));
                     }
 
-                    // 重复任务：完成这一次后只准备好下一次；它要等到自己的日期才出现（不要打勾后立即冒出新任务）
+                    // 周期任务：没有截止/目标日期；完成后按「完成日」算出下一次出现日（hiddenUntil），到那天才显示
                     if (ok && !wasDone) {
                         const Task* live = manager.find(id);
                         if (live != nullptr && !live->repeat.empty()) {
                             const Task source = *live; // 复制一份，add 会让迭代器失效
                             const std::string todayStr = localDateString();
-                            // 逾期才完成时，下一次从今天往后算，避免下一次还是今天/过去、立刻出现在清单里
-                            const std::string baseDue = (source.due.empty() || source.due < todayStr) ? todayStr : source.due;
-                            const std::string nextDue = shiftDate(baseDue, source.repeat);
-                            const std::string targetBase = source.target.empty() ? std::string() : (source.target < baseDue ? baseDue : source.target);
-                            const std::string nextTarget = targetBase.empty() ? std::string() : shiftDate(targetBase, source.repeat);
+                            const std::string nextAt = shiftDate(todayStr, source.repeat);
                             bool alreadyNext = false;
                             for (const Task& t : manager.sorted(SortMode::Id)) {
-                                if (!t.done && t.repeat == source.repeat && t.due == nextDue && t.title == source.title) { alreadyNext = true; break; }
+                                if (!t.done && t.repeat == source.repeat && t.hiddenUntil == nextAt && t.title == source.title) { alreadyNext = true; break; }
                             }
-                            if (!alreadyNext && isIsoDateString(nextDue) && nextDue > todayStr && manager.add(source.title, source.priority, nextDue, nextTarget, source.repeat)) {
+                            if (!alreadyNext && isIsoDateString(nextAt) && nextAt > todayStr && manager.add(source.title, source.priority, "", "", source.repeat)) {
                                 const std::vector<Task> all = manager.sorted(SortMode::Id);
                                 if (!all.empty()) {
                                     const int newId = all.back().id;
@@ -3647,21 +3669,28 @@ self.addEventListener("fetch", function (event) {
                                     for (const SubTask& sub : source.subs) {
                                         manager.addSub(newId, sub.title);
                                     }
+                                    manager.setHiddenUntil(newId, nextAt);
+                                    for (const std::string& tag : source.tags) {
+                                        if (tag.rfind("派发:", 0) == 0) continue;
+                                        manager.addTag(newId, tag);
+                                    }
                                 }
                             }
                         }
                     } else if (ok && wasDone) {
-                        // 取消勾选：若下一次还没到日期、也还没开始做，就一起撤掉，避免以后重复出现
+                        // 取消勾选：若下一次还没到出现日期、也还没开始做，就一起撤掉，避免以后重复出现
                         const Task* live = manager.find(id);
                         if (live != nullptr && !live->repeat.empty()) {
                             const std::string todayStr = localDateString();
-                            const std::string baseDue = (live->due.empty() || live->due < todayStr) ? todayStr : live->due;
-                            const std::string nextDue = shiftDate(baseDue, live->repeat);
-                            std::vector<int> drop;
-                            for (const Task& t : manager.sorted(SortMode::Id)) {
-                                if (t.id != id && !t.done && t.repeat == live->repeat && t.due == nextDue && t.title == live->title && t.due > todayStr) drop.push_back(t.id);
+                            const std::string nextAt = shiftDate(todayStr, live->repeat);
+                            for (int guard = 0; guard < 20; ++guard) {
+                                int found = 0;
+                                for (const Task& t : manager.sorted(SortMode::Id)) {
+                                    if (t.id != id && !t.done && t.repeat == live->repeat && t.title == live->title && t.hiddenUntil == nextAt && t.hiddenUntil > todayStr) { found = t.id; break; }
+                                }
+                                if (!found) break;
+                                manager.remove(found);
                             }
-                            for (int did : drop) manager.remove(did);
                         }
                     }
                 } else if (path == "/api/remove") {
@@ -3681,26 +3710,48 @@ self.addEventListener("fetch", function (event) {
                         else manager.setPriority(id, priority);
                     }
 
-                    // 先算出生效后的日期再校验，避免出现目标晚于截止的半成品
-                    std::string effectiveDue;
-                    std::string effectiveTarget;
+                    // 重复规则：支持修改 / 清除；改为周期任务时清空截止与目标日期
+                    bool hasRepeat = false;
+                    std::string newRepeat;
+                    for (const auto& item : query) {
+                        if (item.first == "repeat") { hasRepeat = true; newRepeat = trim(item.second); }
+                    }
+                    if (hasRepeat) {
+                        if (newRepeat == "-") newRepeat.clear();
+                        if (newRepeat == "daily" || newRepeat == "weekly" || newRepeat == "monthly" || newRepeat.empty()) {
+                            manager.setRepeat(id, newRepeat);
+                            manager.setHiddenUntil(id, "");
+                            if (!newRepeat.empty()) {
+                                manager.setDue(id, "");
+                                manager.setTarget(id, "");
+                            }
+                        } else {
+                            ok = false;
+                            errorText = "invalid repeat rule";
+                        }
+                    }
+
+                    // 先算出当前生效的日期再校验；周期任务不接受 due/target
+                    std::string effectiveDue, effectiveTarget, currentRepeat;
                     for (const Task& task : manager.sorted(SortMode::Id)) {
                         if (task.id == id) {
                             effectiveDue = task.due;
                             effectiveTarget = task.target;
+                            currentRepeat = task.repeat;
                         }
                     }
                     const std::string due = queryValue(query, "due");
-                    if (!due.empty()) effectiveDue = (due == "-") ? "" : due;
                     const std::string target = queryValue(query, "target");
-                    if (!target.empty()) effectiveTarget = (target == "-") ? "" : target;
-
-                    if (ok && !datesConsistent(effectiveDue, effectiveTarget)) {
-                        ok = false;
-                        errorText = "target completion date must not be later than the due date";
+                    if (currentRepeat.empty()) {
+                        if (!due.empty()) effectiveDue = (due == "-") ? "" : due;
+                        if (!target.empty()) effectiveTarget = (target == "-") ? "" : target;
+                        if (ok && !datesConsistent(effectiveDue, effectiveTarget)) {
+                            ok = false;
+                            errorText = "target completion date must not be later than the due date";
+                        }
+                        if (ok && !due.empty()) manager.setDue(id, effectiveDue);
+                        if (ok && !target.empty()) manager.setTarget(id, effectiveTarget);
                     }
-                    if (ok && !due.empty()) manager.setDue(id, effectiveDue);
-                    if (ok && !target.empty()) manager.setTarget(id, effectiveTarget);
                 }
                 saveTasksLocked(manager, dataPath);
                 respond(client, ok ? 200 : 400, ok ? "OK" : "Bad Request", "application/json",

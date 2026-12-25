@@ -396,6 +396,17 @@ bool TaskManager::setRepeat(int id, const std::string& repeat) {
     return false;
 }
 
+bool TaskManager::setHiddenUntil(int id, const std::string& date) {
+    if (!date.empty() && !isValidDate(date)) return false;
+    for (Task& task : tasks) {
+        if (task.id == id) {
+            task.hiddenUntil = date;
+            return true;
+        }
+    }
+    return false;
+}
+
 bool TaskManager::setDoneAt(int id, const std::string& date) {
     if (!date.empty() && !isValidDate(date)) return false;
     for (Task& task : tasks) {
@@ -599,6 +610,14 @@ bool TaskManager::load(const std::string& path) {
             continue;
         }
 
+        // 周期任务下一期出现日期（内部字段）： "> 2026-12-26"
+        if (line.size() > 2 && line[0] == '>' && line[1] == ' ') {
+            if (loaded.empty()) continue;
+            const std::string date = trim(line.substr(2));
+            if (isValidDate(date)) loaded.back().hiddenUntil = date;
+            continue;
+        }
+
         // 贴纸行： "% 🧸"
         if (line.size() > 2 && line[0] == '%' && line[1] == ' ') {
             if (loaded.empty()) continue;
@@ -683,6 +702,7 @@ bool TaskManager::save(const std::string& path) const {
         for (const std::string& file : task.files) out << "@ " << file << "\n";
         if (!task.repeat.empty()) out << "& " << task.repeat << "\n";
         if (!task.doneAt.empty()) out << "^ " << task.doneAt << "\n";
+        if (!task.hiddenUntil.empty()) out << "> " << task.hiddenUntil << "\n";
         if (task.spent > 0) out << "$ " << task.spent << "\n";
         if (!task.sticker.empty()) out << "% " << task.sticker << "\n";
         for (const std::string& tag : task.tags) out << "# " << tag << "\n";

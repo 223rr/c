@@ -23,6 +23,7 @@ struct Task {
     std::string notes;               // 多行备注
     std::vector<std::string> files;  // 附件文件名
     std::string repeat;              // 重复：daily / weekly / monthly，空表示不重复
+    std::string hiddenUntil;         // 周期任务下一期的出现日期（内部字段，不展示为截止日）
     std::string doneAt;              // 完成日期 YYYY-MM-DD，用于复盘/打卡
     int spent = 0;                   // 累计专注秒数
     std::string sticker;             // 贴纸（一个 emoji）
@@ -62,6 +63,8 @@ public:
     bool removeFile(int id, const std::string& name);
     // 重复规则："" / daily / weekly / monthly。
     bool setRepeat(int id, const std::string& repeat);
+    // 周期任务下一期的出现日期（空表示不隐藏；内部字段，不展示为截止日）。
+    bool setHiddenUntil(int id, const std::string& date);
     // 记录完成日期（空表示清空）。
     bool setDoneAt(int id, const std::string& date);
     // 专注计时累加秒数。

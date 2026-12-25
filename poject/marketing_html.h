@@ -8,7 +8,7 @@ const char kPlansHtml[] = R"HTML(<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>备考计划模板｜四六级 · 初级会计 · 期末周 · 考研 — 任务手账</title>
-<meta name="description" content="把备考拆成每天一件小事：四六级 30 天、初级会计 14 天、期末周 7 天、考研 21 天计划模板，一键排进任务手账。默认完全私密、没有排行榜，断更不用补卡。">
+<meta name="description" content="把备考拆成一件件小事：四六级 30 天、初级会计 14 天、期末周 7 天、考研 21 天计划模板，一键排进任务手账。新账号默认完全私密、没有排行榜，断更不用补卡。">
 <meta name="keywords" content="四六级计划表,初级会计备考计划,期末周复习计划,考研计划表,备考打卡,手账模板,任务手账">
 <meta property="og:title" content="备考计划模板 — 任务手账">
 <meta property="og:description" content="不用再想今天学什么。选一个节奏，一键排进手账，每天只做一件小事。">
@@ -47,15 +47,15 @@ details{margin-top:10px}summary{cursor:pointer;font-size:12.5px;color:var(--red)
   <div class="top"><b>任务手账</b><span style="font-size:12px;color:#857660">反焦虑的轻手账</span><a href="/share">看看分享手账 →</a></div>
   <section class="hero">
     <div class="eyebrow">study planner · 备考计划模板</div>
-    <h1>把备考，拆成每天一件小事。</h1>
-    <p class="lead">不用再想“今天该学什么”。选一个节奏，一键排进手账：每天只有 1–2 件最小的事，做完打个勾。默认完全私密，没有排行榜，断更不用补卡。</p>
+    <h1>把备考，拆成一件件小事。</h1>
+    <p class="lead">不用再想“今天该学什么”。选一个节奏，一键排进手账：按天排好一件件最小的事（部分模板留了喘息日），做完打个勾。新账号默认完全私密，没有排行榜，断更不用补卡。</p>
     <div class="cta"><a class="btn primary" href="/register">免费开始用手账</a><a class="btn ghost" href="/login">已有账号，去登录</a></div>
-    <div class="note">登录后：我的 → 备考计划模板 → 一键套用；也可以在应用内「分享手账」把周报做成 3:4 卡片。</div>
+    <div class="note">登录后：我的 → 备考计划 / 倒计时 → 一键套用；也可以在应用内「分享手账」把周报做成 3:4 卡片。</div>
   </section>
 
   <div class="plans">
     <section class="plan" id="cet4">
-      <div class="plan-head"><h2>四级 30 天 · 慢慢来也能过</h2><span class="pill red">30 天</span><span class="pill">每天 1 件小事</span></div>
+      <div class="plan-head"><h2>四级 30 天 · 慢慢来也能过</h2><span class="pill red">30 天</span><span class="pill">30 天 · 16 件小事</span></div>
       <p>适合：第一次考四级 / 上次差一点 / 想每天碰一下英语但不想背一整本单词书。词汇 + 听力 + 阅读 + 写作翻译，每周一次小模考。</p>
       <ol>
         <li><b>D1</b>背 30 个高频词，看 1 篇四级阅读（只对答案，不纠结）</li>
@@ -79,7 +79,7 @@ details{margin-top:10px}summary{cursor:pointer;font-size:12.5px;color:var(--red)
     </section>
 
     <section class="plan" id="cet6">
-      <div class="plan-head"><h2>六级 30 天 · 听力阅读先拿稳</h2><span class="pill blue">30 天</span><span class="pill">每天 1 件小事</span></div>
+      <div class="plan-head"><h2>六级 30 天 · 听力阅读先拿稳</h2><span class="pill blue">30 天</span><span class="pill">30 天 · 16 件小事</span></div>
       <p>适合：四级已过 / 六级考过一次 / 想冲 425 或再高一点。重点放在听力精听、阅读长难句、写作翻译各 1 篇。</p>
       <ol>
         <li><b>D1</b>背 30 个六级高频词，精听 1 套听力 Section A</li>
@@ -103,7 +103,7 @@ details{margin-top:10px}summary{cursor:pointer;font-size:12.5px;color:var(--red)
     </section>
 
     <section class="plan" id="kj">
-      <div class="plan-head"><h2>初级会计 14 天 · 先过一遍再刷题</h2><span class="pill green">14 天</span><span class="pill">每天 1 件小事</span></div>
+      <div class="plan-head"><h2>初级会计 14 天 · 先过一遍再刷题</h2><span class="pill green">14 天</span><span class="pill">14 天 · 14 件小事</span></div>
       <p>适合：初会报名后还没开始 / 上班族 / 想先搭框架再刷题。经济法基础 + 初级会计实务交替，每天 1–2 个章节或 1 套题。</p>
       <ol>
         <li><b>D1</b>看经济法基础：总论 + 会计法律制度（只划重点）</li>
@@ -125,7 +125,7 @@ details{margin-top:10px}summary{cursor:pointer;font-size:12.5px;color:var(--red)
     </section>
 
     <section class="plan" id="final">
-      <div class="plan-head"><h2>期末周 7 天 · 不挂科版</h2><span class="pill gold">7 天</span><span class="pill">每天 2 件小事</span></div>
+      <div class="plan-head"><h2>期末周 7 天 · 不挂科版</h2><span class="pill gold">7 天</span><span class="pill">7 天 · 10 件小事</span></div>
       <p>适合：期末周才开始 / 科目多 / 想稳住不挂科。每天只排两件：一小段复习 + 一小段自我照顾，别熬穿。</p>
       <ol>
         <li><b>D1</b>列出所有考试科目和日期；先复习最没底的那门第一章</li>
@@ -140,7 +140,7 @@ details{margin-top:10px}summary{cursor:pointer;font-size:12.5px;color:var(--red)
     </section>
 
     <section class="plan" id="kaoyan">
-      <div class="plan-head"><h2>考研 21 天 · 稳住节奏版</h2><span class="pill blue">21 天</span><span class="pill">每天 1 件小事</span></div>
+      <div class="plan-head"><h2>考研 21 天 · 稳住节奏版</h2><span class="pill blue">21 天</span><span class="pill">21 天 · 21 件小事</span></div>
       <p>适合：考研冲刺阶段 / 不想再堆新资料。真题、错题、背诵、作息四件事交替，最后一周只做回顾。</p>
       <ol>
         <li><b>D1</b>做 1 套真题（按考试时间，不求分高）</li>
@@ -176,7 +176,7 @@ details{margin-top:10px}summary{cursor:pointer;font-size:12.5px;color:var(--red)
   </div>
 
   <div class="foot">
-    任务手账 · 反焦虑的轻手账 · 默认完全私密 · 无排行榜 · 断更不清零<br>
+    任务手账 · 反焦虑的轻手账 · 新账号默认完全私密 · 无排行榜 · 断更不清零<br>
     <a href="/">打开手账</a><a href="/share">分享手账</a><a href="/register">注册</a><a href="/login">登录</a><a href="/privacy">隐私说明</a>
   </div>
 </div>
@@ -189,10 +189,10 @@ const char kShareHtml[] = R"HTML(<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>分享手账｜把普通日子，做成想发的卡片 — 任务手账</title>
-<meta name="description" content="任务手账的分享手账：把今天完成的小事、复盘金句与本周节奏，做成 1080×1440 的手账卡片。四种模板、匿名署名、发布前隐私扫描打码、小红书文案助手。">
+<meta name="description" content="任务手账的分享手账：把今天完成的小事、复盘金句、本周节奏或一个月的情绪，做成 1080×1440（或长图）的手账卡片。5 种模板（含备考版）、今日 Plog / 本周周报 / 本月小结、匿名署名、发布前隐私扫描打码、小红书文案助手。">
 <meta name="keywords" content="手账卡片,小红书plog,周报图片,分享手账,手账模板,任务手账">
 <meta property="og:title" content="分享手账 — 把普通日子做成一张卡片">
-<meta property="og:description" content="今日 Plog / 本周周报 · 亮点版 / 封面大字 / 数据版 · 匿名署名 · 1080×1440 导出。">
+<meta property="og:description" content="今日 Plog / 本周周报 / 本月小结 · 亮点版 / 封面大字 / 数据版 / 备考版 / 私密版 · 匿名署名 · 1080×1440 与长图导出。">
 <style>
 :root{--desk:#e8dcc4;--paper:#fffdf4;--card:#fbf6ea;--ink:#2b2a26;--soft:#6d6656;--red:#9e4232;--gold:#c08a2e;--green:#6c7d52;--blue:#33465c;--line:#e3d8bd}
 *{box-sizing:border-box}body{margin:0;background:var(--desk);color:var(--ink);font:15px/1.85 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;background-image:radial-gradient(rgba(158,66,50,.06) 1px,transparent 1px);background-size:18px 18px}
@@ -239,7 +239,7 @@ h1{font:900 31px/1.35 "Songti SC","SimSun",serif;margin:8px 0 8px;letter-spacing
   <section class="hero">
     <div class="eyebrow">share journal · 分享手账</div>
     <h1>把普通日子，做成想发的卡片。</h1>
-    <p class="lead">不用很厉害，也不用写得很完美。今天完成的一件小事、一句心情，就能变成一张 1080×1440 的手账卡片。发不发都可以——它首先是写给你自己的。</p>
+    <p class="lead">不用很厉害，也不用写得很完美。今天完成的一件小事、一句心情、一周的节奏或一个月的情绪，就能变成一张 1080×1440（或长图）的手账卡片。发不发都可以——它首先是写给你自己的。</p>
     <div class="cta"><a class="btn primary" href="/register">免费做一张自己的</a><a class="btn ghost" href="/login">已有账号，去登录</a></div>
   </section>
 
@@ -266,22 +266,22 @@ h1{font:900 31px/1.35 "Songti SC","SimSun",serif;margin:8px 0 8px;letter-spacing
   </div>
 
   <div class="feature">
-    <div class="f"><b>4 种模板</b><span>亮点版 / 封面大字 / 数据版 / 私密版；今日 Plog 或本周周报，一键切换。</span></div>
-    <div class="f"><b>隐私先行</b><span>公开版默认匿名署名、隐藏账号与任务明细；发布前隐私扫描，手机号/学校/门牌一键打码成 ██。</span></div>
+    <div class="f"><b>5 种模板</b><span>亮点版 / 封面大字 / 数据版 / 备考版 / 私密版；今日 Plog、本周周报或本月小结，一键切换。</span></div>
+    <div class="f"><b>隐私先行</b><span>公开版默认匿名署名、不展示账号与任务明细；发布前隐私扫描文字里的手机号/校名/门牌等，可一键打码成 ██（照片背景请自行检查）。</span></div>
     <div class="f"><b>不会写文案？</b><span>参考你的真实记录生成 2 批说法，标题/正文/话题都能改；还能检查“像不像真人随手发的”。</span></div>
   </div>
 
   <div class="steps">
-    <div class="s"><b>1 选卡片</b><span>今日 Plog 或本周周报，数据来自你的真实手账。</span></div>
+    <div class="s"><b>1 选卡片</b><span>今日 Plog / 本周周报 / 本月小结，数据来自你的真实手账。</span></div>
     <div class="s"><b>2 改两句</b><span>标题、小事、金句都能改；匿名署名，不暴露账号。</span></div>
-    <div class="s"><b>3 选模板与隐私</b><span>亮点 / 封面大字 / 数据 / 私密；三档可见范围。</span></div>
+    <div class="s"><b>3 选模板与隐私</b><span>亮点 / 封面大字 / 数据 / 备考 / 私密；三档提示标签（不限制转发）。</span></div>
     <div class="s"><b>4 保存或发给搭子</b><span>1080×1440 PNG；也可以只发给搭子，不公开。</span></div>
   </div>
 
   <div class="softbox">🌿 发完别一直刷小眼睛啦。数字高低说明不了什么，先把手机放下一小时，去倒杯水、走两步。喜欢的一页，别急着删。</div>
 
   <div class="foot">
-    任务手账 · 反焦虑的轻手账 · 默认完全私密 · 无排行榜<br>
+    任务手账 · 反焦虑的轻手账 · 新账号默认完全私密 · 无排行榜<br>
     <a href="/">打开手账</a><a href="/plans">备考计划模板</a><a href="/register">注册</a><a href="/login">登录</a><a href="/privacy">隐私说明</a>
   </div>
 </div>

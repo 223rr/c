@@ -3826,7 +3826,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
 
 
-  .pop .pop-hint { font-size: 11px; color: var(--ink-muted); line-height: 1.55; margin-top: 5px; max-width: 200px; }
+  .pop .pop-hint { font-size: 11px; color: var(--ink-muted); line-height: 1.55; margin-top: 5px; max-width: 200px; }\n  .chip[hidden] { display: none !important; }
 
   /* ---------- 备考计划 / 倒计时 / 情绪安全 / 情绪洞察 / 轻连接 ---------- */
   .rail-exam .rail-num { color: var(--red); }
@@ -4211,7 +4211,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
           <option value="weekly">每周</option>
           <option value="monthly">每月</option>
         </select>
-        <div class="pop-hint">周期任务按日期出现：完成后下一次不会立刻冒出，到那一天才出现在清单里</div>
+        <div class="pop-hint">周期任务不需要截止日期和目标日期；完成后下一次会在第二天 / 下周 / 下月出现</div>
       </div>
       <div class="pop" id="popTarget" hidden>
         <span class="pop-label">目标完成日</span>
@@ -4256,7 +4256,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 
     <footer>
       <span class="footquote" id="footQuote">慢慢来，比较快</span>
-      <span class="footmeta">— 数据保存在服务器，仅本人可见 —</span>
+      <span class="footmeta">— 数据保存在服务器，默认仅自己可见，可在集邮册调整 —</span>
       <span class="today-clear" id="todayClear" hidden>今日已清空</span>
     </footer>
 
@@ -4424,7 +4424,6 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       <div class="seg-privacy" id="privacyBtns" role="group" aria-label="隐私等级">
         <button type="button" data-privacy="buddies">仅搭子</button>
         <button type="button" data-privacy="private">完全私密</button>
-        <button type="button" data-privacy="public">公开</button>
       </div>
       <div class="privacy-state" id="privacyState"></div>
     </div>
@@ -4456,7 +4455,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       </div>
       <div class="bk-row"><label for="buddyBioInput">一句话</label><input type="text" id="buddyBioInput" maxlength="20" placeholder="比如：想每天背 20 个单词"></div>
       <div class="sh-switch bk-switch" id="discoverRow" role="switch" aria-checked="false" tabindex="0">
-        <div><b>愿意出现在「同目标搭子」里</b><span>只展示昵称、目标和一句话，不展示任务与统计；完全私密时不会出现；可随时关闭。</span></div>
+        <div><b>愿意出现在「同目标搭子」里</b><span>只展示昵称、目标、一句话和是否在写，不展示任务与统计；完全私密时不会出现；可随时关闭。</span></div>
         <i class="sh-sw"></i>
       </div>
       <button type="button" class="btn-paper" id="saveBuddyCard">保存名片</button>
@@ -4481,7 +4480,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <p class="buddy-stamp-note">盖章只是给搭子的一句加油（🌱 太棒了 / ☕ 辛苦了 / 🫶 加油），没有排行榜，也不会比较谁更卷。</p>
 
     <div class="drawer-card discover-card">
-      <div class="dc-title"><span class="dc-dot"></span>同目标搭子 <span class="dc-note">可选 · 只展示昵称和目标</span></div>
+      <div class="dc-title"><span class="dc-dot"></span>同目标搭子 <span class="dc-note">可选 · 只展示名片与在写状态</span></div>
       <p class="dc-help">想找人一起备考/打卡时看看。只有打开名片开关的人才会出现在这里；不想加也完全没关系。</p>
       <div class="discover-goals" id="discoverGoals"></div>
       <div class="discover-list" id="discoverList"></div>
@@ -4677,7 +4676,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       <span class="set-label">关闭逾期提醒</span>
       <label class="toggle"><input type="checkbox" id="hideDueOn"><span></span></label>
     </div>
-    <p class="hint lite-hint">不显示顶部“有 N 项过期了”的提示条；任务本身还在，想处理时再处理。</p>
+    <p class="hint lite-hint">不显示顶部「有 N 项过期了」提示条与侧栏到期提醒；任务与日期仍在，想处理时再处理。</p>
 
     <div class="set-row">
       <span class="set-label">字体</span>
@@ -5078,13 +5077,13 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         <button type="button" data-tpl="plan">备考版</button>
         <button type="button" data-tpl="private">私密版</button>
       </div>
-      <p class="hint">亮点版只突出完成的小事和金句，弱化 0 连续与完成率；封面大字版适合信息流里被点开；备考版会带上考试倒计时和待办清单。</p>
+      <p class="hint">亮点版只突出完成的小事和金句，不展示连续与完成率；封面大字版适合信息流里被点开；备考版会带上考试倒计时和待办清单。</p>
       <div class="sh-preview small"><div class="share-card" id="shCardSm"></div></div>
       <div class="sh-sec">谁可以看到？</div>
       <div class="sh-priv" id="shPrivList">
-        <button type="button" class="sh-priv-opt on" data-priv="public"><b>小红书公开版</b><span>隐藏账号 ID、学校、定位与任务明细，只留心情、完成数和手账装饰；默认匿名署名。</span></button>
-        <button type="button" class="sh-priv-opt" data-priv="buddy"><b>仅搭子可见</b><span>搭子能看到今天完成几项、连续几天，看不到具体任务内容。</span></button>
-        <button type="button" class="sh-priv-opt" data-priv="private"><b>完全私密</b><span>只保存在自己手机里，显示完整任务与复盘，不生成公开文案、不加水印。</span></button>
+        <button type="button" class="sh-priv-opt on" data-priv="public"><b>公开版 · 匿名</b><span>默认匿名署名、不展示账号与任务明细；不显示定位。发布前请自行检查文字与照片背景。</span></button>
+        <button type="button" class="sh-priv-opt" data-priv="buddy"><b>仅搭子可见（提示标签）</b><span>只是卡片上的提示，不会限制图片转发，也不会自动发给搭子；卡片不展示任务明细。</span></button>
+        <button type="button" class="sh-priv-opt" data-priv="private"><b>完全私密</b><span>导出私密版卡片（含完整任务与复盘），关闭隐私扫描，不会自动发布；任务数据仍在你自己的账号里。底部小字可在下方关闭。</span></button>
       </div>
       <div class="sh-scan">
         <div class="sh-scan-t">发布前隐私扫描 <span id="shScanCount"></span></div>
@@ -5111,7 +5110,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 
     <section class="sh-panel" data-spanel="4">
       <div class="sh-sec">保存或发给搭子</div>
-      <p class="hint">保存为 1080×1440 高清图；也可以先发给搭子。不强制公开，也没有排行榜。</p>
+      <p class="hint" id="shSaveHint">保存为 1080×1440 高清图（或勾选长图 1080×2160）；也可以把文案寄给搭子。不强制公开，也没有排行榜。</p>
       <div class="sh-opts">
         <label class="sh-check"><input type="checkbox" id="shLongOn"> 长图（加一页清单）</label>
         <label class="sh-check"><input type="checkbox" id="shWmOn" checked> 保留底部「任务手账」小字</label>
@@ -5132,9 +5131,9 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       </div>
       <div class="sh-buddy-box">
         <div class="sh-sec">发给搭子（可选）</div>
-        <p class="hint">只发给你选的搭子，不会公开；没加搭子也可以先只保存图片。</p>
+        <p class="hint">只发给你选的搭子，不会公开；<b>图片不会随信寄出</b>，需要你自己保存后发送。同一搭子每天一封。</p>
         <div class="sh-buddy-list" id="shBuddyList"></div>
-        <button type="button" class="sh-btn blue block" id="shSendBuddy">发送卡片给搭子</button>
+        <button type="button" class="sh-btn blue block" id="shSendBuddy">把文案寄给搭子</button>
       </div>
       <div class="sh-sec">发布后（可选）</div>
       <div class="sh-post">
@@ -5438,7 +5437,7 @@ window.addEventListener("error", function (event) {
   var parsedOverrode = false;
   function showParsed(parsed) {
     var bits = [];
-    if (parsed.due) bits.push("时间 <b>" + relativeDay(parsed.due) + "</b>");
+    if (parsed.due && !($("repeat") && $("repeat").value)) bits.push("时间 <b>" + relativeDay(parsed.due) + "</b>");
     if (parsed.priority) bits.push("优先级 <b>" + PRIORITY_TEXT[parsed.priority] + "</b>");
     var box = $("parsed");
     if (!bits.length) { box.className = "parsed"; box.innerHTML = ""; return; }
@@ -5456,12 +5455,13 @@ window.addEventListener("error", function (event) {
   }
 
   function applyParsed(parsed) {
+    var hasRep = !!($("repeat") && $("repeat").value);
     parsedOverrode = false;
-    if (parsed.due && $("due").value && $("due").value !== parsed.due) parsedOverrode = true;
+    if (!hasRep && parsed.due && $("due").value && $("due").value !== parsed.due) parsedOverrode = true;
     if (parsed.priority && state.priority !== parsed.priority) parsedOverrode = true;
-    if (parsed.due) { $("due").value = parsed.due; syncDateStyle($("due")); }
+    if (!hasRep && parsed.due) { $("due").value = parsed.due; syncDateStyle($("due")); }
     if (parsed.priority) setPriority(parsed.priority);
-    if (parsed.due) flashChip("chipDue");
+    if (!hasRep && parsed.due) flashChip("chipDue");
     if (parsed.priority) flashChip("chipPriority");
   }
 
@@ -5525,6 +5525,30 @@ window.addEventListener("error", function (event) {
     $(id).addEventListener("input", syncChipTexts);
     $(id).addEventListener("change", syncChipTexts);
   });
+
+  // 周期任务没有截止日期和目标日期：选「重复」后隐藏并清空这两个选项，取消重复再恢复
+  function syncRepeatFields() {
+    var hasRep = !!($("repeat") && $("repeat").value);
+    ["chipDue", "chipTarget"].forEach(function (id) {
+      var node = $(id);
+      if (node) node.hidden = hasRep;
+    });
+    if (hasRep) {
+      if ($("due")) $("due").value = "";
+      if ($("target")) $("target").value = "";
+      if (typeof closePops === "function") closePops();
+      if ($("title") && $("title").value.trim()) {
+        var pp = parseQuick($("title").value);
+        showParsed(pp);
+        applyParsed(pp);
+      }
+    } else if ($("due") && !$("due").value) {
+      $("due").value = today();
+      syncDateStyle($("due"));
+    }
+    syncChipTexts();
+  }
+  if ($("repeat")) $("repeat").addEventListener("change", syncRepeatFields);
 
   $("title").addEventListener("focus", function () { syncChipTexts(); });
   $("title").addEventListener("input", function () {
@@ -5641,7 +5665,7 @@ window.addEventListener("error", function (event) {
     titleEl.addEventListener("click", function () { openDrawer(task); });
     top.appendChild(titleEl);
 
-    if (task.due) {
+    if (task.due && !task.repeat) {
       var late = !task.done && task.due < today();
       var dueLabel = task.due === today() ? "今天" : (task.due === addDays(1) ? "明天" : task.due);
       var due = el("span", "due" + (late ? " late" : ""), (late ? "⚠ " : "") + dueLabel);
@@ -5654,7 +5678,7 @@ window.addEventListener("error", function (event) {
     if (task.repeat) {
       var repeatText = task.repeat === "daily" ? "每天" : task.repeat === "weekly" ? "每周" : "每月";
       var repChip = el("span", "meta-chip", "↻ " + repeatText);
-      repChip.title = "周期任务：完成后，下一次会在对应日期出现";
+      repChip.title = "周期任务：不需要截止日期；完成后下一次会在下一天 / 下周 / 下月出现";
       meta.appendChild(repChip);
     }
     if (task.spent > 0) {
@@ -5663,7 +5687,7 @@ window.addEventListener("error", function (event) {
     (task.tags || []).forEach(function (tag) {
       meta.appendChild(el("span", "tag", "#" + tag));
     });
-    if (task.target) meta.appendChild(el("span", "", "🎯 " + task.target));
+    if (task.target && !task.repeat) meta.appendChild(el("span", "", "🎯 " + task.target));
     meta.appendChild(el("span", "", "#" + task.id));
 
     var subBtn = el("button", "subbtn",
@@ -5958,9 +5982,11 @@ window.addEventListener("error", function (event) {
     var parsed = parseQuick(raw);
     var title = parsed.title || raw;
     var priority = parsed.priority || state.priority;
+    var addedRepeat = $("repeat").value;
+    var isRepeat = !!addedRepeat;
     var due = parsed.due || $("due").value || today();
     var target = $("target").value;
-    if (target && target > due) {
+    if (!isRepeat && target && target > due) {
       flashHint("目标完成日不能晚于截止日");
       return;
     }
@@ -5970,12 +5996,11 @@ window.addEventListener("error", function (event) {
     void button.offsetWidth;
     button.classList.add("busy");
 
-    var addedRepeat = $("repeat").value;
     var path = "/api/add?title=" + encodeURIComponent(title) +
                "&priority=" + priority +
-               "&due=" + encodeURIComponent(due) +
-               "&target=" + encodeURIComponent(target) +
-               "&repeat=" + encodeURIComponent($("repeat").value) +
+               "&due=" + encodeURIComponent(isRepeat ? "" : due) +
+               "&target=" + encodeURIComponent(isRepeat ? "" : target) +
+               "&repeat=" + encodeURIComponent(addedRepeat) +
                "&tags=" + encodeURIComponent($("tags").value);
     api(path).then(function (data) {
       $("title").value = "";
@@ -5989,10 +6014,11 @@ window.addEventListener("error", function (event) {
       $("parsed").innerHTML = "";
       closePops();
       syncChipTexts();
+      syncRepeatFields();
       return refresh(data.id);
     }).then(function () {
       $("hint").classList.remove("show");
-      if (addedRepeat && due > today()) setStatus("周期任务会在 " + due + " 那天出现在清单里", "ok");
+      if (addedRepeat) setStatus("记下了，周期任务不需要截止日期；完成后下一次会在明天 / 下周 / 下月出现 ✎", "ok");
       else setStatus("记下了，先做最小一步吧 ✎", "ok");
     }).catch(function (err) { flashHint(err.message || "没能记下，请再试一次"); });
   });
@@ -6174,6 +6200,7 @@ window.addEventListener("error", function (event) {
   function openDrawer(task) {
     drawerTask = task;
     $("drawerTitle").textContent = task.title;
+    renderDrawerAttrs(task);
     $("notes").value = task.notes || "";
     linkify(task.notes || "");
     renderFiles(task);
@@ -6200,9 +6227,9 @@ window.addEventListener("error", function (event) {
       .catch(function (err) { setDrawerStatus(err.message); });
   }
   function renderDrawerAttrs(task) {
-    var p = task.priority === 3 ? "高" : task.priority === 1 ? "低" : "中";
-    $("drawerPriority").textContent = "🚩 " + p;
-    $("drawerDue").textContent = task.due ? "📅 " + task.due : "📅 未设日期";
+    $("drawerPriority").textContent = "🚩 " + (PRIORITY_TEXT[task.priority] || "正常");
+    $("drawerDue").hidden = !!task.repeat;
+    $("drawerDue").textContent = task.repeat ? "" : (task.due ? "📅 " + task.due : "📅 未设日期");
     var rep = task.repeat === "daily" ? "每天" : task.repeat === "weekly" ? "每周" :
               task.repeat === "monthly" ? "每月" : "不重复";
     $("drawerRepeat").textContent = "🔄 " + rep;
@@ -6241,6 +6268,7 @@ window.addEventListener("error", function (event) {
       data.tasks.forEach(function (t) {
         if (t.id === id) {
           drawerTask = t;
+          renderDrawerAttrs(t);
           renderFiles(t);
           renderStickers(t);
           $("spentText").textContent = t.spent > 0
@@ -6826,7 +6854,7 @@ window.addEventListener("error", function (event) {
       state.textContent = key === "private"
         ? "🔒 只有你能看到你的打卡，随时可以改。"
         : key === "public"
-          ? "🌿 公开：任何人都能看到你今天的完成数和连续天数。"
+          ? "🌿 公开：目前与「仅搭子」相同——只有搭子能看到你今天的完成数和连续天数（没有公开主页）。"
           : "👀 仅搭子可见：搭子能看到你今天完成几项、连续几天，看不到具体任务。";
     }
   }
@@ -7085,7 +7113,7 @@ window.addEventListener("error", function (event) {
         api("/api/prefs?offdesk=&focusing=" + ts).catch(function () {});
         if ($("deskModal")) $("deskModal").classList.remove("show");
         enterFocus();
-        toast("已坐下，一起写 25 分钟（搭子会看到「在写」）", "ok");
+        toast("已坐下，一起写 25 分钟（非完全私密且有搭子时，对方会看到「在写」）", "ok");
       });
     }
     if ($("buddyProfileBlock")) {
@@ -7318,7 +7346,7 @@ window.addEventListener("error", function (event) {
 
   /* ---------- 备考计划模板 · 考试倒计时 · 情绪安全 · 情绪洞察 · 轻留存 ---------- */
   var PLAN_TPL = [
-    { id: "cet4", name: "四级 30 天", emoji: "📘", accent: "#a83a2a", days: 30, tag: "四级", desc: "每天一件小事：词汇 + 听力 + 阅读 + 写译，每周一次小模考。", tasks: [
+    { id: "cet4", name: "四级 30 天", emoji: "📘", accent: "#a83a2a", days: 30, tag: "四级", desc: "30 天 16 件小事：词汇 + 听力 + 阅读 + 写译，隔天一件，每周一次小模考。", tasks: [
       [1, "背 30 个四级高频词，看 1 篇阅读（只对答案）", 2],
       [2, "精听 1 套四级真题听力（听两遍，对原文）", 3],
       [4, "背 30 个四级高频词 + 抄 5 个阅读生词", 2],
@@ -7336,7 +7364,7 @@ window.addEventListener("error", function (event) {
       [28, "完整模考 1 次（按考试时间）", 3],
       [30, "看错题 + 早点睡，考试当天带好耳机和证件", 2]
     ]},
-    { id: "cet6", name: "六级 30 天", emoji: "📗", accent: "#33465c", days: 30, tag: "六级", desc: "听力精听 + 阅读长难句 + 写作翻译各一篇，先拿稳 425。", tasks: [
+    { id: "cet6", name: "六级 30 天", emoji: "📗", accent: "#33465c", days: 30, tag: "六级", desc: "30 天 16 件小事：听力精听 + 阅读长难句 + 写作翻译，隔天一件，先拿稳 425。", tasks: [
       [1, "背 30 个六级高频词，精听 1 套听力 Section A", 2],
       [2, "做 1 篇长篇阅读（匹配题），标关键词", 2],
       [4, "精听 1 套听力 + 跟读 5 句", 2],
@@ -7370,7 +7398,7 @@ window.addEventListener("error", function (event) {
       [13, "做 1 套完整模拟卷（先做完再对答案）", 3],
       [14, "只看错题 + 记 10 个必背公式/税率，早点睡", 2]
     ]},
-    { id: "final", name: "期末周 7 天", emoji: "📚", accent: "#c08a2e", days: 7, tag: "期末", desc: "不挂科版：每天最多两件小事，留一点时间照顾自己。", tasks: [
+    { id: "final", name: "期末周 7 天", emoji: "📚", accent: "#c08a2e", days: 7, tag: "期末", desc: "7 天 10 件小事：每天 1–2 件，留一点时间照顾自己。", tasks: [
       [1, "列出所有考试科目和日期；先复习最没底的那门第一章", 3],
       [1, "把最没底那门的重点拍下来/抄成 1 页", 2],
       [2, "整理老师划的重点；做 1 套往年题", 3],
@@ -7555,6 +7583,7 @@ window.addEventListener("error", function (event) {
       api("/api/prefs?hidestats=" + (gentleStats ? "1" : "0") + "&hidedue=" + (gentleDue ? "1" : "0")).catch(function () {});
     }
     if (typeof updateDueBanner === "function") updateDueBanner(lastTasksCache);
+    if (typeof loadRails === "function" && lastTasksCache && lastTasksCache.length !== undefined) loadRails(lastTasksCache, lastStats);
   }
 
   /* 足迹：最近 30 天心情趋势 */
@@ -7872,7 +7901,7 @@ window.addEventListener("error", function (event) {
         title: "普通但开心的一周", hand: "这周完成了 " + w.weekDone + " 件小事",
         hl: w.doneTitles.length ? "这周完成了" + w.doneTitles.slice(0, 3).join("、") + "。" : "本周还没有完成记录，等你想记的时候，手账还在。",
         quote: quote,
-        stats: [{ v: String(w.weekDone), k: "本周完成" }, { v: String(w.streak), k: "连续打卡" }, { v: String(w.reviewDays), k: "本周复盘" }],
+        stats: gentleStats ? [{ v: String(w.weekDone), k: "本周完成" }, { v: String(w.reviewDays), k: "本周复盘" }, { v: String(t.todayDone), k: "今日完成" }] : [{ v: String(w.weekDone), k: "本周完成" }, { v: String(w.streak), k: "连续打卡" }, { v: String(w.reviewDays), k: "本周复盘" }],
         tagLabel: "本周周报", accent: "#a83a2a", date: "本周 · " + w.dateRange,
         wm: shState.anon ? "普通的一天 · 任务手账" : (((shState.edits || {}).nick || "").trim() || "普通的一天") + " · 任务手账",
         hook: "普通但开心|的一周", bars: w.bars, openTitles: t.openTitles, kind: "week"
@@ -7883,7 +7912,7 @@ window.addEventListener("error", function (event) {
         hand: t.doneTitles.length ? "今天完成了 " + t.todayDone + " 件小事" : "哪怕写一句话也行",
         hl: t.doneTitles.length ? ("今天完成了" + t.doneTitles.join("、") + "。") : "今天还没有完成记录，不用补卡，也不用自责；先写一件最小的事就好。",
         quote: quote,
-        stats: [{ v: String(t.todayDone), k: "今日完成" }, { v: String(t.streak), k: "连续天数" }, { v: String(t.weekDone), k: "本周完成" }],
+        stats: gentleStats ? [{ v: String(t.todayDone), k: "今日完成" }, { v: String(t.weekDone), k: "本周完成" }, { v: String(w.reviewDays), k: "本周复盘" }] : [{ v: String(t.todayDone), k: "今日完成" }, { v: String(t.streak), k: "连续天数" }, { v: String(t.weekDone), k: "本周完成" }],
         tagLabel: tag.label, accent: tag.accent, date: t.dateStr + " · 今日",
         wm: shState.anon ? "普通的一天 · 任务手账" : (((shState.edits || {}).nick || "").trim() || "普通的一天") + " · 任务手账",
         hook: t.doneTitles.length ? ("今天完成了|" + t.doneTitles[0]) : "今天还没记|先写一句也行",
@@ -7947,7 +7976,7 @@ window.addEventListener("error", function (event) {
       '<svg class="sc-deco" viewBox="0 0 48 48" fill="none"><path d="M24 40c-7-5-13-10-13-17a7 7 0 0 1 13-3 7 7 0 0 1 13 3c0 7-6 12-13 17z" fill="#f3d9c8" stroke="#e0815f" stroke-width="1.4"/></svg></div>' +
       '<div class="sc-body">' + body + '</div>' +
       '<div class="sc-foot"><span class="wm">' + shEsc(d.wm) + '</span><span class="sp"></span><span class="stamp">手账</span></div>' +
-      '<div class="sc-mask-tag"><span>' + (shState.priv === "private" ? "私密版 · 只保存在本机" : "公开版已隐藏账号与明细") + '</span></div>';
+      '<div class="sc-mask-tag"><span>' + (shState.priv === "private" ? "私密版 · 仅自己可见" : "公开版已隐藏账号与明细") + '</span></div>';
   }
 
   function shRenderCards() {
@@ -7987,14 +8016,14 @@ window.addEventListener("error", function (event) {
       cnt.textContent = "";
       btn.disabled = true;
       btn.textContent = "完全私密：无需公开扫描";
-      list.innerHTML = '<li class="ok">完全私密：不生成公开文案、不加水印、不对外分享</li><li class="ok">完整任务与复盘仅保存在本机</li>';
+      list.innerHTML = '<li class="ok">完全私密：不自动公开、不自动发送，请自行保存</li><li class="ok">完整任务与复盘只出现在你导出的私密版卡片里（请自行保管）</li>';
       return;
     }
     if (shState.priv === "buddy") {
       cnt.textContent = "";
       btn.disabled = true;
-      btn.textContent = "仅搭子：不公开文本";
-      list.innerHTML = '<li class="ok">仅搭子可见：完成项数、连续天数</li><li class="ok">任务具体内容对搭子不可见</li>';
+      btn.textContent = "仅搭子：不扫描文本";
+      list.innerHTML = '<li class="ok">仅搭子可见：只是提示标签，不限制图片转发</li><li class="ok">卡片不展示任务明细；请自行确认内容</li>';
       return;
     }
     var hits = shFindHits(shScanText());
@@ -8008,9 +8037,9 @@ window.addEventListener("error", function (event) {
         '<li class="warn">发布前再人工检查：背景校牌、快递单、宿舍门牌、教室号</li>';
     } else {
       cnt.textContent = "";
-      list.innerHTML = '<li class="ok">已隐藏：账号 ID、学校、宿舍、教室、定位、任务明细</li>' +
-        '<li class="ok">分享图默认去除地理位置信息</li>' +
-        '<li class="warn">建议发布前再检查：背景里的校牌、快递单、宿舍门牌</li>';
+      list.innerHTML = '<li class="ok">已默认匿名署名；已扫描文字里的手机号 / QQ / 微信 / 学号 / 身份证 / 门牌 / 校名 / 定位词</li>' +
+        '<li class="ok">分享图不含地理位置信息</li>' +
+        '<li class="warn">请发布前再人工检查：照片或背景里的校牌、快递单、宿舍门牌、教室号</li>';
     }
   }
   function shMaskSensitive() {
@@ -8148,6 +8177,11 @@ window.addEventListener("error", function (event) {
   }
 
   /* 表单同步 / 渲染全部 */
+  function syncShareExportLabels() {
+    var longOn = shState.longImage === true;
+    if ($("shDownloadLink")) $("shDownloadLink").textContent = longOn ? "下载 PNG（1080×2160）" : "下载 PNG（1080×1440）";
+    if ($("shSaveHint")) $("shSaveHint").textContent = longOn ? "保存为 1080×2160 长图（含第二页清单）；也可以把文案寄给搭子。不强制公开，也没有排行榜。" : "保存为 1080×1440 高清图（或勾选长图 1080×2160）；也可以把文案寄给搭子。不强制公开，也没有排行榜。";
+  }
   function shSyncInputs() {
     if (!$("shareModal")) return;
     var ed = shState.edits || {};
@@ -8162,6 +8196,7 @@ window.addEventListener("error", function (event) {
     $("shMoodInput").value = shState.mood || "";
     if ($("shLongOn")) $("shLongOn").checked = shState.longImage === true;
     if ($("shWmOn")) $("shWmOn").checked = shState.wm !== false;
+    syncShareExportLabels();
     if (shState.posted) {
       $("shPostedState").hidden = false;
       $("shPostedState").textContent = "✓ 已标记发布（不抓取点赞数，只记录你发过）";
@@ -8531,7 +8566,7 @@ window.addEventListener("error", function (event) {
     });
     $("shMaskBtn").addEventListener("click", shMaskSensitive);
     $("shSaveImg").addEventListener("click", shExportImage);
-    if ($("shLongOn")) $("shLongOn").addEventListener("change", function () { shState.longImage = this.checked; shSaveDraft(); if ($("shExportWrap")) $("shExportWrap").hidden = true; });
+    if ($("shLongOn")) $("shLongOn").addEventListener("change", function () { shState.longImage = this.checked; shSaveDraft(); syncShareExportLabels(); if ($("shExportWrap")) $("shExportWrap").hidden = true; });
     if ($("shWmOn")) $("shWmOn").addEventListener("change", function () { shState.wm = this.checked; shSaveDraft(); if ($("shExportWrap")) $("shExportWrap").hidden = true; });
     if ($("shCopyPost")) $("shCopyPost").addEventListener("click", function () {
       var arr = shMakeCopies();
@@ -8565,7 +8600,7 @@ window.addEventListener("error", function (event) {
       var text = shCopyTextOf(c).slice(0, 380);
       text += "\n（分享手账卡片）";
       api("/api/letter/send?to=" + encodeURIComponent(shState.buddy) + "&style=&text=" + encodeURIComponent(text))
-        .then(function () { toast("已发给 " + shState.buddy + "，对方会在信箱看到", "ok"); })
+        .then(function () { toast("已把文案寄给 " + shState.buddy + "，对方会在信箱看到（图片请另存后发送）", "ok"); })
         .catch(function (err) {
           var msg = err && err.message ? err.message : "发送失败";
           if (msg.indexOf("私密") >= 0) msg = "对方拉上了窗帘，暂时收不到信";
@@ -9899,7 +9934,7 @@ window.addEventListener("error", function (event) {
     var todayStr = today();
     var overdue = [], dueToday = [];
     (tasks || []).forEach(function (task) {
-      if (task.done || !task.due) return;
+      if (task.done || !task.due || task.repeat) return;
       if (task.due < todayStr) overdue.push(task);
       else if (task.due === todayStr) dueToday.push(task);
     });
@@ -10879,8 +10914,8 @@ window.addEventListener("error", function (event) {
     }
     if (tasks) {
       var tomorrow = addDays(1);
-      var soon = tasks.filter(function (t) { return !t.done && t.due && t.due <= tomorrow; });
-      $("railRemind").textContent = soon.length ? "有 " + soon.length + " 项快到截止日" : "明天没有到期任务";
+      var soon = tasks.filter(function (t) { return !t.done && !t.repeat && t.due && t.due <= tomorrow; });
+      $("railRemind").textContent = gentleDue ? "到期提醒已关闭" : (soon.length ? "有 " + soon.length + " 项快到截止日" : "明天没有到期任务");
       var statsBtn = $("openStats");
       if (statsBtn) {
         var locked = tasks.length === 0;
@@ -11103,7 +11138,7 @@ window.addEventListener("error", function (event) {
     // 三个数字
     var stats = [
       { label: "本周完成", value: String(w.weekDone), unit: "项" },
-      { label: "连续打卡", value: String(w.streak), unit: "天" },
+      gentleStats ? { label: "平均每天", value: (w.weekDone / 7).toFixed(1), unit: "项" } : { label: "连续打卡", value: String(w.streak), unit: "天" },
       { label: "本周复盘", value: String(w.weekReviews), unit: "天" }
     ];
     stats.forEach(function (item, i) {
@@ -11531,6 +11566,7 @@ window.addEventListener("error", function (event) {
     });
     $("drawerDue").addEventListener("click", function () {
       if (!drawerTask) return;
+      if (drawerTask.repeat) { setDrawerStatus("周期任务不设截止日期"); return; }
       var value = window.prompt("截止日期（YYYY-MM-DD，留空表示清除）", drawerTask.due || "");
       if (value === null) return;
       var v = value.trim() || "-";
@@ -11987,6 +12023,7 @@ window.addEventListener("error", function (event) {
   syncDateStyle($("due"));
   syncDateStyle($("target"));
   syncChipTexts();
+  syncRepeatFields();
   sortButtons();
   bootstrapLoad().catch(function (err) { setStatus(err.message, "err"); });
   loadPrefs();
