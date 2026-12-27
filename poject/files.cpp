@@ -310,8 +310,8 @@ void recordDailyBackup(const std::string& dataPath) {
     history += marker + current;
     if (history.back() != '\n') history.push_back('\n');
 
-    // 太长就只保留最近 14 段
-    if (history.size() > 400 * 1024) {
+    // 始终只保留最近 14 段：旧逻辑只在超过 400KB 时才裁剪，小账号会积累超过 14 天，和隐私说明不一致
+    {
         std::vector<std::size_t> marks;
         for (std::size_t pos = history.find("@@ "); pos != std::string::npos;
              pos = history.find("@@ ", pos + 3)) {

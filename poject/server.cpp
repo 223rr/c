@@ -341,6 +341,7 @@ const char kLoginHtml[] = R"HTML(<!DOCTYPE html>
       <button type="submit" class="primary" id="loginBtn">登 录</button>
     </form>
     <div class="msg" id="msg"></div>
+    <div style="font-size:11.5px;line-height:1.75;color:#8a7d63;margin:4px 0 6px">遇到问题？<b>账号或密码不对</b> → 检查大小写/密码，或点「忘记密码」；<b>尝试太频繁</b> → 等 1 分钟；<b>连不上/超时</b> → 检查网络后重试；<b>服务器暂时忙不过来（HTTP 5xx）</b> → 不是你的问题，稍后再试。</div>
     <div class="divider"><span>还没有账号</span></div>
     <div class="foot">新用户？<a href="/register">立即注册</a></div>
     <footer>数据存储于服务器，默认仅自己可见 · <a href="/plans">备考计划模板</a> · <a href="/share">分享手账</a></footer>
@@ -368,14 +369,31 @@ const char kLoginHtml[] = R"HTML(<!DOCTYPE html>
     e.preventDefault();
     var body = "user=" + encodeURIComponent(document.getElementById("user").value) +
                "&pass=" + encodeURIComponent(document.getElementById("pass").value);
-    fetch("/api/login", { method: "POST", body: body })
-      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+    var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 12000) : null;
+    fetch("/api/login", { method: "POST", body: body, signal: ctrl ? ctrl.signal : undefined })
+      .then(function (r) { return r.text().then(function (txt) { var d = {}; try { d = txt ? JSON.parse(txt) : {}; } catch (e) { d = {}; } return { ok: r.ok, status: r.status, data: d }; }); })
       .then(function (res) {
-        if (!res.ok) { msg.style.color = "#9e4232"; msg.textContent = res.data.error || "登录失败"; return; }
+        if (timer) clearTimeout(timer);
+        if (!res.ok) {
+          msg.style.color = "#9e4232";
+          var m;
+          if (res.status === 429) m = res.data.error || "尝试太频繁了，请 1 分钟后再试";
+          else if (res.status >= 500) m = "服务器暂时忙不过来（HTTP " + res.status + "），不是你操作的问题，请稍后再试";
+          else if (res.status === 401) m = (res.data.error || "账号或密码不正确") + "。请检查账号大小写和密码；忘了可以点「找回密码」";
+          else m = res.data.error || ("登录没成功（HTTP " + res.status + "），请检查后重试");
+          msg.textContent = m;
+          return;
+        }
         if (remember && remember.checked) localStorage.setItem("tj_last_user", document.getElementById("user").value);
         location.href = "/";
       })
-      .catch(function () { msg.textContent = "连接失败，请稍后再试"; });
+      .catch(function (err) {
+        if (timer) clearTimeout(timer);
+        msg.style.color = "#9e4232";
+        if (err && err.name === "AbortError") msg.textContent = "请求超时（12 秒没回应）：网络可能不稳，请检查网络后再试";
+        else msg.textContent = "连不上服务器：请检查网络/Wi-Fi 后再试；如果网络正常，可能是服务暂时不可达";
+      });
   });
 })();
 </script>
@@ -596,6 +614,7 @@ const char kRegisterHtml[] = R"HTML(<!DOCTYPE html>
       <button type="submit" class="primary" id="regBtn">注 册</button>
     </form>
     <div class="msg" id="msg"></div>
+    <div style="font-size:11.5px;line-height:1.75;color:#8a7d63;margin:4px 0 6px">注册遇到问题？<b>账号已存在</b> → 直接登录或换个账号；<b>密码不满足</b> → 至少 8 位、别用常见弱密码；<b>邀请码不对</b> → 向管理员确认；<b>尝试太频繁</b> → 等 1 分钟；<b>连不上/超时</b> → 检查网络；<b>HTTP 5xx</b> → 稍后再试。</div>
     <div class="divider"><span>已有账号</span></div>
     <div class="foot">回到 <a href="/login">登录</a></div>
     <footer>数据存储于服务器，默认仅自己可见 · <a href="/plans">备考计划模板</a> · <a href="/share">分享手账</a></footer>
@@ -637,13 +656,28 @@ const char kRegisterHtml[] = R"HTML(<!DOCTYPE html>
     if (question && answer) {
       body += "&question=" + encodeURIComponent(question) + "&answer=" + encodeURIComponent(answer);
     }
-    fetch("/api/register", { method: "POST", body: body })
-      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+    var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 12000) : null;
+    fetch("/api/register", { method: "POST", body: body, signal: ctrl ? ctrl.signal : undefined })
+      .then(function (r) { return r.text().then(function (txt) { var d = {}; try { d = txt ? JSON.parse(txt) : {}; } catch (e) { d = {}; } return { ok: r.ok, status: r.status, data: d }; }); })
       .then(function (res) {
-        if (!res.ok) { msg.textContent = res.data.error || "注册失败"; return; }
+        if (timer) clearTimeout(timer);
+        if (!res.ok) {
+          var m;
+          if (res.status === 429) m = res.data.error || "尝试太频繁了，请 1 分钟后再试";
+          else if (res.status >= 500) m = "服务器暂时忙不过来（HTTP " + res.status + "），不是你操作的问题，请稍后再试";
+          else if (res.status === 409) m = (res.data.error || "账号已存在") + "，请直接登录或换一个账号名";
+          else m = res.data.error || ("注册没成功（HTTP " + res.status + "），请检查后重试");
+          msg.textContent = m;
+          return;
+        }
         location.href = "/login?registered=1";
       })
-      .catch(function () { msg.textContent = "连接失败，请稍后再试"; });
+      .catch(function (err) {
+        if (timer) clearTimeout(timer);
+        if (err && err.name === "AbortError") msg.textContent = "请求超时（12 秒没回应）：网络可能不稳，请检查网络后再试";
+        else msg.textContent = "连不上服务器：请检查网络/Wi-Fi 后再试；如果网络正常，可能是服务暂时不可达";
+      });
   });
 })();
 </script>
@@ -850,6 +884,7 @@ const char kRecoverHtml[] = R"HTML(<!DOCTYPE html>
         <button type="submit" class="primary">重设密码</button>
       </form>
       <div class="msg" id="msg2"></div>
+    <div style="font-size:11.5px;line-height:1.75;color:#8a7d63;margin:4px 0 6px">重设遇到问题？<b>密保答案不对</b> → 检查答案或稍后再试；<b>账号不存在/没有密保</b> → 联系管理员重置；<b>尝试次数过多</b> → 等 15 分钟；<b>连不上/超时</b> → 检查网络；<b>HTTP 5xx</b> → 稍后再试。</div>
     </div>
 
     <footer>数据存储于服务器，默认仅自己可见 · <a href="/plans">备考计划模板</a> · <a href="/share">分享手账</a></footer>
@@ -865,18 +900,25 @@ const char kRecoverHtml[] = R"HTML(<!DOCTYPE html>
     e.preventDefault();
     account = document.getElementById("user").value.trim();
     msg1.textContent = "";
-    fetch("/api/recover/question?user=" + encodeURIComponent(account))
-      .then(function (r) { return r.json(); })
-      .then(function (data) {
-        if (!data.question) {
+    var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 12000) : null;
+    fetch("/api/recover/question?user=" + encodeURIComponent(account), { signal: ctrl ? ctrl.signal : undefined })
+      .then(function (r) { return r.text().then(function (txt) { var d = {}; try { d = txt ? JSON.parse(txt) : {}; } catch (e) { d = {}; } return { ok: r.ok, status: r.status, data: d }; }); })
+      .then(function (res) {
+        if (timer) clearTimeout(timer);
+        if (!res.ok) { msg1.textContent = res.status >= 500 ? ("服务器暂时忙不过来（HTTP " + res.status + "），请稍后再试") : (res.data.error || ("查询没成功（HTTP " + res.status + "），请检查后重试")); return; }
+        if (!res.data.question) {
           msg1.textContent = "若该账号已注册且未设置密保，请联系管理员重置；已设置密保请核对账号后重试";
           return;
         }
-        document.getElementById("question").textContent = "密保问题：" + data.question;
+        document.getElementById("question").textContent = "密保问题：" + res.data.question;
         document.getElementById("step1").classList.add("hidden");
         document.getElementById("step2").classList.remove("hidden");
       })
-      .catch(function () { msg1.textContent = "连接失败，请稍后再试"; });
+      .catch(function (err) {
+        if (timer) clearTimeout(timer);
+        msg1.textContent = (err && err.name === "AbortError") ? "请求超时：网络可能不稳，请检查网络后再试" : "连不上服务器：请检查网络/Wi-Fi 后再试；如果网络正常，可能是服务暂时不可达";
+      });
   });
 
   document.getElementById("form2").addEventListener("submit", function (e) {
@@ -888,15 +930,28 @@ const char kRecoverHtml[] = R"HTML(<!DOCTYPE html>
     var body = "user=" + encodeURIComponent(account) +
                "&answer=" + encodeURIComponent(answer) +
                "&pass=" + encodeURIComponent(pass);
-    fetch("/api/recover", { method: "POST", body: body })
-      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+    var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 12000) : null;
+    fetch("/api/recover", { method: "POST", body: body, signal: ctrl ? ctrl.signal : undefined })
+      .then(function (r) { return r.text().then(function (txt) { var d = {}; try { d = txt ? JSON.parse(txt) : {}; } catch (e) { d = {}; } return { ok: r.ok, status: r.status, data: d }; }); })
       .then(function (res) {
-        if (!res.ok) { msg2.textContent = res.data.error || "重设失败"; return; }
+        if (timer) clearTimeout(timer);
+        if (!res.ok) {
+          var m;
+          if (res.status === 429) m = res.data.error || "尝试次数过多，请 15 分钟后再试";
+          else if (res.status >= 500) m = "服务器暂时忙不过来（HTTP " + res.status + "），不是你操作的问题，请稍后再试";
+          else m = res.data.error || ("重设没成功（HTTP " + res.status + "），请检查后重试");
+          msg2.textContent = m;
+          return;
+        }
         msg2.className = "msg ok";
         msg2.textContent = "密码已重设，正在跳转登录…";
         setTimeout(function () { location.href = "/login"; }, 1200);
       })
-      .catch(function () { msg2.textContent = "连接失败，请稍后再试"; });
+      .catch(function (err) {
+        if (timer) clearTimeout(timer);
+        msg2.textContent = (err && err.name === "AbortError") ? "请求超时：网络可能不稳，请检查网络后再试" : "连不上服务器：请检查网络/Wi-Fi 后再试；如果网络正常，可能是服务暂时不可达";
+      });
   });
 })();
 </script>
@@ -1848,8 +1903,98 @@ self.addEventListener("fetch", function (event) {
         } else if (path == "/robots.txt") {
             respond(client, 200, "OK", "text/plain; charset=utf-8", kRobotsTxt);
         } else if (path == "/privacy") {
-            respond(client, 200, "OK", "text/html", "<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>隐私与使用说明</title><style>body{font:15px/1.9 KaiTi,serif;background:#e8dcc4;margin:0;padding:40px 16px;color:#2b2a26}.card{max-width:640px;margin:0 auto;background:#fffdf4;border:1px solid #e3d8bd;padding:30px 34px;box-shadow:0 18px 34px -22px rgba(90,74,40,.6)}h1{font-size:22px;color:#9e4232;margin:0 0 12px}h2{font-size:16px;margin:18px 0 4px}p{color:#4a4438;margin:4px 0}a{color:#9e4232}</style></head><body><div class=\"card\"><h1>隐私与使用说明</h1><h2>数据存放</h2><p>你的任务、附件、信件都保存在本站服务器上。默认仅自己可见；你可以在集邮册里调整打卡可见范围（新账号默认完全私密）。</p><h2>可见范围</h2><p>哪些内容会被别人看到：你主动加入的「共写清单」对清单成员可见；你寄出的信只有收件人能看到；你派给搭子的任务会出现在对方手账里；分享手账导出的图片由你自己保存与发送，不会自动公开。打卡可见范围：完全私密＝只有你自己；仅搭子＝搭子能看到你今天完成几项、连续几天；公开＝目前与「仅搭子」相同（仅搭子能看到完成数与连续天数，看不到具体任务）。</p><h2>账号与密码</h2><p>密码以加盐哈希保存，管理员也无法查看明文；忘记可用密保问题重置。</p><h2>删除数据</h2><p>在「更多 · 账号设置」里可以改密码、绑定邮箱、退出所有设备；删除账号会连同任务、附件、信件一并清除，无法恢复。</p><p style=\"margin-top:18px\"><a href=\"/\">返回首页</a></p></div></body></html>");
-        } else if (path == "/login") {
+            respond(client, 200, "OK", "text/html; charset=utf-8", R"HTML(<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>隐私与数据说明 · 任务手账</title><style>
+body{font:15px/1.9 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;background:#e8dcc4;margin:0;padding:40px 16px;color:#2b2a26}
+.card{max-width:700px;margin:0 auto;background:#fffdf4;border:1px solid #e3d8bd;padding:30px 34px;box-shadow:0 18px 34px -22px rgba(90,74,40,.6);border-radius:8px}
+h1{font-family:"Noto Serif SC",serif;font-size:22px;color:#9e4232;margin:0 0 6px}
+h2{font-family:"Noto Serif SC",serif;font-size:16px;margin:20px 0 4px;color:#5a3e2c}
+h3{font-size:14px;margin:12px 0 2px;color:#6d5942}
+p,li{color:#4a4438;margin:4px 0}
+ul{padding-left:22px;margin:4px 0}
+li{margin:3px 0}
+.note{background:#FBF3E2;border:1px dashed #E3D2AE;border-radius:8px;padding:9px 12px;margin:10px 0;font-size:13px;line-height:1.8}
+.updated{font-size:12px;color:#8a7d63;margin-bottom:8px}
+a{color:#9e4232}
+code{background:#F5EEDC;padding:1px 5px;border-radius:4px;font-size:12.5px}
+</style></head><body><div class="card">
+<h1>隐私与数据说明</h1>
+<p class="updated">更新日期：2026-12-28 · 任务手账（反焦虑的轻手账）</p>
+<div class="note">先说结论：这是<b>私有手账</b>。默认只有你自己能看到；我们<b>不接广告、不卖数据、不接第三方统计/画像 SDK</b>。只有你主动分享（寄给搭子、共写清单、派活、分享卡片、生成临时链接）时，对应内容才会被相关的人看到。</div>
+
+<h2>一、数据存在哪里</h2>
+<ul>
+<li>你的账号、任务（含子任务/备注/标签/优先级/截止与周期）、每日复盘与心情、随手记（碎碎念）、偏好设置、搭子与信件、共写清单、附件与贴纸，保存在<b>本站自己的云服务器</b>（单区域部署，不经过第三方云笔记/待办服务）。</li>
+<li>每个账号在自己的独立目录里；程序按登录账号隔离读取。</li>
+<li><b>自动快照</b>：每次保存前，服务器会把当时的任务文件存一份到同目录的 <code>backups.txt</code>，同一天只存一次，最多保留最近 14 份。快照和你的数据在<b>同一台服务器</b>，只能防误操作/短时回看，<b>不能替代你导出的离线备份</b>。</li>
+<li><b>本机离线快照</b>：浏览器 localStorage 里会留一份最近同步的任务，用于断网时只读查看；不上传到别处。</li>
+<li><b>临时分享图</b>：只有你在分享页主动点「生成临时链接」并再次确认后，图片才会上传到服务器，保存在 <code>share_images</code>；到期（1 小时 / 24 小时 / 7 天）或你撤回后删除。不生成链接则只存在你的设备上。</li>
+</ul>
+
+<h2>二、会自动采集什么 / 不采集什么</h2>
+<h3>只在你操作时保存</h3>
+<ul>
+<li>账号与登录：账号名、密码加盐哈希（不保存明文）、密保问题与答案哈希、邮箱（你绑定才存）、登录会话 Cookie（HttpOnly 会话 + CSRF 令牌）。</li>
+<li>你写下的内容：任务、备注、复盘、随手记、标签、图片/附件、搭子名片、信件、共写内容、偏好设置。</li>
+<li>防滥用：登录/注册/找回的短时尝试计数；分享链接的查看次数。</li>
+</ul>
+<h3>不会主动采集</h3>
+<ul>
+<li>不读取通讯录、相册、剪贴板、麦克风、摄像头、精确定位；没有这些权限请求。</li>
+<li>不接第三方广告、第三方统计/分析、第三方崩溃上报 SDK；页面字体用系统自带字体，不请求外部字体服务。</li>
+<li>不抓取点赞数/社交平台数据；「标记已发布」只是你自己在本机的记录。</li>
+</ul>
+<h3>需要如实说明的</h3>
+<ul>
+<li>和其他网站一样，服务器/反向代理可能记录常规访问日志（IP、时间、请求路径、User-Agent），仅用于安全防护与故障排查；我们未接入第三方分析，也不会把这些日志用于广告或用户画像。日志按服务器运维默认周期轮转，不长期保存。</li>
+<li>站点管理员/运维在技术上能接触服务器文件；正常不会查看你的手账内容，排障时也只做必要范围检查；密码是加盐哈希，管理员看不到明文，但<b>你写下的任务/复盘不是端到端加密</b>。特别敏感的内容请别写进来。</li>
+</ul>
+
+<h2>三、保存多久</h2>
+<ul>
+<li>任务、复盘、随手记、信件、共写清单、偏好、附件等：<b>保留到你主动删除</b>（单条删除/清空回收站/删除账号）。</li>
+<li>删除账号：会清理你的账号目录及任务、附件、信件、搭子关系、每日快照、随手记、偏好等数据；同时登出所有会话。<b>删除后无法恢复</b>，请先导出备份。共写清单里由你写入的条目可能仍留在其他成员的清单中（需你主动删除）。</li>
+<li>自动每日快照：最多最近 14 份，随账号删除；每日快照下载文件（.txt）只包含最近 14 份快照历史。</li>
+<li>登录会话：长期不活跃自动失效；退出所有设备会立即使其它会话失效。</li>
+<li>临时分享图：到期或撤回即删除；过期链接会返回「已过期」，不再显示图片。</li>
+<li>本机离线快照/草稿：存在你的浏览器里，直到被新快照覆盖、你清理浏览器数据或退出登录清理。</li>
+</ul>
+
+<h2>四、哪些内容会被别人看到</h2>
+<ul>
+<li><b>完全私密</b>（新账号默认）：只有你自己能看到；搭子也看不到打卡。</li>
+<li><b>仅搭子</b>：搭子可以看到你今天完成几项、连续几天；看不到具体任务。当前「公开」选项与「仅搭子」实际效果相同（没有公开主页/公开发现页）。</li>
+<li><b>共写清单</b>：对清单成员可见；<b>派活</b>：任务会出现在对方手账里；<b>信件/明信片</b>：只有收件人可见；<b>同目标搭子名片</b>：你开启后，同目标的人能看到昵称、目标、一句话和是否在写；<b>「在写」</b>：非完全私密且有搭子时可被搭子看到。</li>
+<li><b>分享手账/临时链接</b>：由你主动导出或上传；图片/文案一旦发出，对方可保存和转发，图片不能撤回或过期；临时链接在有效期内可被持链接者查看，到期或撤回即失效。导出前会列出包含内容和风险并要你确认；公开版会尝试对手机号/校名/门牌等自动打码，但不会识别照片背景，请自己再看一眼。</li>
+</ul>
+
+<h2>五、数据安全与兜底建议</h2>
+<ul>
+<li>服务器端：密码加盐哈希、HttpOnly 会话、写操作 CSRF 校验、账号目录隔离、登录限流；但这些不等于绝对安全。</li>
+<li>自动每日快照只能在同一台服务器上保底，<b>不能防服务器损坏/账号被删/误操作覆盖太久</b>。</li>
+<li>建议：每月去「更多 → 备份与恢复」下载一次 <b>JSON 备份</b>（可再导入恢复）和 <b>纯文本备份 .txt</b>（人读/留档），放到你自己的电脑/网盘。</li>
+<li>页面会按你的记录显示备份提醒；长期不提醒也请记得备份。</li>
+</ul>
+
+<h2>六、你能做什么</h2>
+<ul>
+<li>导出：更多 → 备份与导出（.md / .json / .txt / .ics / 每日快照历史）。</li>
+<li>恢复：更多 → 导入任务 → 选择自己导出的 JSON 备份。</li>
+<li>删除/更正：任务、备注、附件、随手记、信件等可自行删除；删除账号在「更多 → 账号设置」危险操作。</li>
+<li>撤回：分享页「我的临时链接」可随时撤回；分享给搭子/寄信后不能撤回（发前有确认提醒）。</li>
+</ul>
+
+<h2>七、登录/保存出问题时怎么排查</h2>
+<ul>
+<li>提示「账号或密码不对」→ 检查账号大小写/密码；多次失败可稍后再试或走「找回密码」。</li>
+<li>提示「尝试太频繁」→ 同一 IP 每分钟最多 5 次，等 1 分钟或 15 分钟再试。</li>
+<li>提示「连不上服务器/请求超时」→ 检查网络/Wi-Fi；已输入的备注会存在本机草稿，联网后自动保存。</li>
+<li>提示「服务器暂时忙不过来（HTTP 5xx）」→ 不是你的操作问题，稍后再试；如持续出现请联系站点管理员。</li>
+</ul>
+
+<h2>八、说明更新</h2>
+<p>若数据实践有重大变化，会在站内提示并更新本页日期。继续使用即表示你了解以上说明。数据相关疑问可通过站点管理员反馈。</p>
+<p style="margin-top:18px"><a href="/">返回首页</a></p>
+</div></body></html>)HTML");        } else if (path == "/login") {
             respond(client, 200, "OK", "text/html", kLoginHtml);
         } else if (path == "/register") {
             respond(client, 200, "OK", "text/html", kRegisterHtml);
@@ -2538,6 +2683,25 @@ self.addEventListener("fetch", function (event) {
             out << "]}";
             respond(client, 200, "OK", "application/json", out.str(),
                     "Content-Disposition: attachment; filename=\"taskjournal-backup.json\"\r\n");
+        } else if (path == "/api/backup-info") {
+            // 自动每日快照的元信息（不返回内容）：份数/最新日期/体积；备份文件与数据同服务器
+            std::string history;
+            readFileBytes(dirOf(dataPath) + TJ_SEP + "backups.txt", history);
+            std::vector<std::string> dates;
+            std::size_t pos = 0;
+            while ((pos = history.find("@@ ", pos)) != std::string::npos) {
+                if (pos + 13 <= history.size()) {
+                    std::string date = history.substr(pos + 3, 10);
+                    if (isIsoDateString(date) && std::find(dates.begin(), dates.end(), date) == dates.end()) dates.push_back(date);
+                }
+                pos += 3;
+            }
+            std::sort(dates.begin(), dates.end());
+            std::ostringstream out;
+            out << "{\"ok\":true,\"count\":" << dates.size() << ",\"bytes\":" << history.size() << ",\"max\":14,\"latest\":\"" << (dates.empty() ? std::string() : dates.back()) << "\",\"dates\":[";
+            for (std::size_t i = 0; i < dates.size(); ++i) { if (i) out << ","; out << "\"" << jsonEscape(dates[i]) << "\""; }
+            out << "]}";
+            respond(client, 200, "OK", "application/json", out.str());
         } else if (path == "/api/backup.txt") {
             std::string history;
             if (!readFileBytes(dirOf(dataPath) + TJ_SEP + "backups.txt", history)) history = "";
@@ -2801,6 +2965,7 @@ self.addEventListener("fetch", function (event) {
             saveAppearance("fs", {"m", "l", "xl"}); // 字号：标准 / 大 / 特大
             saveAppearance("roomy", {"0", "1"}); // 宽松留白
             saveAppearance("texture", {"0", "1"}); // 手账纸感纹理
+            saveAppearance("datasaver", {"0", "1"}); // 省流量模式
             // 考试倒计时：name|YYYY-MM-DD（空值=清除）
             for (const auto& item : query) {
                 if (item.first != "exam") continue;
@@ -2886,7 +3051,7 @@ self.addEventListener("fetch", function (event) {
             if (prefs.count("email")) email = prefs["email"];
             std::string tagList;
             if (prefs.count("tags")) tagList = prefs["tags"];
-            std::string paperPref, fontPref, accentPref, guidedPref, offDeskPref, markPref, litePref, examPref, hideStatsPref, hideDuePref, buddyGoalPref, buddyBioPref, discoverPref, footPref, fxPref, fsPref, roomyPref, texturePref;
+            std::string paperPref, fontPref, accentPref, guidedPref, offDeskPref, markPref, litePref, examPref, hideStatsPref, hideDuePref, buddyGoalPref, buddyBioPref, discoverPref, footPref, fxPref, fsPref, roomyPref, texturePref, dataSaverPref;
             if (prefs.count("paper") && !prefs["paper"].empty()) paperPref = prefs["paper"];
             if (prefs.count("font") && !prefs["font"].empty()) fontPref = prefs["font"];
             if (prefs.count("accent") && !prefs["accent"].empty()) accentPref = prefs["accent"];
@@ -2905,6 +3070,7 @@ self.addEventListener("fetch", function (event) {
             if (prefs.count("fs") && (prefs["fs"] == "m" || prefs["fs"] == "l" || prefs["fs"] == "xl")) fsPref = prefs["fs"];
             if (prefs.count("roomy") && (prefs["roomy"] == "0" || prefs["roomy"] == "1")) roomyPref = prefs["roomy"];
             if (prefs.count("texture") && (prefs["texture"] == "0" || prefs["texture"] == "1")) texturePref = prefs["texture"];
+            if (prefs.count("datasaver") && (prefs["datasaver"] == "0" || prefs["datasaver"] == "1")) dataSaverPref = prefs["datasaver"];
             if (prefs.count("exam")) examPref = prefs["exam"];
             if (prefs.count("hidestats")) hideStatsPref = prefs["hidestats"];
             if (prefs.count("hidedue")) hideDuePref = prefs["hidedue"];
@@ -2938,6 +3104,7 @@ self.addEventListener("fetch", function (event) {
                     "\",\"fs\":\"" + jsonEscape(fsPref) +
                     "\",\"roomy\":\"" + jsonEscape(roomyPref) +
                     "\",\"texture\":\"" + jsonEscape(texturePref) +
+                    "\",\"datasaver\":\"" + jsonEscape(dataSaverPref) +
                     "\",\"me\":\"" + jsonEscape(currentUser) + "\"}");
         } else if (path == "/api/letters") {
             std::ostringstream out;

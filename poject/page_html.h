@@ -4317,6 +4317,55 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     .modal .cancel, .drawer .cancel, .stats-btn, .tape-btn, .stamp-btn, .btn-paper, .btn-ghost { min-height: 40px; }
     .memo-item .memo-body { line-height: 1.85; }
   }
+
+  /* ================= 分级加载 / 备份提醒与备份中心 / 省流量 ================= */
+  .load-state {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin: 0 0 10px; padding: 8px 12px; border: 1px dashed #E3D2AE; border-radius: 9px;
+    background: #FBF6EA; font-size: 12.5px; line-height: 1.6; color: #7c6c52;
+  }
+  .load-state[hidden] { display: none; }
+  .load-state.slow { background: #FBF2DE; border-color: #E3C99B; color: #7a5a32; }
+  .load-state.error { background: #FBF1EC; border-color: #E8C9B8; color: #7a4a36; }
+  .load-spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(var(--red-rgb), .25); border-top-color: var(--red); animation: loadSpin .8s linear infinite; flex: 0 0 auto; }
+  @keyframes loadSpin { to { transform: rotate(360deg); } }
+  .load-state.error .load-spin { display: none; }
+  .load-retry { font: inherit; font-size: 12px; color: var(--red); background: #FFFDF7; border: 1px solid rgba(var(--red-rgb), .4); border-radius: 999px; padding: 4px 12px; cursor: pointer; margin-left: auto; }
+  .load-retry[hidden] { display: none; }
+  #tasks .skeleton-row { list-style: none; }
+  .load-error .hint { font-size: 12px; color: var(--ink-muted); margin: 4px 0 10px; line-height: 1.7; }
+  .load-error .actions-row { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+  .backup-reminder {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
+    margin: 0 0 12px; padding: 9px 12px; border: 1px dashed #D9C7A4; border-radius: 10px;
+    background: #FBF6EA; font-size: 12.5px; line-height: 1.65; color: #6e5c42;
+  }
+  .backup-reminder[hidden] { display: none; }
+  .backup-reminder b { font-family: var(--font-title); color: #5a4430; }
+  .backup-reminder .br-text { flex: 1 1 240px; min-width: 0; }
+  .backup-reminder button { font: inherit; font-size: 12px; font-weight: 700; color: var(--ink); background: #FFFDF7; border: 1px solid #D9CDB4; border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+  .backup-reminder button.primary { color: #FFF7EC; background: var(--red); border-color: var(--red-deep); }
+  .backup-reminder button:hover { border-color: var(--red); color: var(--red); }
+  .backup-reminder button.primary:hover { color: #FFF7EC; filter: brightness(1.05); }
+  .backup-modal { max-width: 580px; }
+  .backup-auto, .backup-last { margin: 9px 0; padding: 10px 12px; border: 1px dashed #E1D3B5; border-radius: 10px; background: #FCF8EE; font-size: 13px; line-height: 1.7; color: #544735; }
+  .backup-auto b, .backup-last b { display: block; font-family: var(--font-title); font-size: 13.5px; color: #4a3626; margin-bottom: 2px; }
+  .backup-auto .hint { display: block; font-size: 11.5px; color: var(--ink-muted); margin-top: 3px; line-height: 1.65; }
+  .backup-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+  .backup-grid a { display: flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; min-height: 44px; padding: 8px 10px; font-size: 12.5px; line-height: 1.5; }
+  .backup-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+  .backup-actions .stats-btn { min-height: 38px; font-size: 13px; padding: 0 16px; }
+  .backup-actions a.tape-btn { text-decoration: none; display: inline-flex; align-items: center; min-height: 38px; padding: 0 12px; font-size: 12.5px; }
+  /* 省流量模式：不显示装饰/贴纸/纸屑，骨架屏不闪动 */
+  body.data-saver .decor-layer, body.data-saver .sticker-mark, body.data-saver .stickers,
+  body.data-saver .decor-fab, body.data-saver .paper-menu, body.data-saver .stamp-pop,
+  body.data-saver .confetti { display: none !important; }
+  body.data-saver .skeleton-line { animation: none; background: #efe6cf; }
+  body.data-saver .load-spin { animation-duration: 1.6s; }
+  @media (max-width: 640px) {
+    .backup-grid { grid-template-columns: 1fr; }
+    .backup-actions .tape-btn, .backup-actions a.tape-btn { flex: 1 1 auto; justify-content: center; }
+  }
 </style>
 </head>
 <body>
@@ -4401,12 +4450,14 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         <a href="/api/export.md"><span class="ico"><svg class="mi"><use href="#i-file"/></svg></span>导出文字稿（.md）</a>
         <a href="/api/export.json"><span class="ico"><svg class="mi"><use href="#i-save"/></svg></span>导出备份文件（.json）</a>
         <a href="/api/export.txt"><span class="ico"><svg class="mi"><use href="#i-file"/></svg></span>导出纯文本备份（.txt）</a>
-        <a href="/api/backup.txt"><span class="ico"><svg class="mi"><use href="#i-clock"/></svg></span>下载每日备份（.txt）</a>
+        <button type="button" id="openBackup"><span class="ico"><svg class="mi"><use href="#i-save"/></svg></span>备份与恢复（自动快照 / 导出）</button>
+        <a href="/api/backup.txt"><span class="ico"><svg class="mi"><use href="#i-clock"/></svg></span>下载每日快照历史（.txt）</a>
         <a href="/api/export.ics"><span class="ico"><svg class="mi"><use href="#i-clock"/></svg></span>导入到系统日历（.ics）</a>
       </div>
       <div class="menu-group">
         <span class="grp-title">账号</span>
         <button type="button" id="openAccount"><span class="ico"><svg class="mi"><use href="#i-user"/></svg></span>账号设置</button>
+        <a href="/privacy" target="_blank" rel="noreferrer"><span class="ico"><svg class="mi"><use href="#i-file"/></svg></span>隐私与数据说明</a>
         <button type="button" id="openRecovery" hidden><span class="ico"><svg class="mi"><use href="#i-key"/></svg></span>密保</button>
         <button type="button" id="logoutBtn" hidden><span class="ico"><svg class="mi"><use href="#i-logout"/></svg></span>退出登录</button>
       </div>
@@ -4445,6 +4496,12 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   </aside>
   <section class="sheet">
     <div class="offline-banner" id="offlineBanner" hidden role="status"></div>
+    <div class="load-state" id="loadState" role="status" aria-live="polite" hidden>
+      <span class="load-spin" aria-hidden="true"></span>
+      <span class="load-state-text" id="loadStateText">正在翻开今天的手账…</span>
+      <button type="button" class="load-retry" id="loadRetry" hidden>重试</button>
+    </div>
+    <div class="backup-reminder" id="backupReminder" hidden role="status"></div>
     <div class="due-banner" id="dueBanner" hidden role="status"></div>
     <button type="button" class="exam-bar" id="examBar" hidden aria-label="考试倒计时，点击修改"></button>
     <div class="decor-layer" id="decorLayer" aria-hidden="true"></div>
@@ -4557,7 +4614,12 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       <button type="button" id="sortHintClose" aria-label="关闭提示">×</button>
     </div>
     <div class="tag-bar" id="tagBar" hidden aria-label="按标签快速筛选"></div>
-    <ul id="tasks"></ul>
+    <ul id="tasks" aria-busy="true">
+      <li class="skeleton-row" aria-hidden="true"><div class="skeleton-line w60"></div><div class="skeleton-line w30"></div></li>
+      <li class="skeleton-row" aria-hidden="true"><div class="skeleton-line w60"></div><div class="skeleton-line w30"></div></li>
+      <li class="skeleton-row" aria-hidden="true"><div class="skeleton-line w60"></div><div class="skeleton-line w30"></div></li>
+      <li class="skeleton-row" aria-hidden="true"><div class="skeleton-line w60"></div><div class="skeleton-line w30"></div></li>
+    </ul>
     <div class="task-fold" id="taskFold" hidden></div>
     <div class="few-hint" id="fewHint" hidden></div>
     <div class="filterline" id="filterLine" hidden>
@@ -5054,6 +5116,11 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       <label class="toggle"><input type="checkbox" id="textureOn" checked><span></span></label>
     </div>
     <p class="hint lite-hint">纸纹、装订线、和纸胶带和叠页边是手账的质感来源；想安静一点可以关掉纹理，或用上面的「省电极简」。</p>
+    <div class="set-row">
+      <span class="set-label">省流量模式</span>
+      <label class="toggle"><input type="checkbox" id="datasaverOn"><span></span></label>
+    </div>
+    <p class="hint lite-hint">弱网或流量少时打开：不加载音效与背景音乐、不加载贴纸装饰，也减少非必要请求；首次使用会参考浏览器的「省流量」偏好自动判断。加载后会显示轻量加载提示。</p>
 
     <div class="set-row">
       <span class="set-label">按钮音效</span>
@@ -5428,6 +5495,35 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <div class="memo-list" id="memoList"><div class="memo-empty">还没有写下的小情绪或碎碎念。<br>不一定要有事才写，写一句“今天有点累”也可以。</div></div>
   </div>
 </div>
+<div class="modal-backdrop" id="backupModal" role="dialog" aria-modal="true" aria-labelledby="backupTitle">
+  <div class="modal backup-modal">
+    <button class="close stats-close" id="backupCloseX" type="button" aria-label="关闭备份与恢复">×</button>
+    <h2 id="backupTitle">备份与恢复</h2>
+    <p class="hint">手账记录只在本站服务器上，自动快照也在同一台服务器；把一份备份放到你自己手里，才更安心。</p>
+    <div class="backup-auto">
+      <b>服务端自动快照</b>
+      <span id="backupAutoInfo">正在读取…</span>
+      <span class="hint" id="backupAutoHint">每次保存前自动留一份，每天最多一份，最多保留 14 份；与你的数据同服务器，不能替代你自己的离线备份。</span>
+    </div>
+    <div class="backup-last">
+      <b>上次手动导出（本机记录）</b>
+      <span id="backupLastInfo">还没有导出过</span>
+    </div>
+    <div class="backup-grid">
+      <a class="tape-btn" id="bkJson" href="/api/export.json" download>下载 JSON 备份（可恢复）</a>
+      <a class="tape-btn" id="bkTxt" href="/api/export.txt" download>下载纯文本备份（.txt）</a>
+      <a class="tape-btn" id="bkMd" href="/api/export.md" download>下载 Markdown（.md）</a>
+      <a class="tape-btn" id="bkSnap" href="/api/backup.txt" download>下载每日快照历史（.txt）</a>
+    </div>
+    <p class="hint">JSON 备份可以通过「导入任务」恢复；每日快照历史和纯文本备份是留档/排查用，暂不能一键还原。附件和图片不包含在文字备份里，重要图片请另存。</p>
+    <div class="backup-actions">
+      <button type="button" class="tape-btn" id="backupRestoreBtn">导入 JSON 备份恢复…</button>
+      <a class="tape-btn" href="/privacy" target="_blank" rel="noreferrer">隐私与数据说明</a>
+      <button type="button" class="stats-btn primary" id="backupDone">知道了</button>
+    </div>
+    <p class="hint" id="backupSnoozeNote">会按最后导出时间在首页轻提醒；也可以让提醒晚 7 天再来。</p>
+  </div>
+</div>
 <div class="modal-backdrop" id="exportConfirm" role="dialog" aria-modal="true" aria-labelledby="ecTitle">
   <div class="modal ec-modal">
     <button class="close stats-close" id="ecClose" type="button" aria-label="取消导出">×</button>
@@ -5692,12 +5788,25 @@ window.addEventListener("error", function (event) {
     })
       .then(redirectIfUnauthorized)
       .then(function (res) {
-        return res.json().then(function (data) {
+        // 不直接 res.json()：502/网关错误页可能是 HTML；按状态码给出可排查的说明
+        return res.text().then(function (text) {
+          var data = {};
+          try { data = text ? JSON.parse(text) : {}; } catch (e) { data = {}; }
           if (!res.ok) {
-            // 业务校验失败（账号不存在、密码不对等）：不算同步故障
-            var bizErr = new Error(data.error || "请求失败");
-            bizErr.business = true;
-            syncState("ok");
+            var msg;
+            if (res.status === 401) msg = data.error || "登录已过期，请重新登录";
+            else if (res.status === 403) msg = data.error || "没有权限做这件事（可能登录已过期）";
+            else if (res.status === 404) msg = data.error || "没找到要操作的内容（可能已被删除）";
+            else if (res.status === 409) msg = data.error || "内容已存在或发生冲突，请刷新后再试";
+            else if (res.status === 413) msg = data.error || "内容太大了，超过了服务器限制";
+            else if (res.status === 429) msg = data.error || "操作太频繁，请稍后再试";
+            else if (res.status >= 500) msg = "服务器暂时忙不过来（HTTP " + res.status + "），不是你操作的问题；请稍后重试，已输入的修改会留在本机草稿里";
+            else msg = data.error || ("这次操作没成功（HTTP " + res.status + "），请检查内容后再试");
+            var bizErr = new Error(msg);
+            bizErr.business = res.status < 500;
+            bizErr.status = res.status;
+            bizErr.code = data.code || "";
+            syncState(res.status >= 500 ? "bad" : "ok", res.status >= 500 ? "服务异常" : "");
             settle();
             throw bizErr;
           }
@@ -5708,16 +5817,20 @@ window.addEventListener("error", function (event) {
       })
       .catch(function (err) {
         settle();
-        if (err && err.business) throw err;
+        if (err && (err.business === true || err.business === false)) throw err;
+        if (err && (err.message === "login required" || err.message === "csrf expired")) throw err;
         if (err && err.name === "AbortError") {
           syncState("bad", "请求超时");
-          throw new Error("网络有点慢，请重试");
+          var te = new Error("请求超时了（12 秒没等到服务器回应）：网络可能不稳，请稍后重试；已输入的修改存在本机草稿里，不会丢。");
+          te.code = "timeout";
+          throw te;
         }
-        syncState("bad", "同步失败");
-        throw err;
+        syncState("bad", "连不上服务器");
+        var ne = new Error("连不上服务器：请检查网络/Wi-Fi 后重试；如果网络正常，可能是服务暂时不可达。已输入的修改存在本机草稿里，不会丢。");
+        ne.code = "network";
+        throw ne;
       });
-  }
-  // 右上角云朵：绿色已同步、灰色同步中、红色失败（悬停看文字）
+  }  // 右上角云朵：绿色已同步、灰色同步中、红色失败（悬停看文字）
   function syncState(mode, text) {
     var badge = $("syncBadge");
     if (!badge) return;
@@ -6443,7 +6556,7 @@ window.addEventListener("error", function (event) {
       return data;
     } catch (err) { return null; }
   }
-  function applySnapshotOffline() {
+  function applySnapshotOffline(preview) {
     var snap = loadSnapshot();
     if (!snap) return false;
     var list = snap.tasks.slice();
@@ -6452,15 +6565,18 @@ window.addEventListener("error", function (event) {
     render(list);
     applyCustomMode();
     updateFilterLine();
+    tasksEl.setAttribute("aria-busy", "false");
     var banner = $("offlineBanner");
     if (banner) {
       var at = new Date(snap.at || Date.now());
+      var stamp = (at.getMonth() + 1) + "/" + at.getDate() + " " +
+        String(at.getHours()).padStart(2, "0") + ":" + String(at.getMinutes()).padStart(2, "0");
       banner.hidden = false;
-      banner.textContent = "离线中 · 正在显示 " + (at.getMonth() + 1) + "/" + at.getDate() + " " +
-        String(at.getHours()).padStart(2, "0") + ":" + String(at.getMinutes()).padStart(2, "0") +
-        " 同步的手账，恢复网络后会自动刷新（离线时无法修改）";
+      banner.textContent = preview
+        ? "网络有点慢 · 先显示上次同步的手账（" + stamp + "），正在更新…（离线时无法修改）"
+        : "离线 / 服务暂时不可达 · 正在显示 " + stamp + " 同步的手账，恢复后会自动刷新（离线时无法修改）";
     }
-    setStatus("离线：先看看上次同步的手账", "err");
+    if (!preview) setStatus("离线：先看看上次同步的手账", "err");
     return true;
   }
   function clearOfflineBanner() {
@@ -6469,39 +6585,79 @@ window.addEventListener("error", function (event) {
   window.addEventListener("online", function () {
     refresh().catch(function () {});
   });
-  // 首屏聚合加载：一次请求拿齐 任务 + 统计 + 装饰
+  // 首屏聚合加载（一次请求拿齐任务 + 统计 + 装饰）；骨架屏 → 慢网先用离线快照 → 任务优先渲染 → 次级信息下一帧再铺
+  var loadSeq = 0;
+  var loadSlowTimer = null;
+  var loadHardTimer = null;
   function bootstrapLoad() {
-    if (!tasksEl.children.length) showSkeleton();
+    var seq = ++loadSeq;
+    if (!tasksEl.children.length || tasksEl.querySelector(".load-error")) showSkeleton();
+    tasksEl.setAttribute("aria-busy", "true");
     var q = $("search").value.trim();
     currentQuery = q;
+    var snapshotPreview = false;
+    setLoadState("正在翻开今天的手账…", "", false);
+    clearTimeout(loadSlowTimer); clearTimeout(loadHardTimer);
+    loadSlowTimer = setTimeout(function () {
+      if (seq !== loadSeq) return;
+      if (!snapshotPreview && loadSnapshot()) {
+        snapshotPreview = applySnapshotOffline(true);
+        setLoadState("网络有点慢，先显示上次同步的手账，正在更新…", "slow", false);
+      } else {
+        setLoadState("网络有点慢，还在加载…" + (snapshotPreview ? "" : "（首次打开需要多等一会儿）"), "slow", false);
+      }
+    }, 1800);
+    loadHardTimer = setTimeout(function () {
+      if (seq !== loadSeq) return;
+      setLoadState("还在等服务器回应…可以点「重试」，或检查网络", "slow", true);
+    }, 7500);
     return api("/api/bootstrap?sort=" + encodeURIComponent(state.sort) + "&q=" + encodeURIComponent(q) +
                "&today=" + localTodayISO())
       .then(function (data) {
+        if (seq !== loadSeq) return;
+        clearTimeout(loadSlowTimer); clearTimeout(loadHardTimer);
+        hideLoadState();
+        snapshotPreview = false;
         var list = data.tasks;
         if (tagFilterActive()) list = list.filter(taskMatchesTags);
         if (state.dir === "desc") list = list.slice().reverse();
+        // 第一阶段：先把任务和输入区域点亮
         render(list);
-        applyCustomMode();
+        tasksEl.setAttribute("aria-busy", "false");
         updateFilterLine();
-        loadRails(data.tasks, data.stats);
-        if (data.decor && data.decor.items) {
-          decorItems = data.decor.items;
-          renderDecor();
-        }
-        lastAllDone = list.length > 0 && list.every(function (task) { return task.done; });
-        saveSnapshot(data.tasks);
-        clearOfflineBanner();
-        updateDueBanner(data.tasks);
-        maybeProgressiveTip(data.stats);
-        maybeGentleNudges(data.stats);
-        renderExam();
+        // 第二阶段：下一帧再铺统计、装饰、到期提醒、引导等非阻塞内容
+        setTimeout(function () {
+          if (seq !== loadSeq) return;
+          applyCustomMode();
+          loadRails(data.tasks, data.stats);
+          if (!window.__dataSaver && data.decor && data.decor.items) {
+            decorItems = data.decor.items;
+            renderDecor();
+          }
+          lastAllDone = list.length > 0 && list.every(function (task) { return task.done; });
+          saveSnapshot(data.tasks);
+          clearOfflineBanner();
+          updateDueBanner(data.tasks);
+          maybeProgressiveTip(data.stats);
+          maybeGentleNudges(data.stats);
+          renderExam();
+          maybeBackupReminder(data.tasks);
+        }, 0);
       })
       .catch(function (err) {
-        if (applySnapshotOffline()) return;
-        throw err;
+        if (seq !== loadSeq) return;
+        clearTimeout(loadSlowTimer); clearTimeout(loadHardTimer);
+        if (applySnapshotOffline(false)) {
+          hideLoadState();
+          tasksEl.setAttribute("aria-busy", "false");
+          return;
+        }
+        hideLoadState();
+        tasksEl.setAttribute("aria-busy", "false");
+        showLoadError((err && err.message) || "网络开了小差");
+        setStatus("首次加载失败：可以点任务列表里的「再试一次」；持续失败请检查网络或稍后再来", "err");
       });
-  }
-  function refresh(freshId) {
+  }  function refresh(freshId) {
     var q = $("search").value.trim();
     currentQuery = q;
     var statsPromise = api("/api/stats?today=" + localTodayISO()).catch(function () { return null; });
@@ -7729,12 +7885,13 @@ window.addEventListener("error", function (event) {
   }
   // 信箱红点、搭子摘要不参与首屏关键路径，等首帧后再取
   runAfterFirstPaint(function () {
+    if (window.__dataSaver) return; // 省流量：搭子摘要/红点等非关键请求延后
     refreshMailDot();
     if (window.TJ_MULTI) loadBuddySummary();
   });
   if (window.TJ_MULTI) {
     setInterval(function () {
-      if (document.visibilityState !== "hidden") loadBuddySummary();
+      if (document.visibilityState !== "hidden" && !window.__dataSaver) loadBuddySummary();
     }, 60000);
   } else if ($("railBuddies")) {
     $("railBuddies").textContent = "本机单用户模式";
@@ -10637,6 +10794,7 @@ window.addEventListener("error", function (event) {
       if (data.fs === "m" || data.fs === "l" || data.fs === "xl") applyFontSize(data.fs, true);
       if (data.roomy === "0" || data.roomy === "1") applyRoomy(data.roomy === "1", true);
       if (data.texture === "0" || data.texture === "1") applyTexture(data.texture === "1", true);
+      if (data.datasaver === "0" || data.datasaver === "1") applyDataSaver(data.datasaver === "1", true);
       if (data.lite !== undefined && data.lite !== "") applyLite(data.lite === "1", true);
       if (data.exam) {
         examRaw = data.exam;
@@ -11982,25 +12140,56 @@ window.addEventListener("error", function (event) {
   /* ---------- 列表状态：骨架屏 / 失败重试 / Toast ---------- */
   function showSkeleton() {
     tasksEl.innerHTML = "";
-    for (var i = 0; i < 3; i++) {
-      var sk = el("div", "skeleton-row");
-      sk.appendChild(el("div", "skeleton-line w60"));
+    for (var i = 0; i < 4; i++) {
+      var sk = el("li", "skeleton-row");
+      sk.setAttribute("aria-hidden", "true");
+      sk.appendChild(el("div", "skeleton-line " + (i % 2 ? "w60" : "w60")));
       sk.appendChild(el("div", "skeleton-line w30"));
       tasksEl.appendChild(sk);
     }
   }
 
+  function setLoadState(text, cls, showRetry) {
+    var bar = $("loadState"), label = $("loadStateText"), retry = $("loadRetry");
+    if (!bar) return;
+    bar.hidden = !text;
+    bar.className = "load-state" + (cls ? " " + cls : "");
+    if (label) label.textContent = text || "";
+    if (retry) retry.hidden = !showRetry;
+  }
+  function hideLoadState() {
+    var bar = $("loadState");
+    if (bar) { bar.hidden = true; bar.className = "load-state"; }
+    if ($("loadRetry")) $("loadRetry").hidden = true;
+  }
+  if ($("loadRetry")) {
+    $("loadRetry").addEventListener("click", function () {
+      bootstrapLoad().catch(function () {});
+    });
+  }
+
   function showLoadError(message) {
     tasksEl.innerHTML = "";
     var box = el("div", "load-error");
-    box.appendChild(el("div", "art", "手账没翻开：" + (message || "网络开了小差")));
+    box.appendChild(el("div", "art", "手账暂时没翻开"));
+    box.appendChild(el("div", "hint", message || "网络开了小差。"));
+    var isNet = /连不上|超时|网络/.test(message || "");
+    var isServer = /服务器|HTTP 5/.test(message || "");
+    box.appendChild(el("div", "hint", isNet
+      ? "请检查 Wi-Fi / 流量；恢复后点「再试一次」。如果你之前同步过，断网时会先显示离线快照。"
+      : (isServer ? "这不是你的操作问题：服务器暂时忙不过来。稍后再试；如果持续出现，把这条提示（含 HTTP 状态码）告诉管理员。" : "可以先点「再试一次」；如果一直这样，检查网络或稍后再来。")));
+    var actions = el("div", "actions-row");
     var retry = el("button", "", "再试一次");
     retry.type = "button";
-    retry.addEventListener("click", function () { refresh().catch(function () {}); });
-    box.appendChild(retry);
+    retry.addEventListener("click", function () { bootstrapLoad().catch(function () {}); });
+    actions.appendChild(retry);
+    var backup = el("button", "", "打开备份与恢复");
+    backup.type = "button";
+    backup.addEventListener("click", function () { openBackupModal(); });
+    actions.appendChild(backup);
+    box.appendChild(actions);
     tasksEl.appendChild(box);
   }
-
   var toastTimer = null;
   function toast(text, kind) {
     var node = $("toast");
@@ -12480,6 +12669,7 @@ window.addEventListener("error", function (event) {
   // 搭子摘要不随每次列表刷新去请求，单独按需/定时刷新
   function loadBuddySummary() {
     if (!$("railBuddies")) return;
+    if (window.__dataSaver) { if (window.TJ_MULTI) $("railBuddies").textContent = "省流量模式 · 搭子摘要已暂停"; return; }
     if (!window.TJ_MULTI) {
       $("railBuddies").textContent = "本机单用户模式";
       return;
@@ -12962,6 +13152,129 @@ window.addEventListener("error", function (event) {
     downloadTextFile("任务手账周报-" + weeklyData.dates[0] + ".txt", weeklyTextReport());
     toast("周报文字稿已下载", "ok");
   }
+  /* ---------- 备份与恢复 / 自动快照提醒 ---------- */
+  var backupInfoCache = null;
+  function backupAgoText(iso) {
+    if (!iso) return "还没有导出过";
+    var t = new Date(iso);
+    if (isNaN(t.getTime())) return "还没有导出过";
+    var diff = Date.now() - t.getTime();
+    if (diff < 60000) return "刚刚";
+    if (diff < 3600000) return Math.round(diff / 60000) + " 分钟前";
+    if (diff < 86400000) return Math.round(diff / 3600000) + " 小时前";
+    return Math.max(1, Math.round(diff / 86400000)) + " 天前";
+  }
+  function renderBackupLast() {
+    var node = $("backupLastInfo");
+    if (!node) return;
+    var last = "";
+    try { last = localStorage.getItem("tj_last_export") || ""; } catch (err) {}
+    if (!last) { node.textContent = "还没有导出过（本机记录；换设备后不显示）"; return; }
+    var t = new Date(last);
+    if (isNaN(t.getTime())) { node.textContent = "还没有导出过"; return; }
+    var full = t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0") +
+      " " + String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0");
+    var days = Math.floor((Date.now() - t.getTime()) / 86400000);
+    node.textContent = full + "（" + backupAgoText(last) + "）" + (days >= 14 ? " · 已经超过 14 天，该再备份一次了" : " · 谢谢，备份让记录更安心");
+  }
+  function renderBackupInfo(info) {
+    var node = $("backupAutoInfo");
+    if (!node) return;
+    if (!info || !info.count) { node.textContent = "还没有自动快照：第一次保存后才会生成（每天最多一份，最多保留 14 份）"; return; }
+    var kb = (Number(info.bytes) || 0) / 1024;
+    node.textContent = "已有 " + info.count + " 份快照；最新：" + (info.latest || "—") + "；约 " + (kb < 1024 ? kb.toFixed(1) + " KB" : (kb / 1024).toFixed(1) + " MB");
+  }
+  function loadBackupInfo() {
+    var node = $("backupAutoInfo");
+    if (node) node.textContent = "正在读取自动快照…";
+    return api("/api/backup-info").then(function (info) {
+      backupInfoCache = info;
+      renderBackupInfo(info);
+      return info;
+    }).catch(function (err) {
+      if (node) node.textContent = "暂时读不到自动快照信息（" + ((err && err.message) || "网络不稳") + "）";
+    });
+  }
+  function markBackupDone() {
+    try { localStorage.setItem("tj_last_export", new Date().toISOString()); } catch (err) {}
+    renderBackupLast();
+    var box = $("backupReminder");
+    if (box) box.hidden = true;
+    if (backupInfoCache) renderBackupInfo(backupInfoCache);
+  }
+  function snoozeBackup(days) {
+    try { localStorage.setItem("tj_backup_snooze", String(Date.now() + days * 86400000)); } catch (err) {}
+    var box = $("backupReminder");
+    if (box) box.hidden = true;
+    toast("已关闭备份提醒 " + days + " 天；记得想起来时去备份", "ok");
+  }
+  function openBackupModal() {
+    closeAllDrawers();
+    if (typeof closeMoreMenu === "function") closeMoreMenu();
+    if ($("moreMenu")) $("moreMenu").hidden = true;
+    if (!$("backupModal")) return;
+    renderBackupLast();
+    $("backupModal").classList.add("show");
+    loadBackupInfo();
+  }
+  function closeBackupModal() { if ($("backupModal")) $("backupModal").classList.remove("show"); }
+  function maybeBackupReminder(tasks) {
+    var box = $("backupReminder");
+    if (!box) return;
+    if (!tasks || !tasks.length) { box.hidden = true; return; }
+    var snooze = 0, last = "";
+    try {
+      snooze = Number(localStorage.getItem("tj_backup_snooze") || 0);
+      last = localStorage.getItem("tj_last_export") || "";
+    } catch (err) {}
+    if (Date.now() < snooze) { box.hidden = true; return; }
+    if (last) {
+      var lt = new Date(last).getTime();
+      if (!isNaN(lt) && Date.now() - lt < 14 * 86400000) { box.hidden = true; return; }
+    }
+    function paint(info) {
+      box.innerHTML = "";
+      var text = el("span", "br-text");
+      var lead = document.createElement("b");
+      lead.textContent = last ? ("上次手动备份是 " + backupAgoText(last)) : "还没有手动备份过";
+      text.appendChild(lead);
+      text.appendChild(document.createTextNode(" 任务和复盘只在本站服务器上，自动快照也在同一台服务器；花几秒下载一份放到自己手里更安心。" + (info && info.count ? (" 自动快照：" + info.count + " 份，最新 " + info.latest + "。") : " 自动快照：暂时还没有。")));
+      box.appendChild(text);
+      var go = el("button", "primary", "去备份");
+      go.type = "button";
+      go.addEventListener("click", openBackupModal);
+      box.appendChild(go);
+      var later = el("button", "", "7 天后再提醒");
+      later.type = "button";
+      later.addEventListener("click", function () { snoozeBackup(7); });
+      box.appendChild(later);
+      box.hidden = false;
+    }
+    if (backupInfoCache) paint(backupInfoCache);
+    else api("/api/backup-info").then(function (info) { backupInfoCache = info; paint(info); }).catch(function () { paint(null); });
+  }
+  if ($("openBackup")) $("openBackup").addEventListener("click", openBackupModal);
+  if ($("backupCloseX")) $("backupCloseX").addEventListener("click", closeBackupModal);
+  if ($("backupDone")) $("backupDone").addEventListener("click", closeBackupModal);
+  if ($("backupModal")) $("backupModal").addEventListener("click", function (event) { if (event.target === this) closeBackupModal(); });
+  if ($("backupRestoreBtn")) $("backupRestoreBtn").addEventListener("click", function () {
+    closeBackupModal();
+    if ($("openImport")) $("openImport").click();
+  });
+  ["bkJson", "bkTxt", "bkMd", "bkSnap"].forEach(function (id) {
+    if ($(id)) $(id).addEventListener("click", function () {
+      markBackupDone();
+      toast("已开始下载备份；请把它放到你自己的电脑/网盘里", "ok");
+    });
+  });
+  if (document.querySelectorAll) {
+    Array.prototype.forEach.call(document.querySelectorAll('a[href^="/api/export"], a[href="/api/backup.txt"]'), function (a) {
+      a.addEventListener("click", function () { markBackupDone(); });
+    });
+  }
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && $("backupModal") && $("backupModal").classList.contains("show")) closeBackupModal();
+  });
   /* ---------- 账号设置 ---------- */
   function openAccount() {
     $("pwdMsg").textContent = "";
@@ -13295,6 +13608,46 @@ window.addEventListener("error", function (event) {
     });
   }
   applyFx((function () { try { return localStorage.getItem("tj_fx") || "calm"; } catch (err) { return "calm"; } })(), true);
+  /* ---------- 省流量模式：不拉音频/装饰/搭子轮询，弱网轻量加载 ---------- */
+  var dataSaver = false;
+  function applyDataSaver(on, silent) {
+    dataSaver = !!on;
+    window.__dataSaver = dataSaver;
+    document.body.classList.toggle("data-saver", dataSaver);
+    if ($("datasaverOn")) $("datasaverOn").checked = dataSaver;
+    try { localStorage.setItem("tj_datasaver", dataSaver ? "1" : "0"); } catch (err) {}
+    if (dataSaver) {
+      if (typeof bgmEl !== "undefined" && bgmEl) { try { bgmEl.pause(); } catch (err) {} }
+      if ($("decorLayer")) $("decorLayer").innerHTML = "";
+      if ($("railBuddies") && window.TJ_MULTI) $("railBuddies").textContent = "省流量模式 · 搭子摘要已暂停";
+    } else {
+      if (decorItems && decorItems.length) renderDecor();
+      if (typeof loadSound === "function") loadSound();
+      if (window.TJ_MULTI) { loadBuddySummary(); refreshMailDot(); }
+    }
+    if (!silent && window.TJ_MULTI) api("/api/prefs?datasaver=" + (dataSaver ? "1" : "0")).catch(function () {});
+  }
+  function initDataSaverDefault() {
+    var saved = null;
+    try { saved = localStorage.getItem("tj_datasaver"); } catch (err) {}
+    if (saved === "1" || saved === "0") { applyDataSaver(saved === "1", true); return; }
+    var auto = false;
+    try {
+      var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (c) {
+        var et = String(c.effectiveType || "");
+        auto = !!c.saveData || et === "slow-2g" || et === "2g";
+      }
+    } catch (err) {}
+    applyDataSaver(auto, true);
+  }
+  if ($("datasaverOn")) {
+    $("datasaverOn").addEventListener("change", function () {
+      applyDataSaver(this.checked);
+      toast(this.checked ? "已切到省流量模式：不加载音效与装饰，减少请求" : "已恢复完整加载", "ok");
+    });
+  }
+  initDataSaverDefault();
   /* ---------- 声音 ---------- */
   var sound = {
     sfx: localStorage.getItem("tj_sfx") !== "0",
@@ -13611,6 +13964,7 @@ window.addEventListener("error", function (event) {
   });
 
   function loadSound() {
+    if (window.__dataSaver) return Promise.resolve(); // 省流量：不拉取音频
     return api("/api/audio").then(function (data) {
       sound.clickUrl = data.click ? "/audio?kind=click&v=" + Date.now() : "";
       sound.bgmUrl = data.bgm ? "/audio?kind=bgm&v=" + Date.now() : "";
