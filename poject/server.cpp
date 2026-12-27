@@ -1059,6 +1059,60 @@ void saveMemos(const std::string& dataPath, const std::vector<MemoItem>& items) 
         out << item.id << "\t" << item.at << "\t" << item.mood << "\t" << memoEscape(item.text) << "\n";
     }
 }
+// ---------------- 分享图片临时链接（自动过期 + 可撤回；仅上传的分享图，不涉及任务数据） ----------------
+struct ShareImageLink { std::string token, owner, file; std::int64_t createdAt = 0, expiresAt = 0; int views = 0; };
+std::string shareImagesDir(const std::string& baseDir) { return baseDir + TJ_SEP + "share_images"; }
+std::string shareLinksFile(const std::string& baseDir) { return shareImagesDir(baseDir) + TJ_SEP + "links.txt"; }
+std::string formatUnixMinute(std::int64_t ts) {
+    std::time_t t = static_cast<std::time_t>(ts);
+    std::tm tm{};
+#ifdef _WIN32
+    localtime_s(&tm, &t);
+#else
+    localtime_r(&t, &tm);
+#endif
+    char buf[32];
+    std::snprintf(buf, sizeof(buf), "%04d-%02d-%02d %02d:%02d", tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min);
+    return std::string(buf);
+}
+std::vector<ShareImageLink> loadShareLinks(const std::string& baseDir) {
+    std::vector<ShareImageLink> links;
+    std::ifstream in(shareLinksFile(baseDir));
+    std::string line;
+    while (std::getline(in, line)) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.empty()) continue;
+        std::vector<std::string> parts;
+        std::size_t start = 0;
+        for (int i = 0; i < 6; ++i) {
+            std::size_t tab = line.find('\t', start);
+            if (tab == std::string::npos) { parts.push_back(line.substr(start)); start = line.size(); break; }
+            parts.push_back(line.substr(start, tab - start));
+            start = tab + 1;
+        }
+        if (start < line.size()) parts.push_back(line.substr(start));
+        if (parts.size() < 6) continue;
+        ShareImageLink link;
+        link.token = parts[0]; link.owner = parts[1];
+        try { link.createdAt = std::stoll(parts[2]); link.expiresAt = std::stoll(parts[3]); link.views = std::stoi(parts[4]); } catch (...) { continue; }
+        link.file = parts[5];
+        if (link.token.empty() || link.file.empty()) continue;
+        links.push_back(link);
+    }
+    return links;
+}
+void saveShareLinks(const std::string& baseDir, const std::vector<ShareImageLink>& links) {
+    ensureDir(shareImagesDir(baseDir));
+    ScopedFileLock lock(shareLinksFile(baseDir));
+    std::ofstream out(shareLinksFile(baseDir));
+    for (const ShareImageLink& l : links) out << l.token << "\t" << l.owner << "\t" << l.createdAt << "\t" << l.expiresAt << "\t" << l.views << "\t" << l.file << "\n";
+}
+std::string shareLinkJson(const ShareImageLink& l, std::int64_t now) {
+    const std::int64_t left = l.expiresAt > now ? l.expiresAt - now : 0;
+    return std::string("{\"token\":\"") + jsonEscape(l.token) + "\",\"url\":\"/s/" + jsonEscape(l.token) + ".png\",\"createdAt\":" +
+           std::to_string(l.createdAt) + ",\"expiresAt\":" + std::to_string(l.expiresAt) + ",\"expiresIn\":" + std::to_string(left) +
+           ",\"expiresLabel\":\"" + jsonEscape(formatUnixMinute(l.expiresAt)) + "\",\"views\":" + std::to_string(l.views) + "}";
+}
 std::string memoJson(const MemoItem& item) {
     return std::string("{\"id\":\"") + jsonEscape(item.id) + "\",\"at\":\"" + jsonEscape(item.at) +
            "\",\"mood\":\"" + jsonEscape(item.mood) + "\",\"text\":\"" + jsonEscape(item.text) + "\"}";
@@ -1541,7 +1595,7 @@ int main(int argc, char* argv[]) {
                 }
             }
         }
-        const bool publicPath = (path == "/login" || path == "/register" || path == "/recover" || path == "/privacy" || path == "/plans" || path == "/share" || path == "/sitemap.xml" || path == "/robots.txt" || path == "/manifest.webmanifest" || path == "/icon.svg" || path == "/favicon.ico" || path == "/api/client-error" ||
+        const bool publicPath = (path == "/login" || path == "/register" || path == "/recover" || path == "/privacy" || path == "/plans" || path == "/share" || path.rfind("/s/", 0) == 0 || path == "/sitemap.xml" || path == "/robots.txt" || path == "/manifest.webmanifest" || path == "/icon.svg" || path == "/favicon.ico" || path == "/api/client-error" ||
                                  path == "/app.css" || path == "/app.js" || path == "/sw.js" || path == "/api/config" ||
                                  path == "/api/login" || path == "/api/register" ||
                                  path == "/api/recover" || path == "/api/recover/question");
@@ -1754,6 +1808,37 @@ self.addEventListener("fetch", function (event) {
         } else if (path == "/icon.svg") {
             respond(client, 200, "OK", "image/svg+xml; charset=utf-8",
                     "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><rect width=\"512\" height=\"512\" rx=\"96\" fill=\"#fbf6ea\"/><rect x=\"40\" y=\"40\" width=\"432\" height=\"432\" rx=\"64\" fill=\"#fffdf4\" stroke=\"#a83a2a\" stroke-width=\"14\"/><path d=\"M132 176h248M132 256h248M132 336h160\" stroke=\"#8c2f22\" stroke-width=\"26\" stroke-linecap=\"round\"/><rect x=\"332\" y=\"330\" width=\"84\" height=\"84\" rx=\"16\" fill=\"none\" stroke=\"#a83a2a\" stroke-width=\"14\" transform=\"rotate(-8 374 372)\"/><circle cx=\"152\" cy=\"112\" r=\"12\" fill=\"#d39a3c\"/></svg>");
+        } else if (path.rfind("/s/", 0) == 0) {
+            // 公开临时分享图：/s/<token>.png（到期 410、撤回/不存在 404；不暴露任何任务数据）
+            std::string token = path.substr(3);
+            const std::size_t dot = token.find('.');
+            if (dot != std::string::npos) token = token.substr(0, dot);
+            bool safe = !token.empty() && token.size() <= 64;
+            for (char c : token) {
+                if (!(std::isalnum(static_cast<unsigned char>(c)) || c == '-' || c == '_')) { safe = false; break; }
+            }
+            const std::int64_t now = nowSeconds();
+            std::vector<ShareImageLink> links = loadShareLinks(baseDir);
+            if (!safe) {
+                respond(client, 404, "Not Found", "text/html; charset=utf-8", "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>链接不存在</title></head><body>链接不存在。</body></html>");
+            } else {
+                int found = -1;
+                for (std::size_t i = 0; i < links.size(); ++i) if (links[i].token == token) { found = static_cast<int>(i); break; }
+                if (found < 0) {
+                    respond(client, 404, "Not Found", "text/html; charset=utf-8", "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>链接不存在或已撤回</title></head><body style=\"font:16px KaiTi,serif;background:#e8dcc4;text-align:center;padding:40px\"><h2>这个分享链接不存在，或已被撤回</h2><p>可以找分享的人再要一张。</p></body></html>");
+                } else if (links[static_cast<std::size_t>(found)].expiresAt <= now) {
+                    respond(client, 410, "Gone", "text/html; charset=utf-8", "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>链接已过期</title></head><body style=\"font:16px KaiTi,serif;background:#e8dcc4;text-align:center;padding:40px\"><h2>这个分享链接已经过期了</h2><p>临时链接会按设置自动失效；想再看这张图，可以找分享的人重新生成。</p></body></html>");
+                } else {
+                    std::string bytes;
+                    if (!readFileBytes(shareImagesDir(baseDir) + TJ_SEP + links[static_cast<std::size_t>(found)].file, bytes) || bytes.empty()) {
+                        respond(client, 404, "Not Found", "text/html; charset=utf-8", "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>图片不存在</title></head><body>图片已经不在啦。</body></html>");
+                    } else {
+                        links[static_cast<std::size_t>(found)].views += 1;
+                        saveShareLinks(baseDir, links);
+                        respond(client, 200, "OK", "image/png", bytes, "Content-Disposition: inline; filename=\"taskjournal-share.png\"\r\nX-Robots-Tag: noindex, nofollow\r\n");
+                    }
+                }
+            }
         } else if (path == "/plans") {
             respond(client, 200, "OK", "text/html; charset=utf-8", kPlansHtml);
         } else if (path == "/share") {
@@ -3398,6 +3483,58 @@ self.addEventListener("fetch", function (event) {
             }
             respond(client, 200, "OK", "text/markdown", md.str(),
                     "Content-Disposition: attachment; filename=tasks.md\r\n");
+        } else if (path == "/api/export.txt") {
+            // 人类可读的纯文本备份：任务 + 子任务 + 备注 + 今日复盘 + 随手记（不含附件/图片二进制）
+            std::ostringstream tx;
+            tx << "任务手账 · 文字备份\n";
+            tx << "导出时间：" << nowText() << "\n";
+            tx << "说明：这是一份纯文本备份，不含附件/图片；可直接复制到备忘录，或留作底稿。\n\n";
+            const std::vector<Task> all = manager.sorted(SortMode::Id);
+            const char* groups[2][2] = {{"【未完成】\n", "- [ ] "}, {"【已完成】\n", "- [x] "}};
+            for (int done = 0; done < 2; ++done) {
+                bool header = false;
+                for (const Task& task : all) {
+                    if (isFutureRepeatHidden(task, localDateString())) continue;
+                    if ((done == 1) != task.done) continue;
+                    if (!header) { tx << groups[done][0]; header = true; }
+                    tx << groups[done][1] << task.title;
+                    tx << "（" << priorityText(task.priority);
+                    if (!task.repeat.empty()) tx << " · 重复：" << task.repeat;
+                    else {
+                        if (!task.due.empty()) tx << " · 截止：" << task.due;
+                        if (!task.target.empty()) tx << " · 目标：" << task.target;
+                    }
+                    if (!task.tags.empty()) {
+                        tx << " · 标签：";
+                        for (std::size_t ti = 0; ti < task.tags.size(); ++ti) { if (ti) tx << " "; tx << "#" << task.tags[ti]; }
+                    }
+                    if (!task.doneAt.empty()) tx << " · 完成于：" << task.doneAt;
+                    tx << "）\n";
+                    for (const SubTask& sub : task.subs) tx << "    " << (sub.done ? "[x] " : "[ ] ") << sub.title << "\n";
+                    if (!task.notes.empty()) tx << "    备注：" << task.notes << "\n";
+                }
+                if (header) tx << "\n";
+            }
+            std::vector<Review> reviews = loadReviews(reviewsPath(dataPath));
+            std::sort(reviews.begin(), reviews.end(), [](const Review& a, const Review& b) { return a.date > b.date; });
+            if (!reviews.empty()) {
+                tx << "【今日复盘 / 心情】\n";
+                for (const Review& r : reviews) {
+                    tx << r.date << (r.mood.empty() ? "" : "  " + r.mood) << "\n";
+                    if (!r.text.empty()) tx << r.text << "\n";
+                    tx << "\n";
+                }
+            }
+            std::vector<MemoItem> memos = loadMemos(dataPath);
+            if (!memos.empty()) {
+                tx << "【随手记 / 碎碎念】\n";
+                for (const MemoItem& m : memos) {
+                    tx << m.at << (m.mood.empty() ? "" : "  [" + m.mood + "]") << "\n";
+                    tx << m.text << "\n\n";
+                }
+            }
+            respond(client, 200, "OK", "text/plain", tx.str(),
+                    "Content-Disposition: attachment; filename=taskjournal-text-backup.txt\r\n");
         } else if (path == "/api/detach") {
             int id = 0;
             if (!parseInt(queryValue(query, "id"), id)) {
@@ -3678,6 +3815,81 @@ self.addEventListener("fetch", function (event) {
             } else {
                 respond(client, 200, "OK", mimeOf(name), data,
                         mediaHeaders(extensionOf(name), name, false));
+            }
+        } else if (path == "/api/share-image" || path == "/api/share-image/revoke" || path == "/api/share-image/list") {
+            if (multiUser && currentUser.empty()) {
+                respond(client, 401, "Unauthorized", "application/json", errorJson("login required"));
+            } else {
+                const std::string owner = currentUser.empty() ? std::string("local") : currentUser;
+                std::int64_t now = nowSeconds();
+                std::vector<ShareImageLink> links = loadShareLinks(baseDir);
+                if (path == "/api/share-image") {
+                    const std::string body = readBody(client, request, contentLengthOf(request));
+                    int ttl = 86400;
+                    parseInt(queryValue(query, "ttl"), ttl);
+                    const std::string pngSig = std::string("\x89PNG\r\n\x1a\n", 8);
+                    if (body.size() < 8) {
+                        respond(client, 400, "Bad Request", "application/json", errorJson("empty image"));
+                    } else if (body.size() > 8u * 1024u * 1024u) {
+                        respond(client, 413, "Payload Too Large", "application/json", errorJson("图片超过 8MB"));
+                    } else if (body.compare(0, pngSig.size(), pngSig) != 0) {
+                        respond(client, 415, "Unsupported Media Type", "application/json", errorJson("只支持 PNG 图片"));
+                    } else if (ttl != 3600 && ttl != 86400 && ttl != 604800) {
+                        respond(client, 400, "Bad Request", "application/json", errorJson("有效期只能是 1 小时 / 24 小时 / 7 天"));
+                    } else {
+                        ensureDir(shareImagesDir(baseDir));
+                        // 顺手清理过期的链接与文件
+                        std::vector<ShareImageLink> kept;
+                        for (const ShareImageLink& l : links) {
+                            if (l.expiresAt <= now) { std::remove((shareImagesDir(baseDir) + TJ_SEP + l.file).c_str()); }
+                            else kept.push_back(l);
+                        }
+                        std::string token = randomToken().substr(0, 24);
+                        bool clash = true;
+                        for (int guard = 0; guard < 8 && clash; ++guard) {
+                            clash = false;
+                            for (const ShareImageLink& l : kept) if (l.token == token) { clash = true; break; }
+                            if (clash) token = randomToken().substr(0, 24);
+                        }
+                        const std::string file = token + ".png";
+                        if (!writeFileBytes(shareImagesDir(baseDir) + TJ_SEP + file, body)) {
+                            respond(client, 500, "Internal Server Error", "application/json", errorJson("图片没存上"));
+                        } else {
+                            ShareImageLink link;
+                            link.token = token; link.owner = owner; link.file = file;
+                            link.createdAt = now; link.expiresAt = now + ttl; link.views = 0;
+                            kept.push_back(link);
+                            saveShareLinks(baseDir, kept);
+                            respond(client, 200, "OK", "application/json", std::string("{\"ok\":true,\"link\":") + shareLinkJson(link, now) + "}");
+                        }
+                    }
+                } else if (path == "/api/share-image/revoke") {
+                    const std::string token = trim(queryValue(query, "token"));
+                    bool found = false;
+                    for (auto it = links.begin(); it != links.end(); ++it) {
+                        if (it->token == token && it->owner == owner) {
+                            std::remove((shareImagesDir(baseDir) + TJ_SEP + it->file).c_str());
+                            links.erase(it);
+                            found = true;
+                            break;
+                        }
+                    }
+                    if (found) saveShareLinks(baseDir, links);
+                    respond(client, found ? 200 : 404, found ? "OK" : "Not Found", "application/json", found ? "{\"ok\":true}" : errorJson("link not found"));
+                } else {
+                    // list：只返回当前账号仍有效的链接
+                    std::ostringstream out;
+                    out << "{\"items\":[";
+                    bool first = true;
+                    for (const ShareImageLink& l : links) {
+                        if (l.owner != owner || l.expiresAt <= now) continue;
+                        if (!first) out << ",";
+                        first = false;
+                        out << shareLinkJson(l, now);
+                    }
+                    out << "]}";
+                    respond(client, 200, "OK", "application/json", out.str());
+                }
             }
         } else if (path == "/api/attach") {
             int id = 0;

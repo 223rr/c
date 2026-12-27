@@ -4147,6 +4147,45 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .viewbar > .field:nth-child(3) { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; }
   #groupSeg button { font-size: 13px; padding: 4px 9px; }
   .foot-actions { flex-wrap: wrap; row-gap: 4px; }
+
+  /* ================= 导出前确认 / 临时有效期链接 / 批量导出 ================= */
+  .ec-modal { max-width: 520px; }
+  .ec-list { margin: 8px 0 10px; padding: 0; list-style: none; }
+  .ec-list li { position: relative; padding: 6px 0 6px 18px; font-size: 13px; line-height: 1.65; color: #463a2c; border-bottom: 1px dashed #ece2cc; }
+  .ec-list li::before { content: "·"; position: absolute; left: 4px; color: var(--red); font-weight: 900; }
+  .ec-risk { margin: 8px 0 10px; padding: 9px 12px; border: 1px dashed #E3C7AD; border-radius: 9px; background: #FBF3E7; font-size: 12.5px; color: #7a5636; line-height: 1.7; }
+  .ec-risk[hidden] { display: none; }
+  .ec-risk b { display: block; margin-bottom: 2px; color: #7a4a2a; }
+  .ec-risk ul { margin: 3px 0 0; padding-left: 18px; }
+  .ec-risk li { margin: 2px 0; }
+  .ec-tick { margin: 8px 0 4px; font-size: 13px; line-height: 1.65; align-items: flex-start; }
+  .ec-tick input { margin-top: 4px; }
+  .ec-actions { margin-top: 12px; }
+  .ec-actions .stats-btn { min-height: 38px; }
+  .sh-temp { margin-top: 14px; padding-top: 10px; border-top: 1px dashed #E0D2B4; }
+  .sh-temp .hint { font-size: 12px; margin: 4px 0 6px; }
+  .sh-temp-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .sh-temp-row select { font: inherit; font-size: 12.5px; color: #5c503f; background: #FFFDF7; border: 1px solid #D9CDB4; border-radius: 8px; padding: 6px 8px; }
+  .sh-link-box { margin-top: 8px; padding: 8px 10px; border: 1px dashed #D8C9A8; border-radius: 9px; background: #FBF6EA; }
+  .sh-link-box[hidden] { display: none; }
+  .sh-link-box input { width: 100%; box-sizing: border-box; font: inherit; font-size: 12px; color: #463a2c; background: #FFFDF7; border: 1px solid #E3D6BA; border-radius: 7px; padding: 6px 8px; margin-bottom: 6px; }
+  .sh-link-box .hint { margin: 4px 0 0; }
+  .sh-btn.danger { color: #9a4a35; border-color: #E3C4B6; }
+  .sh-link-list { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .sh-link-item { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; color: #6d6250; background: #FBF6EA; border: 1px solid #EDE2CB; border-radius: 8px; padding: 6px 8px; }
+  .sh-link-item .sl-meta { flex: 1 1 auto; min-width: 0; line-height: 1.5; }
+  .sh-link-item button { font: inherit; font-size: 11.5px; color: var(--ink); background: #FFFDF7; border: 1px solid #D9CDB4; border-radius: 999px; padding: 2px 9px; cursor: pointer; }
+  .sh-link-item button:hover { color: var(--red); border-color: var(--red); }
+  .weekly-batch, .weekly-text-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; color: var(--ink-soft); }
+  .weekly-batch label { display: inline-flex; align-items: center; gap: 5px; }
+  .weekly-text-row .tape-btn { font-size: 12px; padding: 4px 10px; }
+  .report-export-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-top: 10px; font-size: 12px; color: var(--ink-soft); }
+  .report-export-row .re-label { font-size: 11.5px; color: var(--ink-muted); letter-spacing: .08em; }
+  .report-export-row .tape-btn { font-size: 12px; padding: 4px 10px; }
+  @media (max-width: 640px) {
+    .sh-temp-row select { flex: 1 1 auto; }
+    .report-export-row .tape-btn { font-size: 11.5px; }
+  }
 </style>
 </head>
 <body>
@@ -4230,6 +4269,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         <button type="button" id="openImport"><span class="ico"><svg class="mi"><use href="#i-inbox"/></svg></span>导入任务</button>
         <a href="/api/export.md"><span class="ico"><svg class="mi"><use href="#i-file"/></svg></span>导出文字稿（.md）</a>
         <a href="/api/export.json"><span class="ico"><svg class="mi"><use href="#i-save"/></svg></span>导出备份文件（.json）</a>
+        <a href="/api/export.txt"><span class="ico"><svg class="mi"><use href="#i-file"/></svg></span>导出纯文本备份（.txt）</a>
         <a href="/api/backup.txt"><span class="ico"><svg class="mi"><use href="#i-clock"/></svg></span>下载每日备份（.txt）</a>
         <a href="/api/export.ics"><span class="ico"><svg class="mi"><use href="#i-clock"/></svg></span>导入到系统日历（.ics）</a>
       </div>
@@ -5112,6 +5152,15 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         <button type="button" class="tape-btn" id="weeklyShare" hidden>分享给朋友</button>
         <button type="button" class="tape-btn" id="weeklyDownload">保存图片</button>
       </div>
+      <div class="weekly-batch">
+        <label>批量导出 <select id="weeklyBatchN" class="mini-select" aria-label="批量导出周数"><option value="4">最近 4 周</option><option value="8">最近 8 周</option><option value="12">最近 12 周</option></select></label>
+        <button type="button" class="tape-btn" id="weeklyBatchBtn">导出 ZIP</button>
+        <label class="sh-check"><input type="checkbox" id="weeklyBatchSafe" checked> 批量不含复盘原文</label>
+      </div>
+      <div class="weekly-text-row">
+        <button type="button" class="tape-btn" id="weeklyCopyText">复制文字版周报</button>
+        <button type="button" class="tape-btn" id="weeklyExportTxt">下载文字稿</button>
+      </div>
     </div>
     <div class="actions-row center" style="margin-top:12px">
       <button type="button" class="tape-btn" id="weeklyDone">收好</button>
@@ -5159,7 +5208,13 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         <p class="report-note">这些只是你自己的记录，不是心理测评。如果持续很难受，可以找信任的人聊聊，或联系学校心理中心。</p>
       </div>
     </div>
-    <div class="actions-row report-actions">
+    <div class="report-export-row" id="reportExportRow">
+      <span class="re-label">导出</span>
+      <button type="button" class="tape-btn" id="reportPng">导出本月图片</button>
+      <select id="reportBatchN" class="mini-select" aria-label="批量月数"><option value="3">最近 3 个月</option><option value="6">最近 6 个月</option></select>
+      <button type="button" class="tape-btn" id="reportBatch">批量导出月报 ZIP</button>
+      <button type="button" class="tape-btn" id="reportCopyText">复制文字版月报</button>
+    </div>    <div class="actions-row report-actions">
       <button type="button" class="stats-btn ghost" id="reportShare">做成月报卡片</button>
       <button type="button" class="stats-btn primary" id="reportDone">收好</button>
     </div>
@@ -5211,6 +5266,21 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     </div>
     <div class="memo-list-head"><b>最近写下的</b><span class="muted" id="memoCount"></span></div>
     <div class="memo-list" id="memoList"><div class="memo-empty">还没有写下的小情绪或碎碎念。<br>不一定要有事才写，写一句“今天有点累”也可以。</div></div>
+  </div>
+</div>
+<div class="modal-backdrop" id="exportConfirm" role="dialog" aria-modal="true" aria-labelledby="ecTitle">
+  <div class="modal ec-modal">
+    <button class="close stats-close" id="ecClose" type="button" aria-label="取消导出">×</button>
+    <h2 id="ecTitle">导出前，再确认一次</h2>
+    <p class="hint" id="ecLead"></p>
+    <ul class="ec-list" id="ecList"></ul>
+    <div class="ec-risk" id="ecRisk" hidden></div>
+    <label class="sh-check ec-tick"><input type="checkbox" id="ecAgree"> <span id="ecAgreeText">我已看过要导出的内容，确认里面没有不想让别人看到的信息</span></label>
+    <div class="form-err" id="ecErr" hidden></div>
+    <div class="actions-row ec-actions">
+      <button type="button" class="cancel" id="ecCancel">返回再改改</button>
+      <button type="button" class="stats-btn primary" id="ecGo" disabled>确认导出</button>
+    </div>
   </div>
 </div>
 <div class="modal-backdrop" id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
@@ -5318,7 +5388,27 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
           <button type="button" class="sh-btn ghost" id="shCopyPost">复制文案，准备发布</button>
         </div>
       </div>
-      <div class="sh-buddy-box">
+      <div class="sh-temp" id="shTempBox">
+        <div class="sh-sec">临时链接（可选，会自动过期）</div>
+        <p class="hint">想把图发给别人、又不想留在对方相册里？可以把<strong>刚生成的这张图</strong>临时放到一个链接上：到期自动失效，也可以随时撤回。不生成链接就只保存在你的设备上，不上传。</p>
+        <div class="sh-temp-row">
+          <select id="shTtl" aria-label="链接有效期">
+            <option value="3600">1 小时后失效</option>
+            <option value="86400" selected>24 小时后失效</option>
+            <option value="604800">7 天后失效</option>
+          </select>
+          <button type="button" class="sh-btn ghost" id="shMakeLink">生成临时链接</button>
+        </div>
+        <div class="sh-link-box" id="shLinkBox" hidden>
+          <input type="text" id="shLinkUrl" readonly aria-label="临时分享链接">
+          <div class="sh-actions">
+            <button type="button" class="sh-btn ghost" id="shCopyLink">复制链接</button>
+            <button type="button" class="sh-btn danger" id="shRevokeLink">撤回这个链接</button>
+          </div>
+          <p class="hint" id="shLinkMeta"></p>
+        </div>
+        <div class="sh-link-list" id="shLinkList"></div>
+      </div>      <div class="sh-buddy-box">
         <div class="sh-sec">发给搭子（可选）</div>
         <p class="hint">只发给你选的搭子，不会公开；<b>图片不会随信寄出</b>，需要你自己保存后发送。同一搭子每天一封。</p>
         <div class="sh-buddy-list" id="shBuddyList"></div>
@@ -7876,6 +7966,95 @@ window.addEventListener("error", function (event) {
       }).join("") + '</div>';
     }
   }
+  // 用分享卡片绘制引擎生成「干净统计版」月报：数据版 + 公开匿名 + 固定寄语，不带任务标题/复盘原文
+  function reportRenderMonthUrl(mk) {
+    var oldState = shState, oldReal = shReal;
+    try {
+      shState = {
+        step: 4, kind: "month", tag: "daily", tpl: "data", priv: "public", anon: true,
+        edits: { title: "", highlight: "", quote: "这个月，按自己的节奏来。", nick: "" },
+        copyBatch: 0, selectedCopy: 0, copyDraft: { title: "", body: "", tags: "" },
+        mood: "", posted: false, buddy: "", wm: true, longImage: false, monthKey: mk
+      };
+      shReal = shBuildReal(reportRaw.tasks, reportRaw.stats, reportRaw.reviews);
+      return shDrawExport();
+    } finally {
+      shState = oldState;
+      shReal = oldReal;
+    }
+  }
+  function reportTextReport() {
+    if (!reportRaw) return "";
+    var r = shBuildMonth(reportRaw.tasks, reportRaw.stats, reportRaw.reviews, reportMonth);
+    var lines = [];
+    lines.push("任务手账 · 月报文字版");
+    lines.push(r.dateLabel);
+    lines.push("本月完成 " + r.totalDone + " 件小事 · " + r.activeDays + " 天有记录 · 写下小记 " + r.reviewDays + " 天" + (gentleStats ? "" : (" · 本月最长连续 " + r.bestStreak + " 天")));
+    lines.push("");
+    if (r.moodDays) {
+      var moods = Object.keys(r.moodCounts).sort(function (a, b) { return r.moodCounts[b] - r.moodCounts[a]; });
+      lines.push("心情：" + moods.map(function (k) { return (MOOD_NAMES[k] || k) + " " + r.moodCounts[k] + " 次"; }).join(" · "));
+    } else {
+      lines.push("心情：这个月还没有记录心情");
+    }
+    if (r.topWords.length) lines.push("最常提到的词：" + r.topWords.map(function (w) { return w.name + "×" + w.count; }).join("  "));
+    if (r.topTags.length) lines.push("常做的事：" + r.topTags.map(function (t) { return "#" + t.name + "×" + t.count; }).join("  "));
+    lines.push("");
+    lines.push("这个月写下的句子：");
+    var q = r.monthReviews.filter(function (x) { return (x.text || "").trim(); });
+    if (q.length) q.forEach(function (x) { lines.push("  " + x.date.slice(5) + " " + (x.mood || "") + " " + (MOOD_NAMES[x.mood] || "") + "：" + x.text.trim()); });
+    else lines.push("  （这个月还没有写下句子）");
+    lines.push("");
+    lines.push("—— 这些只是你自己的记录，不评判，也不和谁比较。");
+    return lines.join("\n");
+  }
+  function reportExportPngConfirm() {
+    if (!reportRaw) return;
+    openExportConfirm({
+      title: "导出本月月报图片前，再确认一次",
+      lead: "这张「统计版」月报只包含数字与节奏，不包含任务标题、复盘原文或心情原文；图片会保存到本地。",
+      items: [
+        "月份：" + $("reportMonthLabel").textContent,
+        "图片：1080×1440 PNG · 数据版 · 公开匿名（普通的一天）",
+        "包含：本月完成数 / 有记录的天数 / 写下小记的天数、几段完成节奏、固定寄语",
+        "不含：任务标题、复盘句子、情绪原文、账号名、定位"
+      ],
+      risks: ["统计数字本身也可能透露作息；要不要发出去，由你决定。", "图片保存后可被转发，发出去后无法撤回。"],
+      agreeText: "我确认要导出这张只有统计的月报图片",
+      goText: "确认导出月报 PNG"
+    }, function () {
+      triggerDownload("任务手账月报-" + reportMonth + ".png", reportRenderMonthUrl(reportMonth));
+      toast("本月月报图片已导出", "ok");
+    });
+  }
+  function reportBatchConfirm() {
+    if (!reportRaw) return;
+    var n = Number($("reportBatchN").value) || 3;
+    var base = reportMonth;
+    openExportConfirm({
+      title: "批量导出 " + n + " 张月报前，再确认一次",
+      lead: "以当前查看的月份为终点，往前 " + n + " 个月各生成一张统计版月报图片，打包 ZIP 下载（不上传服务器）。",
+      items: [
+        "范围：" + n + " 个月（含 " + base + "）",
+        "图片：1080×1440 PNG · 数据版 · 公开匿名",
+        "只含统计与节奏：不含任务标题、复盘原文、心情原文",
+        "打包：ZIP 下载到本机"
+      ],
+      risks: ["统计数字也可能透露作息；请确认可以导出。", "ZIP 里的图片可被转发，发出去后无法撤回。"],
+      agreeText: "我确认批量导出这 " + n + " 个月的统计版月报",
+      goText: "确认导出 ZIP"
+    }, function () {
+      var files = [];
+      var parts = base.split("-");
+      for (var i = n - 1; i >= 0; i--) {
+        var d = new Date(Number(parts[0]), Number(parts[1]) - 1 - i, 1);
+        var mk = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+        files.push({ name: "taskjournal-month-" + mk + ".png", data: dataUrlToBytes(reportRenderMonthUrl(mk)) });
+      }
+      downloadZip("任务手账-月报-" + n + "个月.zip", files);
+      toast("已导出 " + n + " 个月月报 PNG（ZIP）", "ok");
+    });
+  }
   function reportBind() {
     if (!$("reportModal")) return;
     $("reportCloseX").addEventListener("click", function () { $("reportModal").classList.remove("show"); });
@@ -7887,6 +8066,12 @@ window.addEventListener("error", function (event) {
       if (!reportRaw) return;
       $("reportModal").classList.remove("show");
       openShareCard("month", reportMonth);
+    });
+    if ($("reportPng")) $("reportPng").addEventListener("click", reportExportPngConfirm);
+    if ($("reportBatch")) $("reportBatch").addEventListener("click", reportBatchConfirm);
+    if ($("reportCopyText")) $("reportCopyText").addEventListener("click", function () {
+      if (!reportRaw) return;
+      copyText(reportTextReport(), "月报文字版已复制，可直接贴到备忘录");
     });
     if ($("reportEmptyCta")) {
       $("reportEmptyCta").addEventListener("click", function () {
@@ -8849,6 +9034,134 @@ window.addEventListener("error", function (event) {
     if (modal) modal.scrollTop = 0;
   }
 
+  /* ---------- 导出前确认 / 下载 / ZIP 工具 ---------- */
+  var ecCallback = null;
+  function openExportConfirm(opts, onConfirm) {
+    if (!$("exportConfirm")) { if (typeof onConfirm === "function") onConfirm(); return; }
+    ecCallback = onConfirm;
+    $("ecTitle").textContent = opts.title || "导出前，再确认一次";
+    $("ecLead").textContent = opts.lead || "";
+    var list = $("ecList");
+    list.innerHTML = "";
+    (opts.items || []).forEach(function (text) {
+      var li = document.createElement("li");
+      li.textContent = text;
+      list.appendChild(li);
+    });
+    var riskBox = $("ecRisk");
+    riskBox.innerHTML = "";
+    var risks = opts.risks || [];
+    riskBox.hidden = !risks.length;
+    if (risks.length) {
+      var h = document.createElement("b");
+      h.textContent = opts.riskTitle || "先看看这些提醒";
+      riskBox.appendChild(h);
+      var ul = document.createElement("ul");
+      risks.forEach(function (text) {
+        var li = document.createElement("li");
+        li.textContent = text;
+        ul.appendChild(li);
+      });
+      riskBox.appendChild(ul);
+    }
+    $("ecAgree").checked = false;
+    $("ecGo").disabled = true;
+    $("ecAgreeText").textContent = opts.agreeText || "我已看过要导出的内容，确认里面没有不想让别人看到的信息";
+    $("ecGo").textContent = opts.goText || "确认导出";
+    $("ecErr").hidden = true;
+    $("exportConfirm").classList.add("show");
+  }
+  function closeExportConfirm() {
+    if ($("exportConfirm")) $("exportConfirm").classList.remove("show");
+    ecCallback = null;
+  }
+  if ($("ecAgree")) $("ecAgree").addEventListener("change", function () { if ($("ecGo")) $("ecGo").disabled = !this.checked; });
+  if ($("ecGo")) {
+    $("ecGo").addEventListener("click", function () {
+      if (!$("ecAgree").checked) return;
+      var cb = ecCallback;
+      closeExportConfirm();
+      if (typeof cb === "function") cb();
+    });
+  }
+  if ($("ecClose")) $("ecClose").addEventListener("click", closeExportConfirm);
+  if ($("ecCancel")) $("ecCancel").addEventListener("click", closeExportConfirm);
+  if ($("exportConfirm")) $("exportConfirm").addEventListener("click", function (event) { if (event.target === this) closeExportConfirm(); });
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && $("exportConfirm") && $("exportConfirm").classList.contains("show")) closeExportConfirm();
+  });
+
+  function triggerDownload(name, href) {
+    var a = document.createElement("a");
+    a.download = name;
+    a.href = href;
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+  function saveBlobFile(name, blob) {
+    var U = window.URL || window.webkitURL;
+    if (window.navigator && window.navigator.msSaveBlob) { window.navigator.msSaveBlob(blob, name); return; }
+    if (!U || !U.createObjectURL) { toast("这个浏览器不支持直接下载，请换一个浏览器", "err"); return; }
+    var url = U.createObjectURL(blob);
+    triggerDownload(name, url);
+    setTimeout(function () { try { U.revokeObjectURL(url); } catch (err) {} }, 5000);
+  }
+  function dataUrlToBytes(url) {
+    var text = String(url || "");
+    var at = text.indexOf(",");
+    var bin = atob(at >= 0 ? text.slice(at + 1) : text);
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  var ZIP_CRC_TABLE = (function () {
+    var table = [];
+    for (var n = 0; n < 256; n++) {
+      var c = n;
+      for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      table[n] = c >>> 0;
+    }
+    return table;
+  })();
+  function zipCrc32(bytes) {
+    var c = 0xFFFFFFFF;
+    for (var i = 0; i < bytes.length; i++) c = ZIP_CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+  function zipPush16(arr, n) { arr.push(n & 255, (n >>> 8) & 255); }
+  function zipPush32(arr, n) { arr.push(n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255); }
+  function makeZipBlob(files) {
+    var enc = new TextEncoder();
+    var now = new Date();
+    var dosTime = ((now.getHours() & 31) << 11) | ((now.getMinutes() & 63) << 5) | ((Math.floor(now.getSeconds() / 2)) & 31);
+    var dosDate = (((now.getFullYear() - 1980) & 127) << 9) | (((now.getMonth() + 1) & 15) << 5) | (now.getDate() & 31);
+    var parts = [], central = [], offset = 0;
+    files.forEach(function (f) {
+      var nameBytes = enc.encode(f.name);
+      var data = f.data;
+      var crc = zipCrc32(data);
+      var lh = [];
+      zipPush32(lh, 0x04034b50); zipPush16(lh, 20); zipPush16(lh, 0x0800); zipPush16(lh, 0); zipPush16(lh, dosTime); zipPush16(lh, dosDate);
+      zipPush32(lh, crc); zipPush32(lh, data.length); zipPush32(lh, data.length); zipPush16(lh, nameBytes.length); zipPush16(lh, 0);
+      parts.push(new Uint8Array(lh), nameBytes, data);
+      var ch = [];
+      zipPush32(ch, 0x02014b50); zipPush16(ch, 20); zipPush16(ch, 20); zipPush16(ch, 0x0800); zipPush16(ch, 0); zipPush16(ch, dosTime); zipPush16(ch, dosDate);
+      zipPush32(ch, crc); zipPush32(ch, data.length); zipPush32(ch, data.length); zipPush16(ch, nameBytes.length);
+      zipPush16(ch, 0); zipPush16(ch, 0); zipPush16(ch, 0); zipPush16(ch, 0); zipPush32(ch, 0); zipPush32(ch, offset);
+      central.push(new Uint8Array(ch), nameBytes);
+      offset += 30 + nameBytes.length + data.length;
+    });
+    var cdSize = 0;
+    central.forEach(function (p) { cdSize += p.length; });
+    var end = [];
+    zipPush32(end, 0x06054b50); zipPush16(end, 0); zipPush16(end, 0); zipPush16(end, files.length); zipPush16(end, files.length);
+    zipPush32(end, cdSize); zipPush32(end, offset); zipPush16(end, 0);
+    return new Blob(parts.concat(central, [new Uint8Array(end)]), { type: "application/zip" });
+  }
+  function downloadZip(name, files) { saveBlobFile(name, makeZipBlob(files)); }
+  function downloadTextFile(name, text) { saveBlobFile(name, new Blob(["\ufeff" + text], { type: "text/plain;charset=utf-8" })); }
   /* 导出 1080×1440 PNG */
   function shWrapText(ctx, text, x, y, maxW, lh, maxLines) {
     var chars = String(text || "").split(""), line = "", lines = [];
@@ -9005,7 +9318,61 @@ window.addEventListener("error", function (event) {
     }
     return c.toDataURL("image/png");
   }
+  // 导出前的隐私/内容体检：不只扫已打码文字，也扫会自动带入的任务标题与复盘句子
+  function shAuditContent() {
+    var d = shGetBase();
+    var tpl = shState.tpl, priv = shState.priv;
+    var parts = [d.title, d.hl, d.quote, shScanText()];
+    if (!shState.anon) parts.push(((shState.edits || {}).nick || ""));
+    if (shReal && (tpl === "plan" || tpl === "private")) {
+      if (shState.kind === "week") parts = parts.concat(shReal.week.doneTitles || [], shReal.week.openTitles || []);
+      else if (shState.kind === "month") parts = parts.concat(shReal.month.doneTitles || []);
+      else parts = parts.concat(shReal.today.openTitles || [], shReal.today.doneTitles || []);
+    }
+    var hits = shFindHits(parts.join("\n"));
+    var seen = {}, uniq = [];
+    hits.forEach(function (h) { var k = h.label + "|" + h.value; if (!seen[k]) { seen[k] = true; uniq.push(h); } });
+    return {
+      hits: uniq,
+      hasTasks: tpl === "private" || tpl === "plan",
+      hasReview: !!(String(d.quote || "").trim()) || !!(String(d.hl || "").trim()),
+      anon: !!shState.anon
+    };
+  }
   function shExportImage() {
+    if (!shReal) return;
+    var audit = shAuditContent();
+    var kindLabel = shState.kind === "week" ? "本周周报" : (shState.kind === "month" ? "本月小结" : "今日 Plog");
+    var tplLabel = { highlight: "亮点版", cover: "封面大字版", data: "数据版", plan: "备考版", private: "私密版" }[shState.tpl] || shState.tpl;
+    var privLabel = shState.priv === "private" ? "私密版（仅自己看）" : (shState.priv === "buddy" ? "仅搭子提示标签（不限制转发）" : "公开版 · 匿名");
+    var items = [
+      "卡片：" + kindLabel + " · " + tplLabel + " · " + (shState.longImage ? "长图 1080×2160（含第二页清单）" : "1080×1440"),
+      "可见性：" + privLabel,
+      "署名：" + (shState.anon ? "匿名（普通的一天）" : "公开昵称：" + ((((shState.edits || {}).nick || "").trim()) || "未填，将用「普通的一天」")),
+      "文字：" + (audit.hasTasks ? "含任务标题 / 清单" : "不含任务明细") + " · " + (audit.hasReview ? "含复盘句子 / 金句" : "不含复盘句子"),
+      "边界：图片只保存在你的设备或你主动创建的临时链接里；不会自动公开，不显示账号 ID、不显示定位。"
+    ];
+    var risks = [];
+    if (audit.priv === "public") risks.push("公开版图片保存后可被任何人转发、保存；请再看一眼文字和照片背景（系统不会自动识别照片内容）。");
+    if (audit.priv === "buddy") risks.push("「仅搭子可见」只是卡片上的提示标签，不会限制图片转发，也不会自动发给搭子。");
+    if (audit.priv === "private") risks.push("私密版会把完整任务 / 复盘写进图片；要发出去时建议换成公开版或亮点版。");
+    if (audit.tpl === "plan") risks.push("备考版会带出任务清单标题（今日待办 / 本周完成 / 本月完成）。");
+    if (audit.tpl === "private") risks.push("私密版模板包含任务明细，请确认没有不想露出的标题。");
+    if (!audit.anon) risks.push("当前不是匿名署名，会带上你填的公开昵称。");
+    if (audit.hits.length) {
+      var labs = [];
+      audit.hits.forEach(function (h) { if (labs.indexOf(h.label) < 0) labs.push(h.label); });
+      risks.push("发现 " + audit.hits.length + " 处疑似敏感文字（" + labs.join("、") + "）：" + (audit.priv === "public" ? "公开版生成时会自动打码成 ██，仍建议先返回检查。" : "当前可见性不会自动打码，建议先返回第 2 步处理。"));
+    }
+    openExportConfirm({
+      title: "导出分享图前，再确认一次",
+      lead: "导出后的图片可以被保存、转发给任何人；图片本身不能撤回或过期，也不会自动公开到任何地方。先一起检查要带出去的内容：",
+      items: items, risks: risks,
+      agreeText: audit.hits.length ? "我已检查并确认这些内容可以导出（疑似敏感文字已处理或我接受风险）" : "我已看过上面的内容，确认不含不想公开的信息",
+      goText: "确认并生成图片"
+    }, doShExportImage);
+  }
+  function doShExportImage() {
     var btn = $("shSaveImg");
     if (!btn || !shReal) return;
     btn.disabled = true;
@@ -9017,6 +9384,8 @@ window.addEventListener("error", function (event) {
         $("shExportImg").src = url;
         $("shDownloadLink").href = url;
         $("shExportWrap").hidden = false;
+        shResetLinkBox(); // 重新生成图片后，之前展示的链接不再对应当前图（旧链接仍可在下方列表撤回）
+        loadShLinks();
         toast("已生成 " + (shState.longImage ? "1080×2160 长图" : "1080×1440 图片") + "，可长按保存", "ok");
       } catch (err) {
         toast("生成失败，请重试", "err");
@@ -9035,6 +9404,113 @@ window.addEventListener("error", function (event) {
     }
   }
 
+  /* ---------- 临时分享链接（有效期 1h/24h/7d，随时撤回） ---------- */
+  var shLinkToken = "";
+  function shHumanLeft(sec) {
+    sec = Number(sec || 0);
+    if (sec > 86400) return Math.max(1, Math.round(sec / 86400)) + " 天";
+    if (sec >= 3600) return Math.max(1, Math.round(sec / 3600)) + " 小时";
+    return Math.max(1, Math.round(sec / 60)) + " 分钟";
+  }
+  function shResetLinkBox() {
+    shLinkToken = "";
+    if ($("shLinkBox")) $("shLinkBox").hidden = true;
+    if ($("shLinkUrl")) $("shLinkUrl").value = "";
+    if ($("shLinkMeta")) $("shLinkMeta").textContent = "";
+  }
+  function shShowLink(link) {
+    shLinkToken = link.token;
+    var origin = (location.origin && location.origin !== "null") ? location.origin : "";
+    if ($("shLinkUrl")) $("shLinkUrl").value = origin + link.url;
+    if ($("shLinkMeta")) $("shLinkMeta").textContent = "到期时间：" + link.expiresLabel + "（约 " + shHumanLeft(link.expiresIn) + " 后自动失效）· 到期或撤回后不可再访问 · 已查看 " + (link.views || 0) + " 次";
+    if ($("shLinkBox")) $("shLinkBox").hidden = false;
+  }
+  function renderShLinks(items) {
+    var box = $("shLinkList");
+    if (!box) return;
+    box.innerHTML = "";
+    if (!items || !items.length) return;
+    var head = document.createElement("div");
+    head.className = "hint";
+    head.textContent = "我的临时链接（到期自动失效；不想继续可随时撤回）";
+    box.appendChild(head);
+    items.forEach(function (item) {
+      var row = document.createElement("div");
+      row.className = "sh-link-item";
+      var meta = document.createElement("span");
+      meta.className = "sl-meta";
+      meta.textContent = "到期 " + item.expiresLabel + "（约 " + shHumanLeft(item.expiresIn) + " 后）· 已看 " + (item.views || 0) + " 次";
+      row.appendChild(meta);
+      var cp = document.createElement("button");
+      cp.type = "button"; cp.textContent = "复制";
+      cp.addEventListener("click", function () {
+        var origin = (location.origin && location.origin !== "null") ? location.origin : "";
+        copyText(origin + item.url, "临时链接已复制（到期自动失效）");
+      });
+      var rv = document.createElement("button");
+      rv.type = "button"; rv.textContent = "撤回";
+      rv.addEventListener("click", function () { shRevokeLink(item.token); });
+      row.appendChild(cp); row.appendChild(rv);
+      box.appendChild(row);
+    });
+  }
+  function loadShLinks() {
+    if (!window.TJ_MULTI) return;
+    api("/api/share-image/list").then(function (data) { renderShLinks(data.items || []); }).catch(function () {});
+  }
+  function shRevokeLink(token) {
+    api("/api/share-image/revoke?token=" + encodeURIComponent(token)).then(function () {
+      if (shLinkToken === token) shResetLinkBox();
+      loadShLinks();
+      toast("链接已撤回，立即失效", "ok");
+    }).catch(function (err) { toast("撤回失败：" + ((err && err.message) || "请重试"), "err"); });
+  }
+  function doShMakeLink(ttl) {
+    var img = $("shExportImg");
+    if (!img || !img.src || img.src.indexOf("data:image") !== 0) { toast("请先生成图片，再创建临时链接", "ok"); return; }
+    var btn = $("shMakeLink");
+    if (btn && btn.disabled) return;
+    if (btn) { btn.disabled = true; btn.textContent = "正在上传…"; }
+    var old = "生成临时链接";
+    var blob;
+    try { blob = new Blob([dataUrlToBytes(img.src)], { type: "image/png" }); } catch (err) { if (btn) { btn.disabled = false; btn.textContent = old; } toast("图片读取失败，请重新生成图片", "err"); return; }
+    fetch("/api/share-image?ttl=" + encodeURIComponent(ttl), {
+      method: "POST",
+      headers: { "X-CSRF": csrfToken(), "Content-Type": "image/png" },
+      body: blob
+    }).then(redirectIfUnauthorized).then(function (res) { return res.json(); }).then(function (data) {
+      if (!data || !data.link) throw new Error((data && data.error) || "生成失败");
+      shShowLink(data.link);
+      loadShLinks();
+      toast("临时链接已生成 · " + data.link.expiresLabel + " 自动失效", "ok");
+    }).catch(function (err) {
+      toast("没生成链接：" + ((err && err.message) || "网络不稳"), "err");
+    }).then(function () {
+      if (btn) { btn.disabled = false; btn.textContent = old; }
+    });
+  }
+  function shMakeLink() {
+    var img = $("shExportImg");
+    if (!img || !img.src || img.src.indexOf("data:image") !== 0) { toast("先点「生成并保存高清图」，再创建临时链接", "ok"); return; }
+    var ttl = ($("shTtl") && $("shTtl").value) || "86400";
+    var ttlLabel = ttl === "3600" ? "1 小时" : (ttl === "604800" ? "7 天" : "24 小时");
+    openExportConfirm({
+      title: "生成临时分享链接前，再确认一次",
+      lead: "这一步会把上面这张已确认的图片上传到服务器，生成一个任何人都能在有效期内打开的链接；到期自动失效，也能随时撤回。",
+      items: [
+        "有效期：" + ttlLabel + "后自动失效（到期后打开只看到“已过期”）",
+        "能看到的人：任何拿到链接的人，在有效期内都可以查看、保存、转发这张图",
+        "服务器保存：仅临时保存这张分享图片，到期清理/撤回即删除；不附带任务数据",
+        "不是公开主页：不会出现在任何列表、搜索或发现页里"
+      ],
+      risks: [
+        "链接在有效期内可能被转发给不在你预期里的人；请在到期前检查，不想继续可随时点「撤回这个链接」。",
+        "如果图片里还有不想外传的内容，请先返回修改。"
+      ],
+      agreeText: "我确认上传这张图片，并接受它在有效期内可被持链接者查看",
+      goText: "确认生成临时链接"
+    }, function () { doShMakeLink(ttl); });
+  }
   /* 事件绑定 */
   function shBind() {
     if (!$("shareModal")) return;
@@ -9125,6 +9601,9 @@ window.addEventListener("error", function (event) {
     });
     $("shMaskBtn").addEventListener("click", shMaskSensitive);
     $("shSaveImg").addEventListener("click", shExportImage);
+    if ($("shMakeLink")) $("shMakeLink").addEventListener("click", shMakeLink);
+    if ($("shCopyLink")) $("shCopyLink").addEventListener("click", function () { if ($("shLinkUrl") && $("shLinkUrl").value) copyText($("shLinkUrl").value, "临时链接已复制（到期自动失效）"); });
+    if ($("shRevokeLink")) $("shRevokeLink").addEventListener("click", function () { if (shLinkToken) shRevokeLink(shLinkToken); });
     if ($("shLongOn")) $("shLongOn").addEventListener("change", function () { shState.longImage = this.checked; shSaveDraft(); syncShareExportLabels(); if ($("shExportWrap")) $("shExportWrap").hidden = true; });
     if ($("shWmOn")) $("shWmOn").addEventListener("change", function () { shState.wm = this.checked; shSaveDraft(); if ($("shExportWrap")) $("shExportWrap").hidden = true; });
     if ($("shCopyPost")) $("shCopyPost").addEventListener("click", function () {
@@ -9158,13 +9637,29 @@ window.addEventListener("error", function (event) {
       var c = arr[shState.selectedCopy] || arr[0];
       var text = shCopyTextOf(c).slice(0, 380);
       text += "\n（分享手账卡片）";
-      api("/api/letter/send?to=" + encodeURIComponent(shState.buddy) + "&style=&text=" + encodeURIComponent(text))
-        .then(function () { toast("已把文案寄给 " + shState.buddy + "，对方会在信箱看到（图片请另存后发送）", "ok"); })
-        .catch(function (err) {
-          var msg = err && err.message ? err.message : "发送失败";
-          if (msg.indexOf("私密") >= 0) msg = "对方拉上了窗帘，暂时收不到信";
-          toast(msg, "ok");
-        });
+      var buddy = shState.buddy;
+      var hits = shFindHits(text);
+      openExportConfirm({
+        title: "寄给搭子前，再确认一次",
+        lead: "这会把文案寄到「" + buddy + "」的信箱；图片不会随信寄出。寄出后对方可以看到，且不能撤回。",
+        items: [
+          "收件人：" + buddy,
+          "内容：标题 + 正文 + 话题（约 " + text.length + " 字；图片不随信寄出）",
+          "边界：只进入对方的信箱，不会公开；同一搭子每天一封",
+          "如果也想发图片，需要你自己保存后另外发送"
+        ],
+        risks: hits.length ? ["文案里发现 " + hits.length + " 处疑似敏感内容（" + hits.map(function (x) { return x.label; }).join("、") + "），请确认或先返回第 2 步打码。"] : [],
+        agreeText: "我确认这段文案可以寄给这位搭子",
+        goText: "确认寄出文案"
+      }, function () {
+        api("/api/letter/send?to=" + encodeURIComponent(buddy) + "&style=&text=" + encodeURIComponent(text))
+          .then(function () { toast("已把文案寄给 " + buddy + "，对方会在信箱看到（图片请另存后发送）", "ok"); })
+          .catch(function (err) {
+            var msg = err && err.message ? err.message : "发送失败";
+            if (msg.indexOf("私密") >= 0) msg = "对方拉上了窗帘，暂时收不到信";
+            toast(msg, "ok");
+          });
+      });
     });
     $("shMarkPosted").addEventListener("click", function () {
       shState.posted = true;
@@ -9226,6 +9721,8 @@ window.addEventListener("error", function (event) {
       shBuddyItems = (res[3].items || []).filter(function (b) { return b.today >= 0; });
       shSyncInputs();
       shRenderAll();
+      shResetLinkBox();
+      loadShLinks();
       $("shareModal").classList.add("show");
     }).catch(function (err) { setStatus((err && err.message) || "打不开分享手账", "err"); });
   }
@@ -12055,10 +12552,10 @@ window.addEventListener("error", function (event) {
     ctx.font = '24px "KaiTi","STKaiti","楷体",serif';
     ctx.fillText("复盘摘录", 56, 722);
     var y = 762;
-    if (!w.texts.length) {
+    if (!w.texts.length || weeklySkipReview) {
       ctx.fillStyle = "#8a7d63";
       ctx.font = '22px "KaiTi","STKaiti","楷体",serif';
-      ctx.fillText("这周还没有写复盘，去记一句吧", 56, y);
+      ctx.fillText(!w.texts.length ? "这周还没有写复盘，去记一句吧" : "已隐藏复盘原文（批量导出更稳妥）", 56, y);
     } else {
       var maskLines = 0;
       ctx.font = '23px "KaiTi","STKaiti","楷体",serif';
@@ -12159,19 +12656,118 @@ window.addEventListener("error", function (event) {
         }, "image/png");
       });
     }
-    $("weeklyDownload").addEventListener("click", function () {
-      var cv = $("weeklyCanvas");
-      if (!cv || !weeklyData) return;
-      try {
-        var link = document.createElement("a");
-        link.download = "任务手账周报-" + weeklyData.dates[0] + ".png";
-        link.href = cv.toDataURL("image/png");
-        link.click();
-        toast("周报已导出为图片", "ok");
-      } catch (err) {
-        setStatus("导出失败，请换个浏览器再试", "err");
-      }
+    $("weeklyDownload").addEventListener("click", weeklyDownloadConfirm);
+    if ($("weeklyBatchBtn")) $("weeklyBatchBtn").addEventListener("click", weeklyBatchConfirm);
+    if ($("weeklyCopyText")) $("weeklyCopyText").addEventListener("click", weeklyTextCopy);
+    if ($("weeklyExportTxt")) $("weeklyExportTxt").addEventListener("click", weeklyTextDownload);
+
+  }
+  var weeklySkipReview = false;
+  function weeklyTextReport() {
+    if (!weeklyData) return "";
+    var w = weeklyData;
+    var maskWords = $("weeklyMask").value.trim().split(/\s+/).filter(Boolean);
+    function maskLine(t) {
+      for (var i = 0; i < maskWords.length; i++) if (String(t).indexOf(maskWords[i]) >= 0) return "（含遮挡词，已隐藏）";
+      return String(t);
+    }
+    var names = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
+    var active = w.dayCounts.filter(function (c) { return c > 0; }).length;
+    var lines = [];
+    lines.push("任务手账 · 周报文字版");
+    lines.push(w.dates[0] + " ～ " + w.dates[6]);
+    lines.push("本周完成 " + w.weekDone + " 项 · 活跃 " + active + " 天 · 复盘 " + w.weekReviews + " 天");
+    lines.push("");
+    lines.push("每日：");
+    w.dayCounts.forEach(function (c, i) { lines.push("  " + names[i] + "：" + (c > 0 ? "完成 " + c + " 项" : "留白")); });
+    if (w.bestDay) lines.push("最投入的一天：" + w.bestDay);
+    if (w.tags && w.tags.length) lines.push("关键词：" + w.tags.map(function (t) { return "#" + t; }).join(" "));
+    lines.push("");
+    lines.push("复盘摘录：");
+    if (w.texts && w.texts.length) w.texts.forEach(function (t) { lines.push("  - " + maskLine(t)); });
+    else lines.push("  （这周还没有写复盘）");
+    lines.push("");
+    lines.push("—— 任务手账 · 慢慢来，比较快");
+    return lines.join("\n");
+  }
+  function doWeeklyDownload() {
+    var cv = $("weeklyCanvas");
+    if (!cv || !weeklyData) return;
+    try {
+      triggerDownload("任务手账周报-" + weeklyData.dates[0] + ".png", cv.toDataURL("image/png"));
+      toast("周报已导出为图片", "ok");
+    } catch (err) {
+      setStatus("导出失败，请换个浏览器再试", "err");
+    }
+  }
+  function weeklyDownloadConfirm() {
+    if (!weeklyData || !weeklyRaw) return;
+    var mask = $("weeklyMask").value.trim();
+    openExportConfirm({
+      title: "导出周报图片前，再确认一次",
+      lead: "先把要带出去的内容看一遍；这张图片会保存到本地，不会上传服务器。",
+      items: [
+        "图片：" + weeklyData.dates[0] + " ～ " + weeklyData.dates[6] + " · 720×960 周报卡片",
+        "包含：完成数、7 日节奏、关键词、复盘摘录（如有）",
+        "不含：任务标题明细、账号名、定位、照片附件",
+        "遮挡词：" + (mask ? "已填「" + mask + "」" : "未填（如需遮挡请先填写）")
+      ],
+      risks: [
+        "复盘摘录会写进图片：请确认遮挡词已经覆盖不想露出的名字 / 公司 / 学校等；系统不会自动识别照片或背景。",
+        "图片保存后可被转发，发出去后无法撤回。"
+      ],
+      agreeText: "我看过周报内容，确认遮挡已足够、没有不想公开的信息",
+      goText: "确认导出周报 PNG"
+    }, doWeeklyDownload);
+  }
+  function weeklyBatchUrls(n, safe) {
+    var prevData = weeklyData;
+    var prevSkip = weeklySkipReview;
+    var files = [];
+    for (var off = 0; off < n; off++) {
+      weeklyData = buildWeekly(weeklyRaw, -off * 7);
+      weeklySkipReview = !!safe;
+      drawWeekly();
+      files.push({ name: "taskjournal-week-" + weeklyData.dates[0] + ".png", data: dataUrlToBytes($("weeklyCanvas").toDataURL("image/png")) });
+    }
+    weeklySkipReview = prevSkip;
+    weeklyData = prevData;
+    refreshWeeklyView();
+    return files;
+  }
+  function weeklyBatchConfirm() {
+    if (!weeklyRaw) return;
+    var n = Number($("weeklyBatchN").value) || 4;
+    var safe = $("weeklyBatchSafe").checked;
+    var mask = $("weeklyMask").value.trim();
+    openExportConfirm({
+      title: "批量导出 " + n + " 张周报前，再确认一次",
+      lead: "会逐周生成 " + n + " 张干净的周报图片，打包成一个 ZIP 下载（不上传服务器）。",
+      items: [
+        "范围：最近 " + n + " 周（含本周，每周一张）",
+        "尺寸：720×960 PNG · 不含任务标题、账号名、定位、照片附件",
+        "复盘摘录：" + (safe ? "已选择「批量不含复盘原文」（更安全）" : "会包含复盘摘录；当前遮挡词：" + (mask || "未填")),
+        "打包：ZIP 下载到本机"
+      ],
+      risks: safe
+        ? ["批量导出为简化版，仅统计、节奏、关键词；仍建议核对关键词没有暴露不想公开的信息。"]
+        : ["复盘摘录会写进每张图片；请确认遮挡词足够，或勾选「批量不含复盘原文」。", "ZIP 里的图片可被转发，发出去后无法撤回。"],
+      agreeText: "我确认这 " + n + " 张周报可以导出",
+      goText: "确认导出 ZIP"
+    }, function () {
+      var files = weeklyBatchUrls(n, safe);
+      downloadZip("任务手账-周报-最近" + n + "周.zip", files);
+      toast("已导出最近 " + n + " 周 · " + files.length + " 张周报 PNG（ZIP）", "ok");
     });
+  }
+  function weeklyTextCopy() {
+    if (!weeklyData) return;
+    copyText(weeklyTextReport(), "周报文字版已复制，可直接贴到备忘录");
+  }
+  function weeklyTextDownload() {
+    if (!weeklyData) return;
+    downloadTextFile("任务手账周报-" + weeklyData.dates[0] + ".txt", weeklyTextReport());
+    toast("周报文字稿已下载", "ok");
   }
   /* ---------- 账号设置 ---------- */
   function openAccount() {
