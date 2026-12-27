@@ -4012,6 +4012,63 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   }
 
 
+
+  /* ================= 日历/足迹视图 · 规划与情绪安全 ================= */
+  /* 逾期：低饱和暖石色，不用告警红和 ⚠ */
+  .due.late { color: #806a4f; background: #F7F0E3; border: 1px solid #E7DAC2; border-radius: 999px; padding: 1px 8px; font-weight: 600; }
+  .due-banner .due-go { color: #806a4f; }
+  .day-detail .dd-go.dd-report { background: #FFFDF7; color: var(--ink); border: 1px solid #D9CDB4; box-shadow: none; }
+  .day-detail .dd-go.dd-report:hover { color: var(--red); border-color: var(--red); }
+  .day-detail .dd-go[hidden] { display: none; }
+  /* 1 周：未来也可点，提前看安排 */
+  .wd-cell.future { opacity: .62; cursor: pointer; border-style: dashed; }
+  .wd-cell.future:hover { transform: translateY(-2px); box-shadow: 0 6px 12px rgba(120, 92, 50, .12); }
+  .wd-cell .wd-count.plan { color: #9a7a3e; }
+  .wd-cell.sel.future { opacity: 1; border-style: solid; }
+  /* 年视图：未来周 & 已安排截止任务的小金点 */
+  .yw-cell.future { background: #FBF7EE; border: 1px dashed #D8CBB0; opacity: .9; }
+  .yw-cell.future:hover { transform: scale(1.1); box-shadow: none; }
+  .yw-cell.has-plan { position: relative; }
+  .yw-cell.has-plan::after { content: ""; position: absolute; right: -3px; bottom: -3px; width: 7px; height: 7px; border-radius: 50%; background: #C9A65A; border: 1.5px solid #fffdf4; }
+  .yw-cell.future.sel { background: #F4EBD8; }
+  .yw-lab { width: 46px; }
+  .heat-plan-note { margin: 8px 2px 0; font-size: 12px; color: #7c6c52; text-align: center; line-height: 1.6; }
+  .heat-plan-note[hidden] { display: none; }
+  /* 足迹空态/留白引导：保留日历格，不把整张卡变成空白 */
+  .heat-empty { padding: 15px 14px 14px; margin-top: 12px; border: 1px dashed #E1D3B5; border-radius: 12px; background: #FCF8EE; }
+  .heat-empty .e-ic { font-size: 26px; margin-bottom: 4px; }
+  .heat-empty .e-t { font-size: 14px; margin-bottom: 4px; }
+  .heat-empty .e-d { font-size: 12px; margin-bottom: 10px; }
+  .heat-empty-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+  .heat-empty-cta { font-size: 12.5px; padding: 7px 16px; box-shadow: 2px 2px 0 rgba(47,39,32,.14); }
+  .heat-empty-cta.ghost { background: #FFFDF7; color: var(--ink); border: 1px solid #D9CDB4; box-shadow: none; }
+  .heat-empty-cta.ghost:hover { color: var(--red); border-color: var(--red); }
+  /* 任务列表：折叠 / 少量任务引导 / 空态按钮组 */
+  .task-fold { text-align: center; padding: 12px 0 2px; }
+  .task-fold[hidden] { display: none; }
+  .task-fold .fold-note { font-size: 12px; color: var(--ink-soft); margin-bottom: 7px; line-height: 1.6; }
+  .task-fold button { font: inherit; font-size: 12.5px; font-weight: 700; color: var(--ink); background: #FFFDF7; border: 1px dashed #C9B99A; border-radius: 999px; padding: 7px 18px; cursor: pointer; }
+  .task-fold button:hover { color: var(--red); border-color: var(--red); background: #FFF6E0; }
+  .few-hint { margin: 16px 0 2px; padding: 14px 16px; border: 1px dashed #DDCFB0; border-radius: 12px; background: rgba(253, 248, 234, .72); text-align: center; }
+  .few-hint[hidden] { display: none; }
+  .few-hint b { display: block; font-family: var(--font-title); font-size: 15px; color: var(--ink); margin-bottom: 4px; }
+  .few-hint > span { font-size: 12.5px; color: var(--ink-soft); line-height: 1.7; }
+  .few-hint .few-actions { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .few-hint button { font: inherit; font-size: 12.5px; font-weight: 700; color: var(--ink); background: #FFFDF7; border: 1px solid #D9CDB4; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+  .few-hint button:hover { color: var(--red); border-color: var(--red); }
+  .few-hint button.primary { color: #FFF7EC; background: var(--red); border-color: var(--red-deep); }
+  .few-hint button.primary:hover { color: #FFF7EC; filter: brightness(1.06); }
+  .empty .empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 10px 0 4px; }
+  .empty .empty-actions button { margin-top: 0; border: 1px solid #D9CDB4; border-radius: 999px; padding: 7px 16px; background: #FFFDF7; color: var(--ink); }
+  .empty .empty-actions button.primary { background: var(--red); color: #FFF7EC; border-color: var(--red-deep); }
+  .empty .empty-actions button:hover { color: var(--red); border-color: var(--red); }
+  .empty .empty-actions button.primary:hover { color: #FFF7EC; }
+  .empty .empty-sample { margin-top: 8px; }
+  .stats-cal-tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border: 1px solid #E0D2B4; border-radius: 999px; font-family: var(--font-body); font-size: 10.5px; font-weight: 700; color: #8a7b60; letter-spacing: .08em; vertical-align: middle; }
+  @media (max-width: 640px) {
+    .yw-lab { width: 38px; font-size: 9px; }
+    .heat-plan-note { font-size: 11.5px; }
+  }
 </style>
 </head>
 <body>
@@ -4240,6 +4297,8 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       <button type="button" id="sortHintClose" aria-label="关闭提示">×</button>
     </div>
     <ul id="tasks"></ul>
+    <div class="task-fold" id="taskFold" hidden></div>
+    <div class="few-hint" id="fewHint" hidden></div>
     <div class="filterline" id="filterLine" hidden>
       当前任务：<button type="button" class="tagchip" id="tagFilter"></button>
     </div>
@@ -4673,10 +4732,10 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     </div>
     <p class="hint lite-hint">不想被数字催着走时打开：足迹里的连续/最佳与完成率会收起来，只留下“今天做了几件”。</p>
     <div class="set-row">
-      <span class="set-label">关闭逾期提醒</span>
+      <span class="set-label">关闭到期提醒</span>
       <label class="toggle"><input type="checkbox" id="hideDueOn"><span></span></label>
     </div>
-    <p class="hint lite-hint">不显示顶部「有 N 项过期了」提示条与侧栏到期提醒；任务与日期仍在，想处理时再处理。</p>
+    <p class="hint lite-hint">不显示顶部「已过原定日期」提示条与侧栏到期提醒；任务与日期仍在，想处理时再处理。</p>
 
     <div class="set-row">
       <span class="set-label">字体</span>
@@ -4799,7 +4858,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   <div class="modal wide slide-up stats-modal">
     <div class="m-head">
       <div class="titles">
-        <h2 id="statsTitle">进度足迹</h2>
+        <h2 id="statsTitle">进度足迹<span class="stats-cal-tag">日历</span></h2>
         <p class="hint stats-date" id="statsDate"></p>
       </div>
       <button class="close stats-close" id="statsCloseX" type="button" aria-label="关闭进度足迹">×</button>
@@ -4819,9 +4878,9 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         <div class="hc-head">
           <span class="hc-title" id="heatTitle">最近 1 周的足迹</span>
           <div class="hc-range" id="heatRange" role="group" aria-label="时间范围">
-            <button type="button" data-range="1" class="on">1 周</button>
-            <button type="button" data-range="26">6 月</button>
-            <button type="button" data-range="52">1 年</button>
+            <button type="button" data-range="1" class="on" title="一日一格 · 看本周每天">1 周 · 日格</button>
+            <button type="button" data-range="26" title="一格一周 · 最近 6 个月">6 月 · 周格</button>
+            <button type="button" data-range="52" title="一格一周 · 今年含未来周，可提前安排">1 年 · 周格</button>
           </div>
         </div>
 
@@ -4833,26 +4892,31 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
           <div class="year-weeks" id="yearWeeks" role="grid" aria-label="按周完成热力图，一格一周"></div>
         </div>
 
-        <div class="heat-empty" id="heatEmpty" hidden>
-          <div class="e-ic">🐾</div>
-          <div class="e-t">还没有足迹</div>
-          <div class="e-d">完成今天的第一项任务，就能点亮第一枚脚印；<br>连续完成还会累积火焰与周足迹。</div>
-          <button class="heat-empty-cta" id="heatEmptyCta" type="button">去完成今天的任务</button>
-        </div>
-
         <div class="heat-legend" id="heatLegend">
           <span>少</span><i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><span>多</span>
-          <span class="sp"></span><span class="scale">0 · 1–2 · 3–5 · 6–9 · 10+ 项</span>
+          <span class="sp"></span><span class="year-legend-note">一日一格 · 点格子看这天</span>
         </div>
         <div class="heat-legend" id="yearLegend" hidden>
           <span>少</span><i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><span>多</span>
-          <span class="sp"></span><span class="year-legend-note">一格一周 · 按周完成项数 · 点格子看该周</span>
+          <span class="sp"></span><span class="year-legend-note">一格一周 · 点格子看该周（可按周复盘）</span>
         </div>
+        <div class="heat-plan-note" id="heatExamNote" hidden></div>
 
         <div class="day-detail" id="dayDetail" aria-live="polite">
           <span class="dd-ic">🗓️</span>
           <span id="ddText"></span>
+          <button type="button" class="dd-go dd-report" id="ddReport" hidden>看周报</button>
           <button type="button" class="dd-go" id="ddGo">去完成</button>
+        </div>
+
+        <div class="heat-empty" id="heatEmpty" hidden>
+          <div class="e-ic">🐾</div>
+          <div class="e-t" id="heatEmptyTitle">这里还空着，没关系</div>
+          <div class="e-d" id="heatEmptyDesc">完成一件小事，就会点亮一格。不用连续，也不用补卡。</div>
+          <div class="heat-empty-actions">
+            <button class="heat-empty-cta" id="heatEmptyCta" type="button">去写一件小事</button>
+            <button class="heat-empty-cta ghost" id="heatEmptyPlan" type="button">看看备考计划</button>
+          </div>
         </div>
       </div>
 
@@ -5668,8 +5732,8 @@ window.addEventListener("error", function (event) {
     if (task.due && !task.repeat) {
       var late = !task.done && task.due < today();
       var dueLabel = task.due === today() ? "今天" : (task.due === addDays(1) ? "明天" : task.due);
-      var due = el("span", "due" + (late ? " late" : ""), (late ? "⚠ " : "") + dueLabel);
-      due.title = late ? "已逾期" : "截止日期";
+      var due = el("span", "due" + (late ? " late" : ""), (late ? "已过 · " : "") + dueLabel);
+      due.title = late ? "已过原定日期，慢慢来，想做时再做" : "截止日期";
       top.appendChild(due);
     }
     body.appendChild(top);
@@ -5742,9 +5806,15 @@ window.addEventListener("error", function (event) {
 
   var lastList = [];
 
+  var taskFoldExpanded = false;
+  var TASK_FOLD_LIMIT = 8;
   function render(tasks, freshId) {
     lastList = tasks;
+    if (freshId) taskFoldExpanded = true; // 刚新加的任务要能立刻看到
     tasksEl.innerHTML = "";
+    var foldBox = $("taskFold"), fewBox = $("fewHint");
+    if (foldBox) { foldBox.hidden = true; foldBox.innerHTML = ""; }
+    if (fewBox) { fewBox.hidden = true; fewBox.innerHTML = ""; }
     var visible = tasks;
     var hidden = 0;
     if (state.hideDone) {
@@ -5756,11 +5826,11 @@ window.addEventListener("error", function (event) {
       : "";
     syncDoneToggle();
 
+    var q = ($("search") && $("search").value.trim()) || "";
     if (!visible.length) {
       var empty = el("div", "empty");
       empty.appendChild(emptyArt());
-      var query = $("search").value.trim();
-      if (query) {
+      if (q) {
         empty.appendChild(el("div", "art", "没有找到相关的任务，换个词试试？"));
         var clear = el("button", "", "清除筛选");
         clear.type = "button";
@@ -5776,8 +5846,21 @@ window.addEventListener("error", function (event) {
         show.addEventListener("click", function () { toggleDone(); });
         empty.appendChild(show);
       } else {
-        empty.appendChild(el("div", "art", "这一页还空着"));
-        var example = el("button", "", "试试示例任务");
+        // 空态：不只留白，给两条低门槛的路（写一件 / 套计划）+ 示例
+        empty.appendChild(el("div", "art", "这一页还空着，从一件很小的事开始吧"));
+        var acts = el("div", "empty-actions");
+        var first = el("button", "primary", "写第一件小事");
+        first.type = "button";
+        first.addEventListener("click", function () {
+          if ($("title")) { $("title").focus(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+        });
+        acts.appendChild(first);
+        var planBtn = el("button", "", "套一份备考计划");
+        planBtn.type = "button";
+        planBtn.addEventListener("click", function () { openPlanModal(); });
+        acts.appendChild(planBtn);
+        empty.appendChild(acts);
+        var example = el("button", "empty-sample", "试试示例任务");
         example.type = "button";
         example.addEventListener("click", function () {
           var chain = Promise.resolve();
@@ -5795,13 +5878,47 @@ window.addEventListener("error", function (event) {
       return;
     }
 
-    visible.forEach(function (task) {
+    // 信息密度：任务多时默认只展示前 8 件，其余折叠；搜索/手动排序时不折叠（避免藏起搜索结果、拖拽缺项）
+    var canFold = !q && state.sort !== "custom" && visible.length > TASK_FOLD_LIMIT;
+    var folded = canFold && !taskFoldExpanded;
+    var shown = folded ? visible.slice(0, TASK_FOLD_LIMIT) : visible;
+    shown.forEach(function (task) {
       var node = row(task);
       if (freshId && task.id === freshId) node.classList.add("fresh");
       tasksEl.appendChild(node);
     });
+    if (canFold && foldBox) {
+      foldBox.hidden = false;
+      foldBox.appendChild(el("div", "fold-note", folded
+        ? "任务有点多，一次只看前 " + TASK_FOLD_LIMIT + " 件也没关系，剩下的不会丢。"
+        : "已展开全部 " + visible.length + " 件。"));
+      var fb = el("button", "", folded ? ("展开其余 " + (visible.length - TASK_FOLD_LIMIT) + " 件") : "收起，先只看前 " + TASK_FOLD_LIMIT + " 件");
+      fb.type = "button";
+      fb.setAttribute("aria-expanded", String(!folded));
+      fb.addEventListener("click", function () {
+        taskFoldExpanded = !taskFoldExpanded;
+        render(lastList, null);
+        updateFilterLine();
+      });
+      foldBox.appendChild(fb);
+    }
+    // 任务少时：不把空白留给用户猜，给一点轻引导（不做成压力）
+    if (fewBox && !q && visible.length <= 3) {
+      fewBox.hidden = false;
+      fewBox.appendChild(el("b", "", "今天只有 " + visible.length + " 件小事，留白也很好。"));
+      fewBox.appendChild(el("span", "", "做完可以写一句今日回顾，或者把今天做成一张手账卡片。"));
+      var fa = el("div", "few-actions");
+      var rb = el("button", "primary", "写今日回顾");
+      rb.type = "button";
+      rb.addEventListener("click", function () { if ($("openReview")) $("openReview").click(); });
+      fa.appendChild(rb);
+      var sb = el("button", "", "做张手账卡片");
+      sb.type = "button";
+      sb.addEventListener("click", function () { openShareCard(); });
+      fa.appendChild(sb);
+      fewBox.appendChild(fa);
+    }
   }
-
   function syncDoneToggle() {
     var btn = $("toggleDone");
     if (!btn) return;
@@ -7758,7 +7875,7 @@ window.addEventListener("error", function (event) {
       toast("已清除考试倒计时", "ok");
     });
     if ($("hideStatsOn")) $("hideStatsOn").addEventListener("change", function () { applyGentle(this.checked, gentleDue); toast(this.checked ? "已隐藏连续天数与完成率" : "已恢复显示连续天数与完成率", "ok"); });
-    if ($("hideDueOn")) $("hideDueOn").addEventListener("change", function () { applyGentle(gentleStats, this.checked); toast(this.checked ? "已关闭顶部逾期提醒" : "已恢复逾期提醒", "ok"); });
+    if ($("hideDueOn")) $("hideDueOn").addEventListener("change", function () { applyGentle(gentleStats, this.checked); toast(this.checked ? "已关闭到期提醒，慢慢来" : "已恢复到期提醒", "ok"); });
     if ($("copyInvite")) $("copyInvite").addEventListener("click", function () {
       if (!myAccountName) { toast("账号信息还没加载好，稍等一下", "ok"); return; }
       copyText(location.origin + "/?invite=" + encodeURIComponent(myAccountName), "邀请链接已复制，发给朋友吧");
@@ -7856,7 +7973,7 @@ window.addEventListener("error", function (event) {
     return {
       today: {
         doneTitles: doneToday.map(function (t) { return "「" + t.title + "」"; }),
-        openTitles: openAll.slice(0, 4).map(function (t) { return t.title + (t.due && t.due < today ? "（已过期）" : ""); }),
+        openTitles: openAll.slice(0, 4).map(function (t) { return t.title + (t.due && t.due < today ? "（已过原定日）" : ""); }),
         todayDone: stats.todayDone || 0, streak: streak, weekDone: weekDone,
         review: (reviewToday && reviewToday.text ? reviewToday.text.trim() : ""),
         lastReview: lastReview, bars: bars,
@@ -9282,6 +9399,12 @@ window.addEventListener("error", function (event) {
       if (data.hidestats === "0" || data.hidestats === "1" || data.hidedue === "0" || data.hidedue === "1") {
         applyGentle(data.hidestats === "1", data.hidedue === "1", true);
       }
+      // 足迹/日历视图偏好（账号级）：1 周 / 6 月 / 1 年
+      if (data.foot === "1" || data.foot === "26" || data.foot === "52") {
+        statsRange = Number(data.foot);
+        try { localStorage.setItem(FOOT_RANGE_KEY, data.foot); } catch (err) {}
+        if ($("statsModal") && $("statsModal").classList.contains("show") && heatStatsCache) renderStatsHeat(heatStatsCache, statsRange);
+      }
       if (data.mark && MARK_NAME[data.mark]) {
         savedMark = data.mark;
         setMarkVisual(data.mark);
@@ -9607,7 +9730,22 @@ window.addEventListener("error", function (event) {
     if (heatTip) heatTip.classList.remove("show");
   }
 
-  var statsRange = 1;
+  var FOOT_RANGE_KEY = "tj_foot_range";
+  function footRangeValid(n) { return n === 1 || n === 26 || n === 52; }
+  function loadFootRange() {
+    try {
+      var saved = Number(localStorage.getItem(FOOT_RANGE_KEY));
+      if (footRangeValid(saved)) return saved;
+    } catch (err) {}
+    return 1;
+  }
+  function saveFootRange(n) {
+    if (!footRangeValid(n)) return;
+    try { localStorage.setItem(FOOT_RANGE_KEY, String(n)); } catch (err) {}
+    // 账号偏好同步：换设备/清缓存也能记住上次看的日历视图
+    if (window.TJ_MULTI) api("/api/prefs?foot=" + n).catch(function () {});
+  }
+  var statsRange = loadFootRange();
   var heatStatsCache = null;
 
   function dateFromISO(iso) { return new Date(iso + "T00:00:00"); }
@@ -9624,24 +9762,51 @@ window.addEventListener("error", function (event) {
     return map;
   }
 
-  function showDayDetail(dateStr, count) {
+  function tasksDueBetween(startIso, endIso) {
+    var list = (lastTasksCache || []).filter(function (t) {
+      return t && !t.done && !t.repeat && t.due && t.due >= startIso && t.due <= endIso;
+    });
+    return list;
+  }
+  function dueCountBetween(startIso, endIso) { return tasksDueBetween(startIso, endIso).length; }
+
+  function showDayDetail(dateStr, count, future, planCount) {
     var box = $("dayDetail"), text = $("ddText");
     if (!box || !text) return;
     var d = dateFromISO(dateStr);
-    text.innerHTML = "<b>" + shortDate(d) + " 周" + dowCN(d) + "</b> · " +
-      (count > 0 ? "完成 " + count + " 项" : "没有完成记录，去写一笔吧");
+    var plan = Number(planCount || 0);
+    if (future) {
+      text.innerHTML = "<b>" + shortDate(d) + " 周" + dowCN(d) + "</b> · 还没到" +
+        (plan > 0 ? " · 已安排 " + plan + " 项截止" : " · 可以提前安排");
+    } else {
+      text.innerHTML = "<b>" + shortDate(d) + " 周" + dowCN(d) + "</b> · " +
+        (count > 0 ? "完成 " + count + " 项" : "这天留白了，也没关系") +
+        (plan > 0 ? " · 已安排 " + plan + " 项截止" : "");
+    }
     box.classList.add("show");
+    if ($("ddReport")) $("ddReport").hidden = true;
+    if ($("ddGo")) $("ddGo").textContent = future ? "去安排" : (count > 0 ? "再记一件" : "写一件小事");
   }
 
-  function showWeekDetail(weekIndex, start, end, sum, active) {
+  // 按周复盘：完成几项、活跃几天，以及这周已安排了多少件截止任务（未来周也能提前看）
+  function showWeekDetail(weekIndex, start, end, sum, active, planCount, isFuture) {
     var box = $("dayDetail"), text = $("ddText");
     if (!box || !text) return;
-    text.innerHTML = "<b>第 " + weekIndex + " 周 · " + shortDate(start) + "–" + shortDate(end) + "</b> · 完成 " +
-      sum + " 项 · 活跃 " + active + " 天";
+    var plan = Number(planCount || 0);
+    if (isFuture) {
+      text.innerHTML = "<b>第 " + weekIndex + " 周 · " + shortDate(start) + "–" + shortDate(end) + "</b> · 还没到" +
+        (plan > 0 ? " · 已安排 " + plan + " 项截止" : " · 可以提前安排");
+    } else {
+      text.innerHTML = "<b>第 " + weekIndex + " 周 · " + shortDate(start) + "–" + shortDate(end) + "</b> · 完成 " +
+        sum + " 项 · 活跃 " + active + " 天" +
+        (plan > 0 ? " · 已安排 " + plan + " 项截止" : "");
+    }
     box.classList.add("show");
+    if ($("ddReport")) $("ddReport").hidden = isFuture;
+    if ($("ddGo")) $("ddGo").textContent = isFuture ? "去安排" : (sum > 0 ? "再记一件" : "写一件小事");
   }
 
-  // 1 周：一日一格
+  // 1 周：一日一格（含未来几天，可提前看安排）
   function renderWeekDays(stats) {
     var wrap = $("weekDays");
     if (!wrap) return;
@@ -9656,32 +9821,36 @@ window.addEventListener("error", function (event) {
       var iso = isoDate(dt);
       var future = iso > todayStr;
       var count = future ? 0 : (counts[iso] || 0);
+      var planCount = dueCountBetween(iso, iso);
       var cell = document.createElement("button");
       cell.type = "button";
       cell.className = "wd-cell l" + (future ? 0 : dayLevel(count)) + (future ? " future" : "") + (iso === todayStr ? " today" : "");
-      cell.disabled = future;
       cell.dataset.iso = iso;
       cell.dataset.count = String(count);
+      cell.dataset.plan = String(planCount);
+      var countTxt = future ? (planCount > 0 ? "安排 " + planCount + " 项" : "未到")
+        : (count > 0 ? "完成 " + count + " 项" : "留白");
       cell.innerHTML = '<span class="wd-dow">周' + dowCN(dt) + '</span>' +
         '<span class="wd-date">' + dt.getDate() + '</span>' +
-        '<span class="wd-count">' + (future ? "未到" : (count > 0 ? "完成 " + count + " 项" : "未完成")) + '</span>';
-      cell.setAttribute("aria-label", "周" + dowCN(dt) + " " + shortDate(dt) + (future ? " 未到" : " 完成 " + count + " 项"));
-      if (!future) {
-        cell.addEventListener("click", function () {
-          Array.prototype.forEach.call(wrap.querySelectorAll(".wd-cell"), function (c) { c.classList.remove("sel"); });
-          this.classList.add("sel");
-          showDayDetail(this.dataset.iso, Number(this.dataset.count));
-        });
-      }
+        '<span class="wd-count' + (future && planCount > 0 ? " plan" : "") + '">' + countTxt + '</span>';
+      cell.setAttribute("aria-label", "周" + dowCN(dt) + " " + shortDate(dt) +
+        (future ? (planCount > 0 ? " 已安排 " + planCount + " 项截止" : " 未到") : " 完成 " + count + " 项") +
+        (!future && planCount > 0 ? "，已安排 " + planCount + " 项截止" : ""));
+      cell.addEventListener("click", function () {
+        Array.prototype.forEach.call(wrap.querySelectorAll(".wd-cell"), function (c) { c.classList.remove("sel"); });
+        this.classList.add("sel");
+        showDayDetail(this.dataset.iso, Number(this.dataset.count), this.classList.contains("future"), Number(this.dataset.plan));
+      });
       if (iso === todayStr) {
         cell.classList.add("sel");
-        showDayDetail(todayStr, count);
+        showDayDetail(todayStr, count, false, planCount);
       }
       wrap.appendChild(cell);
     }
   }
 
-  // 6 月 / 1 年：一格一周，按月份分行
+  // 6 月 / 1 年：一格一周。
+  // 6 月 = 最近 26 周；1 年 = 今年 1–12 月（含未来周，可提前安排；未来周用虚线格 + 金点表示已安排截止任务）
   function renderWeekGrid(stats, weeksTotal) {
     var wrap = $("yearWeeks");
     if (!wrap) return;
@@ -9692,49 +9861,90 @@ window.addEventListener("error", function (event) {
     var todayStr = isoDate(today);
     var thisMonday = new Date(today.getTime() - ((today.getDay() + 6) % 7) * 86400000);
     var weeks = [];
-    for (var w = 0; w < weeksTotal; w++) {
-      var start = new Date(thisMonday.getTime() - (weeksTotal - 1 - w) * 7 * 86400000);
-      var end = new Date(start.getTime() + 6 * 86400000);
+    function weekInfo(start, end) {
       var sum = 0, active = 0;
       for (var d = 0; d < 7; d++) {
         var dt = new Date(start.getTime() + d * 86400000);
         var iso = isoDate(dt);
         if (iso > todayStr) continue;
+        if (weeksTotal === 52 && dt.getFullYear() !== today.getFullYear()) continue; // 年视图只统计今年
         var c = counts[iso] || 0;
         sum += c;
         if (c > 0) active += 1;
       }
-      weeks.push({ start: start, end: end, sum: sum, active: active, index: w + 1 });
+      return { sum: sum, active: active };
     }
+    if (weeksTotal === 52) {
+      // 今年的所有周：从包含 1 月 1 日的那周一到包含 12 月 31 日的那周一
+      var jan1 = new Date(today.getFullYear(), 0, 1);
+      var dec31 = new Date(today.getFullYear(), 11, 31);
+      var firstMon = new Date(jan1.getTime() - ((jan1.getDay() + 6) % 7) * 86400000);
+      var lastMon = new Date(dec31.getTime() - ((dec31.getDay() + 6) % 7) * 86400000);
+      var idx = 0;
+      for (var ms = firstMon.getTime(); ms <= lastMon.getTime(); ms += 7 * 86400000) {
+        var s = new Date(ms), e = new Date(ms + 6 * 86400000);
+        idx += 1;
+        var info = weekInfo(s, e);
+        var fromIso = isoDate(s) < isoDate(jan1) ? isoDate(jan1) : isoDate(s);
+        var toIso = isoDate(e) > isoDate(dec31) ? isoDate(dec31) : isoDate(e);
+        var plan = dueCountBetween(fromIso, toIso);
+        weeks.push({
+          start: s, end: e, sum: info.sum, active: info.active, plan: plan, index: idx,
+          isFuture: isoDate(s) > todayStr,
+          isCurrent: s.getTime() <= today.getTime() && e.getTime() >= today.getTime()
+        });
+      }
+    } else {
+      for (var w = 0; w < weeksTotal; w++) {
+        var start = new Date(thisMonday.getTime() - (weeksTotal - 1 - w) * 7 * 86400000);
+        var end = new Date(start.getTime() + 6 * 86400000);
+        var info = weekInfo(start, end);
+        weeks.push({
+          start: start, end: end, sum: info.sum, active: info.active,
+          plan: dueCountBetween(isoDate(start), isoDate(end)), index: w + 1,
+          isFuture: false,
+          isCurrent: w === weeksTotal - 1
+        });
+      }
+    }
+    // 按「这一周的周四所在月份」分行：年视图正好 12 行（1 月–12 月），不会把不同年份的同月并到一行
     var groups = {};
     weeks.forEach(function (wk) {
-      var m = wk.start.getMonth();
-      if (!groups[m]) groups[m] = [];
-      groups[m].push(wk);
+      var thu = new Date(wk.start.getTime() + 3 * 86400000);
+      var key = thu.getFullYear() * 100 + (thu.getMonth() + 1);
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(wk);
     });
-    Object.keys(groups).map(Number).sort(function (a, b) { return a - b; }).forEach(function (m) {
+    Object.keys(groups).map(Number).sort(function (a, b) { return a - b; }).forEach(function (key) {
+      var y = Math.floor(key / 100), m = key % 100 - 1;
       var row = document.createElement("div");
       row.className = "yw-row";
-      row.appendChild(el("span", "yw-lab", (m + 1) + "月"));
+      var lab = y === today.getFullYear() ? (m + 1) + "月" : (y === today.getFullYear() - 1 ? "去年" + (m + 1) + "月" : String(y).slice(2) + "年" + (m + 1) + "月");
+      row.appendChild(el("span", "yw-lab", lab));
       var cells = document.createElement("div");
       cells.className = "yw-cells";
-      groups[m].forEach(function (wk) {
+      groups[key].forEach(function (wk) {
         var b = document.createElement("button");
         b.type = "button";
-        b.className = "yw-cell l" + weekLevel(wk.sum) + (wk.index === weeksTotal ? " today" : "");
-        var label = "第" + wk.index + "周 " + shortDate(wk.start) + "–" + shortDate(wk.end) + " · 完成 " + wk.sum + " 项";
+        b.className = "yw-cell l" + (wk.isFuture ? 0 : weekLevel(wk.sum)) +
+          (wk.isFuture ? " future" : "") + (wk.plan > 0 ? " has-plan" : "") +
+          (wk.isCurrent ? " today" : "");
+        var label = "第" + wk.index + "周 " + shortDate(wk.start) + "–" + shortDate(wk.end) +
+          (wk.isFuture
+            ? " · 还没到" + (wk.plan > 0 ? " · 已安排 " + wk.plan + " 项截止" : "")
+            : " · 完成 " + wk.sum + " 项 · 活跃 " + wk.active + " 天" + (wk.plan > 0 ? " · 已安排 " + wk.plan + " 项截止" : ""));
         b.title = label;
         b.setAttribute("aria-label", label);
         b.dataset.w = String(wk.index);
         b.addEventListener("click", function () {
           Array.prototype.forEach.call(wrap.querySelectorAll(".yw-cell"), function (c) { c.classList.remove("sel"); });
           b.classList.add("sel");
-          showWeekDetail(wk.index, wk.start, wk.end, wk.sum, wk.active);
+          showWeekDetail(wk.index, wk.start, wk.end, wk.sum, wk.active, wk.plan, wk.isFuture);
         });
         cells.appendChild(b);
-        if (wk.index === weeksTotal) {
+        if (wk.isCurrent) {
           b.classList.add("sel");
-          showWeekDetail(wk.index, wk.start, wk.end, wk.sum, wk.active);
+          showWeekDetail(wk.index, wk.start, wk.end, wk.sum, wk.active, wk.plan, false);
         }
       });
       row.appendChild(cells);
@@ -9742,13 +9952,23 @@ window.addEventListener("error", function (event) {
     });
   }
 
+  function thisMondayForRange(d) {
+    var x = new Date(d.getTime());
+    x.setHours(0, 0, 0, 0);
+    return new Date(x.getTime() - ((x.getDay() + 6) % 7) * 86400000);
+  }
+
   function renderStatsHeat(stats, range) {
     heatStatsCache = stats;
-    var empty = !stats || !stats.done;
     var weekView = $("weekView"), yearView = $("yearView"), emptyBox = $("heatEmpty");
     var legend = $("heatLegend"), yearLegend = $("yearLegend"), dayDetail = $("dayDetail");
     var title = $("heatTitle");
-    if (title) title.textContent = range === 1 ? "最近 1 周的足迹" : (range === 26 ? "最近 6 个月的足迹" : "最近 1 年的足迹");
+    var now = new Date();
+    if (title) {
+      title.textContent = range === 1
+        ? "最近 1 周 · 一日一格"
+        : (range === 26 ? "最近 6 个月 · 一格一周" : (now.getFullYear() + " 年 · 一格一周"));
+    }
     // 同步范围分段按钮的选中态（否则标题与高亮会不同步）
     Array.prototype.forEach.call(document.querySelectorAll("#heatRange button[data-range]"), function (btn) {
       var on = Number(btn.dataset.range) === range;
@@ -9756,31 +9976,64 @@ window.addEventListener("error", function (event) {
       btn.setAttribute("aria-pressed", String(on));
     });
     if (!weekView || !yearView || !emptyBox) return;
-    if (empty) {
-      weekView.hidden = true;
-      yearView.hidden = true;
-      legend.hidden = true;
-      yearLegend.hidden = true;
-      emptyBox.hidden = false;
-      dayDetail.classList.remove("show");
-      return;
-    }
-    emptyBox.hidden = true;
-    if (range === 1) {
-      weekView.hidden = false;
-      yearView.hidden = true;
-      legend.hidden = false;
-      yearLegend.hidden = true;
-      renderWeekDays(stats);
-      return;
-    }
-    weekView.hidden = true;
-    yearView.hidden = false;
-    legend.hidden = true;
-    yearLegend.hidden = false;
-    renderWeekGrid(stats, range);
-  }
+    weekView.hidden = range !== 1;
+    yearView.hidden = range === 1;
+    legend.hidden = range !== 1;
+    yearLegend.hidden = range === 1;
+    if (range === 1) renderWeekDays(stats);
+    else renderWeekGrid(stats, range);
 
+    // 这段范围里有没有完成记录；没有也保留日历格，只在下方给温和引导（不再整卡清空）
+    var rangeSum = 0, days = (stats && stats.days) || [];
+    if (range === 1) {
+      var td = new Date(); td.setHours(0, 0, 0, 0);
+      var mon = thisMondayForRange(td);
+      for (var i = 0; i < days.length; i++) {
+        var dd = dateFromISO(days[i].date);
+        if (dd.getTime() >= mon.getTime() && dd.getTime() <= td.getTime()) rangeSum += days[i].count || 0;
+      }
+    } else if (range === 26) {
+      var start26 = new Date(thisMondayForRange(now).getTime() - 25 * 7 * 86400000);
+      for (var j = 0; j < days.length; j++) {
+        var d26 = dateFromISO(days[j].date);
+        if (d26.getTime() >= start26.getTime() && d26.getTime() <= now.getTime()) rangeSum += days[j].count || 0;
+      }
+    } else {
+      var ys = now.getFullYear() + "-01-01", ye = now.getFullYear() + "-12-31";
+      for (var k = 0; k < days.length; k++) {
+        if (days[k].date >= ys && days[k].date <= ye) rangeSum += days[k].count || 0;
+      }
+    }
+    var quiet = rangeSum === 0;
+    emptyBox.hidden = !quiet;
+    if (quiet) {
+      var noFoot = !stats || !stats.done;
+      var tEl = $("heatEmptyTitle"), dEl = $("heatEmptyDesc");
+      if (tEl) tEl.textContent = noFoot
+        ? (range === 52 ? "今年的格子，慢慢填就好" : "这里还空着，没关系")
+        : "这段时间还是空白";
+      if (dEl) dEl.textContent = noFoot
+        ? (range === 52
+            ? "不用一下子排满一整年。完成一件小事，就会点亮一格；点未来周还能看已安排的截止任务。"
+            : "完成一件小事，就会点亮一格。不用连续，也不用补卡，今天想开始就从一件最小的事写起。")
+        : "空白不代表什么，也不用补。今天想开始的话，写下一件最小的事就好。";
+    }
+    // 考试倒计时：让长期规划在日历里也能看见（不打扰，只是提醒）
+    var examNote = $("heatExamNote");
+    if (examNote) {
+      var ex = examParse(examRaw);
+      if (ex) {
+        var left = examDaysLeft(ex.date);
+        examNote.hidden = false;
+        examNote.textContent = left > 0
+          ? "🎯 距离「" + ex.name + "」还有 " + left + " 天 · 按周慢慢准备就好"
+          : (left === 0 ? "🎯 「" + ex.name + "」就是今天，按自己的节奏来" : "🎯 「" + ex.name + "」已经考完啦，辛苦了");
+      } else {
+        examNote.hidden = true;
+        examNote.textContent = "";
+      }
+    }
+  }
   function openStats() {
     var statsBtn = $("openStats");
     if (statsBtn && statsBtn.getAttribute("aria-disabled") === "true") {
@@ -9792,7 +10045,7 @@ window.addEventListener("error", function (event) {
       pendingMark = savedMark;
       setMarkVisual(savedMark);
       updateMarksUI(savedMark);
-      statsRange = 1;
+      statsRange = loadFootRange();
 
       var dt = new Date();
       $("statsDate").textContent = dt.getFullYear() + "年" + (dt.getMonth() + 1) + "月" + dt.getDate() + "日 周" +
@@ -9867,6 +10120,8 @@ window.addEventListener("error", function (event) {
       var btn = event.target.closest("button[data-range]");
       if (!btn) return;
       statsRange = Number(btn.dataset.range) || 1;
+      if (!footRangeValid(statsRange)) statsRange = 1;
+      saveFootRange(statsRange); // 记住偏好：下次打开/换设备仍停在这个视图
       renderStatsHeat(heatStatsCache, statsRange);
     });
   }
@@ -9921,10 +10176,22 @@ window.addEventListener("error", function (event) {
       $("title").focus();
     });
   }
+  if ($("ddReport")) {
+    $("ddReport").addEventListener("click", function () {
+      $("statsModal").classList.remove("show");
+      if (typeof openWeekly === "function") openWeekly(); // 按周复盘：直接打开周报（可切换上一周）
+    });
+  }
   if ($("heatEmptyCta")) {
     $("heatEmptyCta").addEventListener("click", function () {
       $("statsModal").classList.remove("show");
       $("title").focus();
+    });
+  }
+  if ($("heatEmptyPlan")) {
+    $("heatEmptyPlan").addEventListener("click", function () {
+      $("statsModal").classList.remove("show");
+      if (typeof openPlanModal === "function") openPlanModal();
     });
   }  $("pomo").addEventListener("click", function (event) {
     if (event.target === this) closePomo();
@@ -9971,7 +10238,7 @@ window.addEventListener("error", function (event) {
     main.className = "due-main";
     var text;
     if (parts.overdue.length) {
-      text = "有 " + parts.overdue.length + " 项过期了，不急，一件件来" +
+      text = "有 " + parts.overdue.length + " 项已过原定日期，不急，一件件来" +
         (parts.dueToday.length ? "；今天还有 " + parts.dueToday.length + " 项" : "");
     } else {
       text = "今天有 " + parts.dueToday.length + " 项在等你，先挑一件最小的";
@@ -10001,13 +10268,13 @@ window.addEventListener("error", function (event) {
     if (!list.length) { closeReminder(); return; }
     $("remindIcon").textContent = onlyOverdue ? "🌤" : "📌";
     $("remindTitleText").textContent = onlyOverdue
-      ? "有 " + parts.overdue.length + " 项过期了，不急"
+      ? "有 " + parts.overdue.length + " 项已过原定日期，不急"
       : "今天有 " + parts.dueToday.length + " 项在等你";
     $("remindTitle").classList.remove("urgent");
     $("remindHint").textContent = onlyOverdue
       ? (parts.dueToday.length
-          ? "这里只列真正过期的任务；今天到期的 " + parts.dueToday.length + " 项留在今日清单里。先挑一件最想处理的就好。"
-          : "只列真正过期的任务。先挑一件最想处理的，其他的明天再说也行。")
+          ? "这里只列已过原定日期的任务；今天到期的 " + parts.dueToday.length + " 项留在今日清单里。先挑一件最想处理的就好。"
+          : "只列已过原定日期的任务。先挑一件最想处理的，其他的明天再说也行。")
       : "做完一件划掉一件，慢慢来。";
     var listEl = $("remindList");
     listEl.innerHTML = "";
@@ -10044,7 +10311,7 @@ window.addEventListener("error", function (event) {
       var when = el("div", "remind-when");
       if (onlyOverdue) when.classList.add("overdue");
       when.textContent = onlyOverdue
-        ? "已逾期 · " + task.due.slice(5)
+        ? "已过 · " + task.due.slice(5)
         : "今天到期";
       body.appendChild(when);
       li.appendChild(check);

@@ -2639,6 +2639,7 @@ self.addEventListener("fetch", function (event) {
             saveAppearance("hidestats", {"0", "1"});
             saveAppearance("hidedue", {"0", "1"});
             saveAppearance("discover", {"0", "1"});
+            saveAppearance("foot", {"1", "26", "52"}); // 足迹/日历视图偏好：1周 / 6月 / 1年
             // 考试倒计时：name|YYYY-MM-DD（空值=清除）
             for (const auto& item : query) {
                 if (item.first != "exam") continue;
@@ -2724,7 +2725,7 @@ self.addEventListener("fetch", function (event) {
             if (prefs.count("email")) email = prefs["email"];
             std::string tagList;
             if (prefs.count("tags")) tagList = prefs["tags"];
-            std::string paperPref, fontPref, accentPref, guidedPref, offDeskPref, markPref, litePref, examPref, hideStatsPref, hideDuePref, buddyGoalPref, buddyBioPref, discoverPref;
+            std::string paperPref, fontPref, accentPref, guidedPref, offDeskPref, markPref, litePref, examPref, hideStatsPref, hideDuePref, buddyGoalPref, buddyBioPref, discoverPref, footPref;
             if (prefs.count("paper") && !prefs["paper"].empty()) paperPref = prefs["paper"];
             if (prefs.count("font") && !prefs["font"].empty()) fontPref = prefs["font"];
             if (prefs.count("accent") && !prefs["accent"].empty()) accentPref = prefs["accent"];
@@ -2738,6 +2739,7 @@ self.addEventListener("fetch", function (event) {
             if (prefs.count("buddygoal")) buddyGoalPref = prefs["buddygoal"];
             if (prefs.count("buddybio")) buddyBioPref = prefs["buddybio"];
             if (prefs.count("discover")) discoverPref = prefs["discover"];
+            if (prefs.count("foot") && (prefs["foot"] == "1" || prefs["foot"] == "26" || prefs["foot"] == "52")) footPref = prefs["foot"];
             if (prefs.count("exam")) examPref = prefs["exam"];
             if (prefs.count("hidestats")) hideStatsPref = prefs["hidestats"];
             if (prefs.count("hidedue")) hideDuePref = prefs["hidedue"];
@@ -2766,6 +2768,7 @@ self.addEventListener("fetch", function (event) {
                     "\",\"buddygoal\":\"" + jsonEscape(buddyGoalPref) +
                     "\",\"buddybio\":\"" + jsonEscape(buddyBioPref) +
                     "\",\"discover\":\"" + jsonEscape(discoverPref) +
+                    "\",\"foot\":\"" + jsonEscape(footPref) +
                     "\",\"me\":\"" + jsonEscape(currentUser) + "\"}");
         } else if (path == "/api/letters") {
             std::ostringstream out;
