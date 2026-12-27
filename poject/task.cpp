@@ -346,6 +346,33 @@ bool TaskManager::removeSub(int id, std::size_t index) {
     return false;
 }
 
+bool TaskManager::renameSub(int id, std::size_t index, const std::string& title) {
+    const std::string cleaned = trim(title);
+    if (cleaned.empty()) return false;
+    for (Task& task : tasks) {
+        if (task.id == id) {
+            if (index >= task.subs.size()) return false;
+            task.subs[index].title = cleaned;
+            return true;
+        }
+    }
+    return false;
+}
+
+bool TaskManager::moveSub(int id, std::size_t index, int delta) {
+    if (delta != -1 && delta != 1) return false;
+    for (Task& task : tasks) {
+        if (task.id == id) {
+            if (index >= task.subs.size()) return false;
+            const long long target = static_cast<long long>(index) + delta;
+            if (target < 0 || target >= static_cast<long long>(task.subs.size())) return false;
+            std::swap(task.subs[index], task.subs[static_cast<std::size_t>(target)]);
+            return true;
+        }
+    }
+    return false;
+}
+
 bool TaskManager::setNotes(int id, const std::string& notes) {
     for (Task& task : tasks) {
         if (task.id == id) {

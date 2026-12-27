@@ -4069,6 +4069,84 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     .yw-lab { width: 38px; font-size: 9px; }
     .heat-plan-note { font-size: 11.5px; }
   }
+
+  /* ================= 完成反馈 / 自动保存 / 子任务 / 随手记 ================= */
+  .task-stamp {
+    position: absolute; right: 46px; top: 6px; z-index: 2; pointer-events: none;
+    padding: 2px 8px; border: 1.5px solid var(--red); border-radius: 6px;
+    color: var(--red); background: rgba(255, 253, 244, .94);
+    font-family: var(--font-title); font-size: 12px; font-weight: 900; letter-spacing: .08em;
+    transform: rotate(-8deg); animation: taskStampIn 1.1s ease forwards;
+  }
+  @keyframes taskStampIn {
+    0% { opacity: 0; transform: scale(1.55) rotate(-8deg); }
+    26% { opacity: 1; transform: scale(.94) rotate(-8deg); }
+    42% { transform: scale(1) rotate(-8deg); }
+    100% { opacity: 0; transform: scale(1) rotate(-8deg); }
+  }
+  #tasks li { position: relative; }
+
+  /* 编辑自动保存状态 / 本机草稿提示 */
+  .drawer-foot { flex-wrap: wrap; row-gap: 6px; }
+  .drawer-foot .save-state {
+    font: inherit; font-size: 11.5px; font-weight: 600; color: var(--ink-soft);
+    background: transparent; border: 0; padding: 2px 3px; cursor: pointer; text-align: left; line-height: 1.5;
+  }
+  .drawer-foot .save-state[hidden] { display: none; }
+  .drawer-foot .save-state.dirty, .drawer-foot .save-state.saving { color: #8a7a5c; }
+  .drawer-foot .save-state.saved { color: #5f7a4c; }
+  .drawer-foot .save-state.warn { color: #8a6f52; }
+  .drawer-foot .save-state.error { color: #9a5b45; text-decoration: underline dotted; text-underline-offset: 2px; }
+
+  /* ================= 标签筛选 / 分组 / 子任务编辑 ================= */
+  .tag-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 10px; align-items: center; }
+  .tag-bar[hidden] { display: none; }
+  .tag-bar .tag-pick { font: inherit; font-size: 12px; font-weight: 600; color: #6d6250; background: #FBF5E7; border: 1px solid #E3D6BA; border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+  .tag-bar .tag-pick:hover { color: var(--red); border-color: var(--red); }
+  .tag-bar .tag-pick.on { background: var(--red-wash); color: var(--red-deep); border-color: var(--red); }
+  .tag-bar .tag-all { background: transparent; border-style: dashed; }
+  .tag-bar .tag-note { font-size: 11px; color: var(--ink-muted); margin-left: 2px; }
+  .meta .tag { cursor: pointer; }
+  .meta .tag:hover { text-decoration: underline; }
+  #tasks li.group-head { list-style: none; display: flex !important; align-items: baseline; gap: 8px; padding: 12px 2px 4px !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+  #tasks li.group-head .group-name { font-family: var(--font-title); font-size: 14px; font-weight: 900; color: var(--ink); }
+  #tasks li.group-head .group-count { font-size: 11.5px; color: var(--ink-muted); }
+  #tasks li.group-head .group-rule { flex: 1 1 auto; height: 1px; background: #E7DDC8; align-self: center; }
+  .subtools { display: inline-flex; align-items: center; gap: 1px; flex: 0 0 auto; }
+  .subedit, .submove { background: none; border: 0; color: #b7aa8d; cursor: pointer; font-size: 12px; line-height: 1; padding: 2px 3px; }
+  .subedit:hover, .submove:hover { color: var(--red); }
+  #drawerSubs .subs { margin: 4px 0 6px; }
+  #drawerSubs .subadd input { font-size: 13.5px; }
+
+  /* ================= 随手记 / 碎碎念（轻量情绪笔记） ================= */
+  .memo-modal { max-width: 560px; }
+  .memo-modal h2 { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .memo-modal .memo-sub { font-family: var(--font-body); font-size: 12px; font-weight: 600; color: var(--ink-muted); letter-spacing: .08em; }
+  .memo-moods { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
+  .memo-moods button { font: inherit; font-size: 12px; color: #6d6250; background: #FBF5E7; border: 1px solid #E3D6BA; border-radius: 999px; padding: 5px 11px; cursor: pointer; }
+  .memo-moods button:hover { color: var(--red); border-color: var(--red); }
+  .memo-moods button.on { background: var(--red-wash); color: var(--red-deep); border-color: var(--red); font-weight: 700; }
+  .memo-modal #memoText { width: 100%; box-sizing: border-box; min-height: 104px; resize: vertical; font-family: var(--font-hand); font-size: 15px; line-height: 1.75; color: var(--ink); background: #FFFDF7; border: 1px solid #E3D6BA; border-radius: 8px; padding: 10px 12px; }
+  .memo-modal #memoText:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px var(--red-wash); }
+  .memo-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 12px; }
+  .memo-row .muted { font-size: 12px; color: var(--ink-soft); min-height: 16px; }
+  .memo-row .muted.err { color: #9a5b45; }
+  .memo-row .muted.ok { color: #5f7a4c; }
+  .memo-list-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; border-top: 1px dashed #E0D2B4; padding-top: 10px; font-size: 13px; color: var(--ink); }
+  .memo-list-head .muted { font-size: 11.5px; color: var(--ink-muted); }
+  .memo-list { max-height: 32vh; overflow-y: auto; margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
+  .memo-item { position: relative; padding: 9px 28px 9px 12px; background: #FBF6EA; border: 1px solid #E9DDC6; border-radius: 10px; }
+  .memo-item .memo-meta { display: flex; gap: 8px; align-items: center; font-size: 11.5px; color: var(--ink-muted); margin-bottom: 4px; }
+  .memo-item .memo-mood { padding: 1px 7px; background: #FFFDF7; border: 1px solid #E3D6BA; border-radius: 999px; color: #7d6d54; }
+  .memo-item .memo-body { font-family: var(--font-hand); font-size: 14px; line-height: 1.75; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .memo-item .memo-del { position: absolute; right: 6px; top: 3px; border: 0; background: transparent; color: #b9aa8c; cursor: pointer; font-size: 15px; padding: 2px 6px; }
+  .memo-item .memo-del:hover { color: var(--red); }
+  .memo-empty { font-size: 12.5px; color: var(--ink-soft); text-align: center; padding: 18px 10px; line-height: 1.85; }
+
+  /* 查看栏第三项（分组）与底栏按钮：窄屏换行，不挤压搜索 */
+  .viewbar > .field:nth-child(3) { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; }
+  #groupSeg button { font-size: 13px; padding: 4px 9px; }
+  .foot-actions { flex-wrap: wrap; row-gap: 4px; }
 </style>
 </head>
 <body>
@@ -4127,6 +4205,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         <span class="grp-title">常用</span>
         <button type="button" id="menuPlan"><span class="ico"><svg class="mi"><use href="#i-candle"/></svg></span>备考计划 / 倒计时</button>
         <button type="button" id="menuReview"><span class="ico"><svg class="mi"><use href="#i-file"/></svg></span>写今日回顾</button>
+        <button type="button" id="menuMemo"><span class="ico"><svg class="mi"><use href="#i-copy"/></svg></span>随手记 / 碎碎念</button>
         <button type="button" id="menuTags"><span class="ico"><svg class="mi"><use href="#i-tag"/></svg></span>标签管理</button>
         <button type="button" id="menuStats"><span class="ico"><svg class="mi"><use href="#i-pin"/></svg></span>进度足迹</button>
         <button type="button" id="menuBuddies"><span class="ico"><svg class="mi"><use href="#i-users"/></svg></span>集邮册</button>
@@ -4140,6 +4219,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         <button type="button" id="openShareCard"><span class="ico"><svg class="mi"><use href="#i-copy"/></svg></span>分享手账（做张卡片）</button>
         <button type="button" id="openReport"><span class="ico"><svg class="mi"><use href="#i-chart"/></svg></span>月报与情绪报告</button>
         <button type="button" id="openWeekly"><span class="ico"><svg class="mi"><use href="#i-chart"/></svg></span>把本周存成图片</button>
+        <button type="button" id="openMemo"><span class="ico"><svg class="mi"><use href="#i-copy"/></svg></span>随手记 / 碎碎念</button>
         <button type="button" id="focusBtn"><span class="ico"><svg class="mi"><use href="#i-candle"/></svg></span>专注模式</button>
         <button type="button" id="openSound"><span class="ico"><svg class="mi"><use href="#i-bell"/></svg></span>外观与声音</button>
         <button type="button" id="installApp" hidden><span class="ico"><svg class="mi"><use href="#i-save"/></svg></span>安装到桌面</button>
@@ -4244,8 +4324,9 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       </div>
 
       <div class="pop" id="popDue" hidden>
-        <span class="pop-label">截止日</span>
+        <span class="pop-label">截止日（可选）</span>
         <input type="date" id="due" aria-label="截止日期">
+        <div class="pop-hint">不填就是无期限。随手想到的事，先记下来也可以。</div>
       </div>
       <div class="pop" id="popPriority" hidden>
         <span class="pop-label">轻重缓急</span>
@@ -4271,8 +4352,9 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         <div class="pop-hint">周期任务不需要截止日期和目标日期；完成后下一次会在第二天 / 下周 / 下月出现</div>
       </div>
       <div class="pop" id="popTarget" hidden>
-        <span class="pop-label">目标完成日</span>
+        <span class="pop-label">目标完成日（可选）</span>
         <input type="date" id="target" aria-label="目标完成日">
+        <div class="pop-hint">想给自己一个方向时再填；不填也可以。</div>
       </div>
     </form>
 
@@ -4290,12 +4372,20 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
           <button type="button" data-sort="custom" aria-pressed="false">手动</button>
         </div>
       </div>
+      <div class="field">
+        <span class="field-label">分组</span>
+        <div class="sortseg" id="groupSeg" role="group" aria-label="任务分组方式">
+          <button type="button" data-group="" aria-pressed="true">平铺</button>
+          <button type="button" data-group="tag" aria-pressed="false">按标签分组</button>
+        </div>
+      </div>
     </div>
 
     <div class="sort-hint" id="sortHint" hidden>
       <span>拖动任务左侧的 ⠿ 手柄调整顺序；手机上用每行的 ▲▼，键盘可 Alt+↑/↓</span>
       <button type="button" id="sortHintClose" aria-label="关闭提示">×</button>
     </div>
+    <div class="tag-bar" id="tagBar" hidden aria-label="按标签快速筛选"></div>
     <ul id="tasks"></ul>
     <div class="task-fold" id="taskFold" hidden></div>
     <div class="few-hint" id="fewHint" hidden></div>
@@ -4305,6 +4395,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <div class="listfoot">
       <div class="foot-actions">
         <button type="button" id="openReview">今日回顾</button>
+        <button type="button" id="footMemo">随手记</button>
         <button type="button" id="clearDone">清空已完成</button>
         <button type="button" id="toggleDone">隐藏已完成</button>
       </div>
@@ -4415,6 +4506,8 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <span class="field-label">备注</span>
     <textarea id="notes" placeholder="写点细节、贴个链接…"></textarea>
     <div class="links" id="links"></div>
+    <span class="field-label" style="display:block;margin-top:14px">子任务 <span class="muted" style="font-weight:400">（大目标可以拆小；可重命名、上下移动）</span></span>
+    <div id="drawerSubs"></div>
 
     <span class="field-label" style="display:block;margin-top:14px">照片 / 附件</span>
     <div class="dropzone" id="dropzone">📎 点这里或把文件拖进来（图片、PDF、文本、音频）</div>
@@ -4433,7 +4526,8 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   </div>
   <div class="drawer-foot">
     <span class="muted" id="drawerStatus"></span>
-    <button class="stamp-btn small" id="saveNotes" type="button">保存备注</button>
+    <button type="button" class="save-state" id="drawerSaveState" hidden aria-live="polite">已保存</button>
+    <button class="stamp-btn small" id="saveNotes" type="button" disabled>保存修改</button>
   </div>
 </aside>
 
@@ -4736,6 +4830,15 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       <label class="toggle"><input type="checkbox" id="hideDueOn"><span></span></label>
     </div>
     <p class="hint lite-hint">不显示顶部「已过原定日期」提示条与侧栏到期提醒；任务与日期仍在，想处理时再处理。</p>
+    <div class="set-row">
+      <span class="set-label">完成时反馈</span>
+      <select id="fxSel" class="mini-select" aria-label="完成反馈">
+        <option value="calm">轻轻划掉（默认）</option>
+        <option value="full">盖一枚小印 + 小纸屑</option>
+        <option value="off">关闭动画，只更新状态</option>
+      </select>
+    </div>
+    <p class="hint lite-hint">默认只是轻轻划掉 + 一句“记下了”；想要仪式感可选盖章；不想被打扰就关掉动画——完成本身仍会被记录。按钮音效由上方「按钮音效」单独控制。</p>
 
     <div class="set-row">
       <span class="set-label">字体</span>
@@ -5088,6 +5191,28 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   </div>
 </div>
 
+<div class="modal-backdrop" id="memoModal" role="dialog" aria-modal="true" aria-labelledby="memoTitle">
+  <div class="modal memo-modal">
+    <button class="close stats-close" id="memoCloseX" type="button" aria-label="关闭随手记">×</button>
+    <h2 id="memoTitle">随手记 <span class="memo-sub">碎碎念 / 小情绪</span></h2>
+    <p class="hint">不用是任务，也不用有结论。此刻的心情、这周的焦虑、突然想到的一句话，都可以先放这里；只保存在你自己的账号里。</p>
+    <div class="memo-moods" id="memoMoods" role="group" aria-label="此刻心情（可选）">
+      <button type="button" data-mood="焦虑">😣 焦虑</button>
+      <button type="button" data-mood="累">😮‍💨 累</button>
+      <button type="button" data-mood="平静">🍃 平静</button>
+      <button type="button" data-mood="开心">☀️ 开心</button>
+      <button type="button" data-mood="期待">✨ 期待</button>
+      <button type="button" data-mood="烦">🌀 烦</button>
+    </div>
+    <textarea id="memoText" maxlength="2000" placeholder="比如：这周有点焦虑，怕六级来不及…（写下来就好，不用解决）"></textarea>
+    <div class="memo-row">
+      <span class="muted" id="memoState" aria-live="polite"></span>
+      <button type="button" class="stamp-btn small" id="memoSave">记下来</button>
+    </div>
+    <div class="memo-list-head"><b>最近写下的</b><span class="muted" id="memoCount"></span></div>
+    <div class="memo-list" id="memoList"><div class="memo-empty">还没有写下的小情绪或碎碎念。<br>不一定要有事才写，写一句“今天有点累”也可以。</div></div>
+  </div>
+</div>
 <div class="modal-backdrop" id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
   <div class="modal wide sh-modal">
     <button class="close stats-close" id="shareCloseX" type="button" aria-label="关闭分享手账">×</button>
@@ -5265,11 +5390,19 @@ window.addEventListener("error", function (event) {
   var PRIORITY_TEXT = { 1: "不急", 2: "正常", 3: "重要" };
   var SORT_TEXT = { id: "编号", priority: "轻重", date: "日期", custom: "手动" };
   var state = {
-    priority: 2, sort: "id", dir: "asc", tag: "",
+    priority: 2, sort: "id", dir: "asc", tags: [],
+    groupBy: localStorage.getItem("tj_group") || "",
     hideDone: localStorage.getItem("tj_hidedone") === "1"
   };
   var $ = function (id) { return document.getElementById(id); };
   var tasksEl = $("tasks"), statusEl = $("status"), countEl = $("count");
+  // 多标签筛选：选中的标签之间是「任一命中」（可同时选 专业课 + 考证）；当前任务只按一个标签分组
+  function tagFilterActive() { return !!(state.tags && state.tags.length); }
+  function taskMatchesTags(task) {
+    if (!tagFilterActive()) return true;
+    var tt = task.tags || [];
+    return state.tags.some(function (tag) { return tt.indexOf(tag) >= 0; });
+  }
 
   function pad(n) { return String(n).padStart(2, "0"); }
   function fmt(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
@@ -5447,6 +5580,19 @@ window.addEventListener("error", function (event) {
   /* ---------- 子任务 ---------- */
   var expandedSubs = {};
 
+  function afterSubChange(taskId) {
+    return refresh().then(function () {
+      if (drawerTask && drawerTask.id === taskId) return reloadDrawer();
+    }).catch(function (err) { setStatus(err.message, "err"); });
+  }
+
+  function renderDrawerSubs(task) {
+    var box = $("drawerSubs");
+    if (!box) return;
+    box.innerHTML = "";
+    box.appendChild(renderSubs(task));
+  }
+
   function renderSubs(task) {
     var box = el("div", "subs");
 
@@ -5459,19 +5605,61 @@ window.addEventListener("error", function (event) {
       tick.checked = sub.done;
       tick.addEventListener("change", function () {
         api("/api/subtoggle?id=" + task.id + "&index=" + index)
-          .then(function () { return refresh(); })
+          .then(function () { return afterSubChange(task.id); })
           .catch(function (err) { setStatus(err.message, "err"); });
       });
       label.appendChild(tick);
       label.appendChild(el("span", "", sub.title));
       row.appendChild(label);
 
+      var tools = el("span", "subtools");
+      var edit = el("button", "subedit", "✎");
+      edit.type = "button";
+      edit.title = "重命名子任务";
+      edit.setAttribute("aria-label", "重命名子任务「" + sub.title + "」");
+      edit.addEventListener("click", function () {
+        var next = window.prompt("子任务改名（留空或取消则不改）", sub.title);
+        if (next === null) return;
+        next = next.trim();
+        if (!next || next === sub.title) return;
+        api("/api/subrename?id=" + task.id + "&index=" + index + "&title=" + encodeURIComponent(next))
+          .then(function () { return afterSubChange(task.id); })
+          .catch(function (err) { setStatus(err.message, "err"); });
+      });
+      tools.appendChild(edit);
+      if (index > 0) {
+        var up = el("button", "submove", "↑");
+        up.type = "button";
+        up.title = "子任务上移";
+        up.setAttribute("aria-label", "把子任务「" + sub.title + "」上移");
+        up.addEventListener("click", function () {
+          api("/api/submove?id=" + task.id + "&index=" + index + "&delta=-1")
+            .then(function () { return afterSubChange(task.id); })
+            .catch(function (err) { setStatus(err.message, "err"); });
+        });
+        tools.appendChild(up);
+      }
+      if (index < task.subs.length - 1) {
+        var down = el("button", "submove", "↓");
+        down.type = "button";
+        down.title = "子任务下移";
+        down.setAttribute("aria-label", "把子任务「" + sub.title + "」下移");
+        down.addEventListener("click", function () {
+          api("/api/submove?id=" + task.id + "&index=" + index + "&delta=1")
+            .then(function () { return afterSubChange(task.id); })
+            .catch(function (err) { setStatus(err.message, "err"); });
+        });
+        tools.appendChild(down);
+      }
+      row.appendChild(tools);
+
       var kill = el("button", "subdel", "×");
       kill.type = "button";
       kill.title = "删除子任务";
+      kill.setAttribute("aria-label", "删除子任务「" + sub.title + "」");
       kill.addEventListener("click", function () {
         api("/api/subremove?id=" + task.id + "&index=" + index)
-          .then(function () { return refresh(); })
+          .then(function () { return afterSubChange(task.id); })
           .catch(function (err) { setStatus(err.message, "err"); });
       });
       row.appendChild(kill);
@@ -5482,8 +5670,9 @@ window.addEventListener("error", function (event) {
     form.className = "subadd";
     var input = document.createElement("input");
     input.type = "text";
-    input.placeholder = "添加子任务…";
+    input.placeholder = "添加子任务…（回车）";
     input.maxLength = 120;
+    input.setAttribute("aria-label", "添加子任务");
     form.appendChild(input);
     form.addEventListener("submit", function (event) {
       event.preventDefault();
@@ -5491,13 +5680,12 @@ window.addEventListener("error", function (event) {
       if (!value) return;
       expandedSubs[task.id] = true;
       api("/api/subadd?id=" + task.id + "&title=" + encodeURIComponent(value))
-        .then(function () { return refresh(); })
+        .then(function () { return afterSubChange(task.id); })
         .catch(function (err) { setStatus(err.message, "err"); });
     });
     box.appendChild(form);
     return box;
   }
-
   var parsedOverrode = false;
   function showParsed(parsed) {
     var bits = [];
@@ -5606,8 +5794,7 @@ window.addEventListener("error", function (event) {
         showParsed(pp);
         applyParsed(pp);
       }
-    } else if ($("due") && !$("due").value) {
-      $("due").value = today();
+    } else if ($("due")) {
       syncDateStyle($("due"));
     }
     syncChipTexts();
@@ -5707,12 +5894,17 @@ window.addEventListener("error", function (event) {
     check.setAttribute("aria-label", check.title);
     check.addEventListener("click", function () {
       if (task.done) {
-        mutate("/api/done?id=" + task.id);
+        mutate("/api/done?id=" + task.id, "已恢复为待做，没关系");
+        return;
+      }
+      if (fxMode === "off") { // 关闭完成动画：立即生效，只留一条轻状态
+        mutate("/api/done?id=" + task.id, "完成一件，记下了 ✎");
         return;
       }
       li.classList.add("done"); // 先划线扫过，再写入
       if (state.hideDone) li.classList.add("completing");
-      setTimeout(function () { mutate("/api/done?id=" + task.id); }, 460);
+      if (fxMode === "full") showTaskStamp(li);
+      setTimeout(function () { mutate("/api/done?id=" + task.id, "完成一件，记下了 ✎"); }, 460);
     });
     li.appendChild(check);
 
@@ -5749,7 +5941,10 @@ window.addEventListener("error", function (event) {
       meta.appendChild(el("span", "", "⏱ " + Math.max(1, Math.round(task.spent / 60)) + " 分"));
     }
     (task.tags || []).forEach(function (tag) {
-      meta.appendChild(el("span", "tag", "#" + tag));
+      var tagNode = el("span", "tag", "#" + tag);
+      tagNode.title = "点一下，只看这个标签的任务";
+      tagNode.addEventListener("click", function (event) { event.stopPropagation(); toggleTagFilter(tag); });
+      meta.appendChild(tagNode);
     });
     if (task.target && !task.repeat) meta.appendChild(el("span", "", "🎯 " + task.target));
     meta.appendChild(el("span", "", "#" + task.id));
@@ -5845,6 +6040,15 @@ window.addEventListener("error", function (event) {
         show.type = "button";
         show.addEventListener("click", function () { toggleDone(); });
         empty.appendChild(show);
+      } else if (tagFilterActive()) {
+        empty.appendChild(el("div", "art", "这个标签下还没有任务"));
+        var clearTag = el("button", "", "清除标签筛选");
+        clearTag.type = "button";
+        clearTag.addEventListener("click", function () {
+          state.tags = [];
+          refresh().catch(function (err) { setStatus(err.message, "err"); });
+        });
+        empty.appendChild(clearTag);
       } else {
         // 空态：不只留白，给两条低门槛的路（写一件 / 套计划）+ 示例
         empty.appendChild(el("div", "art", "这一页还空着，从一件很小的事开始吧"));
@@ -5878,29 +6082,56 @@ window.addEventListener("error", function (event) {
       return;
     }
 
-    // 信息密度：任务多时默认只展示前 8 件，其余折叠；搜索/手动排序时不折叠（避免藏起搜索结果、拖拽缺项）
-    var canFold = !q && state.sort !== "custom" && visible.length > TASK_FOLD_LIMIT;
-    var folded = canFold && !taskFoldExpanded;
-    var shown = folded ? visible.slice(0, TASK_FOLD_LIMIT) : visible;
-    shown.forEach(function (task) {
-      var node = row(task);
-      if (freshId && task.id === freshId) node.classList.add("fresh");
-      tasksEl.appendChild(node);
-    });
-    if (canFold && foldBox) {
-      foldBox.hidden = false;
-      foldBox.appendChild(el("div", "fold-note", folded
-        ? "任务有点多，一次只看前 " + TASK_FOLD_LIMIT + " 件也没关系，剩下的不会丢。"
-        : "已展开全部 " + visible.length + " 件。"));
-      var fb = el("button", "", folded ? ("展开其余 " + (visible.length - TASK_FOLD_LIMIT) + " 件") : "收起，先只看前 " + TASK_FOLD_LIMIT + " 件");
-      fb.type = "button";
-      fb.setAttribute("aria-expanded", String(!folded));
-      fb.addEventListener("click", function () {
-        taskFoldExpanded = !taskFoldExpanded;
-        render(lastList, null);
-        updateFilterLine();
+    // 按标签分组：每个任务归到它的第一个标签下（未打标签的归「未分组」）；搜索/手动拖拽时自动回到平铺
+    var grouped = state.groupBy === "tag" && state.sort !== "custom" && !q;
+    if (grouped) {
+      var gOrder = [];
+      (customTags || []).forEach(function (tag) { if (tag && gOrder.indexOf(tag) < 0) gOrder.push(tag); });
+      visible.forEach(function (task) {
+        var key = (task.tags && task.tags[0]) || "";
+        if (gOrder.indexOf(key) < 0) gOrder.push(key);
       });
-      foldBox.appendChild(fb);
+      var looseAt = gOrder.indexOf("");
+      if (looseAt >= 0) { gOrder.splice(looseAt, 1); gOrder.push(""); }
+      gOrder.forEach(function (tag) {
+        var items = visible.filter(function (task) { return ((task.tags || [])[0] || "") === tag; });
+        if (!items.length) return;
+        var head = el("li", "group-head");
+        head.appendChild(el("span", "group-name", tag ? "#" + tag : "未分组"));
+        head.appendChild(el("span", "group-count", items.length + " 件"));
+        head.appendChild(el("span", "group-rule"));
+        tasksEl.appendChild(head);
+        items.forEach(function (task) {
+          var node = row(task);
+          if (freshId && task.id === freshId) node.classList.add("fresh");
+          tasksEl.appendChild(node);
+        });
+      });
+    } else {
+      // 信息密度：任务多时默认只展示前 8 件，其余折叠；搜索/手动排序时不折叠（避免藏起搜索结果、拖拽缺项）
+      var canFold = !q && state.sort !== "custom" && visible.length > TASK_FOLD_LIMIT;
+      var folded = canFold && !taskFoldExpanded;
+      var shown = folded ? visible.slice(0, TASK_FOLD_LIMIT) : visible;
+      shown.forEach(function (task) {
+        var node = row(task);
+        if (freshId && task.id === freshId) node.classList.add("fresh");
+        tasksEl.appendChild(node);
+      });
+      if (canFold && foldBox) {
+        foldBox.hidden = false;
+        foldBox.appendChild(el("div", "fold-note", folded
+          ? "任务有点多，一次只看前 " + TASK_FOLD_LIMIT + " 件也没关系，剩下的不会丢。"
+          : "已展开全部 " + visible.length + " 件。"));
+        var fb = el("button", "", folded ? ("展开其余 " + (visible.length - TASK_FOLD_LIMIT) + " 件") : "收起，先只看前 " + TASK_FOLD_LIMIT + " 件");
+        fb.type = "button";
+        fb.setAttribute("aria-expanded", String(!folded));
+        fb.addEventListener("click", function () {
+          taskFoldExpanded = !taskFoldExpanded;
+          render(lastList, null);
+          updateFilterLine();
+        });
+        foldBox.appendChild(fb);
+      }
     }
     // 任务少时：不把空白留给用户猜，给一点轻引导（不做成压力）
     if (fewBox && !q && visible.length <= 3) {
@@ -5966,9 +6197,7 @@ window.addEventListener("error", function (event) {
     var snap = loadSnapshot();
     if (!snap) return false;
     var list = snap.tasks.slice();
-    if (state.tag) {
-      list = list.filter(function (task) { return (task.tags || []).indexOf(state.tag) >= 0; });
-    }
+    if (tagFilterActive()) list = list.filter(taskMatchesTags);
     if (state.dir === "desc") list = list.slice().reverse();
     render(list);
     applyCustomMode();
@@ -5999,11 +6228,7 @@ window.addEventListener("error", function (event) {
                "&today=" + localTodayISO())
       .then(function (data) {
         var list = data.tasks;
-        if (state.tag) {
-          list = list.filter(function (task) {
-            return (task.tags || []).indexOf(state.tag) >= 0;
-          });
-        }
+        if (tagFilterActive()) list = list.filter(taskMatchesTags);
         if (state.dir === "desc") list = list.slice().reverse();
         render(list);
         applyCustomMode();
@@ -6038,11 +6263,7 @@ window.addEventListener("error", function (event) {
         var data = results[0];
         var stats = results[1];
         var list = data.tasks;
-        if (state.tag) {
-          list = list.filter(function (task) {
-            return (task.tags || []).indexOf(state.tag) >= 0;
-          });
-        }
+        if (tagFilterActive()) list = list.filter(taskMatchesTags);
         if (state.dir === "desc") list = list.slice().reverse();
         render(list, freshId);
         applyCustomMode();
@@ -6070,8 +6291,9 @@ window.addEventListener("error", function (event) {
       });
   }
 
-  function mutate(path) {
+  function mutate(path, okText) {
     return api(path).then(function () { return refresh(); })
+      .then(function () { if (okText) setStatus(okText, "ok"); })
       .catch(function (err) { setStatus(err.message, "err"); });
   }
 
@@ -6101,9 +6323,9 @@ window.addEventListener("error", function (event) {
     var priority = parsed.priority || state.priority;
     var addedRepeat = $("repeat").value;
     var isRepeat = !!addedRepeat;
-    var due = parsed.due || $("due").value || today();
+    var due = parsed.due || $("due").value || ""; // 截止日可选：不填就是无期限
     var target = $("target").value;
-    if (!isRepeat && target && target > due) {
+    if (!isRepeat && due && target && target > due) {
       flashHint("目标完成日不能晚于截止日");
       return;
     }
@@ -6122,7 +6344,7 @@ window.addEventListener("error", function (event) {
     api(path).then(function (data) {
       $("title").value = "";
       $("tags").value = "";
-      $("due").value = today();
+      $("due").value = "";
       $("target").value = "";
       $("repeat").value = "";
       setPriority(2);
@@ -6164,9 +6386,40 @@ window.addEventListener("error", function (event) {
       state.sort = button.dataset.sort;
       state.dir = "asc";
     }
+    if (state.sort === "custom" && state.groupBy) { // 手动拖拽需要完整平铺列表
+      state.groupBy = "";
+      try { localStorage.setItem("tj_group", ""); } catch (err) {}
+    }
     sortButtons();
+    syncGroupButtons();
     refresh().catch(function (err) { setStatus(err.message, "err"); });
   });
+
+  function syncGroupButtons() {
+    if (!$("groupSeg")) return;
+    Array.prototype.forEach.call($("groupSeg").querySelectorAll("button[data-group]"), function (btn) {
+      var on = (btn.dataset.group || "") === (state.groupBy || "");
+      btn.setAttribute("aria-pressed", String(on));
+      btn.classList.toggle("on", on);
+    });
+  }
+  if ($("groupSeg")) {
+    $("groupSeg").addEventListener("click", function (event) {
+      var btn = event.target.closest("button[data-group]");
+      if (!btn) return;
+      var next = btn.dataset.group || "";
+      if (next === "tag" && state.sort === "custom") {
+        state.sort = "id";
+        state.dir = "asc";
+        sortButtons();
+        toast("按标签分组时已切回编号排序；要拖拽请选「平铺」", "ok");
+      }
+      state.groupBy = next;
+      try { localStorage.setItem("tj_group", state.groupBy); } catch (err) {}
+      syncGroupButtons();
+      refresh().catch(function (err) { setStatus(err.message, "err"); });
+    });
+  }
 
     var searchTimer = null;
   $("search").addEventListener("input", function () {
@@ -6315,26 +6568,134 @@ window.addEventListener("error", function (event) {
   }
 
   function openDrawer(task) {
+    if (drawerTask && drawerDirty && drawerTask.id !== task.id && !isOffline()) flushDrawerSave(true); // 切换任务前先保存上一条
     drawerTask = task;
+    drawerDirty = false;
+    drawerSaving = false;
+    if (drawerSaveTimer) { clearTimeout(drawerSaveTimer); drawerSaveTimer = null; }
     $("drawerTitle").textContent = task.title;
+    $("drawerTitleInput").value = task.title;
     renderDrawerAttrs(task);
     $("notes").value = task.notes || "";
     linkify(task.notes || "");
     renderFiles(task);
     renderStickers(task);
+    renderDrawerSubs(task);
     $("spentText").textContent = task.spent > 0
       ? "已专注 " + Math.max(1, Math.round(task.spent / 60)) + " 分钟"
       : "";
     setDrawerStatus("");
+    $("saveNotes").disabled = true;
+    // 恢复上次未保存的本机草稿（切后台、网络波动或刷新后内容不丢）
+    var draft = loadDrawerDraft(task.id);
+    if (draft && ((typeof draft.title === "string" && draft.title !== task.title) || (typeof draft.notes === "string" && draft.notes !== (task.notes || "")))) {
+      if (typeof draft.title === "string" && draft.title.trim()) $("drawerTitleInput").value = draft.title;
+      if (typeof draft.notes === "string") { $("notes").value = draft.notes; linkify(draft.notes); }
+      drawerDirty = true;
+      $("saveNotes").disabled = false;
+      setDrawerSaveState("已恢复上次未保存的草稿 · 正在保存…", "saving");
+      scheduleDrawerSave(450);
+    } else {
+      if (draft) clearDrawerDraft(task.id);
+      setDrawerSaveState(isOffline() ? "离线中 · 修改会先存本机草稿，联网后自动保存" : "修改会自动保存 · 不会丢", isOffline() ? "warn" : "");
+    }
     $("drawer").classList.add("show");
     $("drawerBack").classList.add("show");
     $("drawer").setAttribute("aria-hidden", "false");
   }
-
   var drawerDirty = false;
+  var drawerSaving = false;
+  var drawerSaveTimer = null;
+  function isOffline() { return typeof navigator !== "undefined" && navigator.onLine === false; }
+  function drawerDraftKey(id) { return "tj_draft_" + id; }
+  function loadDrawerDraft(id) {
+    try {
+      var raw = localStorage.getItem(drawerDraftKey(id));
+      if (!raw) return null;
+      var data = JSON.parse(raw);
+      return data && typeof data === "object" ? data : null;
+    } catch (err) { return null; }
+  }
+  function clearDrawerDraft(id) {
+    try { localStorage.removeItem(drawerDraftKey(id)); } catch (err) {}
+  }
+  function writeDrawerDraft() {
+    if (!drawerTask) return;
+    var title = $("drawerTitleInput").value;
+    var notes = $("notes").value;
+    if (title === drawerTask.title && notes === (drawerTask.notes || "")) { clearDrawerDraft(drawerTask.id); return; }
+    try { localStorage.setItem(drawerDraftKey(drawerTask.id), JSON.stringify({ title: title, notes: notes, at: Date.now() })); } catch (err) {}
+  }
+  function setDrawerSaveState(text, cls) {
+    var node = $("drawerSaveState");
+    if (!node) return;
+    node.textContent = text || "";
+    node.hidden = !text;
+    node.className = "save-state" + (cls ? " " + cls : "");
+    node.title = cls === "error" ? "保存失败，点一下重试" : "点一下立即保存";
+  }
+  function scheduleDrawerSave(ms) {
+    if (drawerSaveTimer) clearTimeout(drawerSaveTimer);
+    drawerSaveTimer = setTimeout(function () { drawerSaveTimer = null; flushDrawerSave(); }, ms === undefined ? 700 : ms);
+  }
   function markDirty() {
+    if (!drawerTask) return;
     drawerDirty = true;
     $("saveNotes").disabled = false;
+    writeDrawerDraft(); // 每次输入先同步落本机草稿：切后台 / 断网 / 刷新都不丢
+    if (isOffline()) { setDrawerSaveState("离线中 · 已存本机草稿，联网后自动保存", "warn"); return; }
+    setDrawerSaveState("未保存的修改 · 稍后自动保存…", "dirty");
+    scheduleDrawerSave(700);
+  }
+  function flushDrawerSave(force) {
+    if (!drawerTask || drawerSaving) return Promise.resolve();
+    var taskRef = drawerTask;
+    var id = taskRef.id;
+    var title = $("drawerTitleInput").value.trim();
+    var notes = $("notes").value;
+    var titleChanged = title !== taskRef.title;
+    var notesChanged = notes !== (taskRef.notes || "");
+    if (!force && !titleChanged && !notesChanged) {
+      drawerDirty = false; clearDrawerDraft(id); $("saveNotes").disabled = true;
+      return Promise.resolve();
+    }
+    if (!title) {
+      writeDrawerDraft();
+      setDrawerSaveState("标题不能为空 · 先补一个标题；备注已存本机草稿", "error");
+      return Promise.resolve();
+    }
+    if (isOffline()) {
+      writeDrawerDraft();
+      setDrawerSaveState("离线中 · 已存本机草稿，联网后自动保存", "warn");
+      return Promise.resolve();
+    }
+    drawerSaving = true;
+    setDrawerSaveState("正在保存…", "saving");
+    var chain = Promise.resolve();
+    if (titleChanged) chain = chain.then(function () { return api("/api/update?id=" + id + "&title=" + encodeURIComponent(title)); });
+    if (notesChanged) chain = chain.then(function () { return api("/api/notes?id=" + id + "&notes=" + encodeURIComponent(notes)); });
+    return chain.then(function () {
+      drawerSaving = false;
+      drawerDirty = false;
+      clearDrawerDraft(id);
+      if (drawerTask && drawerTask.id === id) {
+        drawerTask.title = title;
+        drawerTask.notes = notes;
+        $("drawerTitle").textContent = title;
+        $("saveNotes").disabled = true;
+        var t = new Date();
+        setDrawerSaveState("✓ 已保存 " + String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0"), "saved");
+      }
+      return refresh().catch(function () {});
+    }).catch(function (err) {
+      drawerSaving = false;
+      if (drawerTask && drawerTask.id === id) {
+        writeDrawerDraft();
+        $("saveNotes").disabled = false;
+        setDrawerSaveState("保存失败 · " + ((err && err.message) || "网络不稳") + "，点此重试", "error");
+        setDrawerStatus("修改已存本机草稿，没有丢", false);
+      }
+    });
   }
   function drawerChips() {
     if (!drawerTask) return;
@@ -6372,6 +6733,11 @@ window.addEventListener("error", function (event) {
     });
   }
   function closeDrawer() {
+    if (drawerTask && drawerDirty) {
+      if (!isOffline()) flushDrawerSave(true); // 关闭前再保存一次；失败也会留下本机草稿
+      else writeDrawerDraft();
+    }
+    if (drawerSaveTimer) { clearTimeout(drawerSaveTimer); drawerSaveTimer = null; }
     drawerTask = null;
     $("drawer").classList.remove("show");
     $("drawerBack").classList.remove("show");
@@ -6388,6 +6754,7 @@ window.addEventListener("error", function (event) {
           renderDrawerAttrs(t);
           renderFiles(t);
           renderStickers(t);
+          renderDrawerSubs(t);
           $("spentText").textContent = t.spent > 0
             ? "已专注 " + Math.max(1, Math.round(t.spent / 60)) + " 分钟"
             : "";
@@ -6397,24 +6764,44 @@ window.addEventListener("error", function (event) {
     });
   }
 
-  function saveNotes() {
-    if (!drawerTask) return;
-    api("/api/notes?id=" + drawerTask.id + "&notes=" + encodeURIComponent($("notes").value))
-      .then(function () {
-        drawerDirty = false;
-        $("saveNotes").disabled = true;
-        setDrawerStatus("已保存");
-        toast("备注已保存", "ok");
-        return refresh();
-      })
-      .catch(function (err) { setDrawerStatus(err.message, true); });
-  }
+  function saveNotes() { return flushDrawerSave(true); }
 
   $("notes").addEventListener("input", function () { linkify(this.value); });
   $("notes").addEventListener("keydown", function (event) {
     if ((event.ctrlKey || event.metaKey) && event.key === "Enter") saveNotes();
   });
   $("saveNotes").addEventListener("click", saveNotes);
+  if ($("drawerSaveState")) {
+    $("drawerSaveState").addEventListener("click", function () {
+      if (drawerTask && (drawerDirty || $("saveNotes").disabled === false)) flushDrawerSave(true);
+    });
+  }
+  // 切后台/锁屏前把未保存内容同步落草稿，并在联网时立刻写回
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "hidden" && drawerTask && drawerDirty) {
+      writeDrawerDraft();
+      if (!isOffline()) flushDrawerSave(true);
+    }
+  });
+  window.addEventListener("pagehide", function () {
+    if (drawerTask && drawerDirty) writeDrawerDraft();
+  });
+  window.addEventListener("offline", function () {
+    if (drawerTask) {
+      if (drawerDirty) writeDrawerDraft();
+      setDrawerSaveState("离线中 · 修改会先存本机草稿，联网后自动保存", "warn");
+    }
+    var banner = $("offlineBanner");
+    if (banner && drawerTask) { banner.hidden = false; banner.textContent = "弱网/离线中：正在编辑的内容会先存为本机草稿，联网后自动保存；不会丢。"; }
+  });
+  window.addEventListener("online", function () {
+    var banner = $("offlineBanner");
+    if (banner) banner.hidden = true;
+    if (drawerTask && drawerDirty) {
+      setDrawerSaveState("网络恢复了 · 正在保存本机草稿…", "saving");
+      flushDrawerSave(true);
+    }
+  });
 
   $("fileInput").addEventListener("change", function () {    if (!drawerTask) return;
     var id = drawerTask.id;
@@ -6620,19 +7007,64 @@ window.addEventListener("error", function (event) {
   /* ---------- 标签 ---------- */
   function updateFilterLine() {
     var line = $("filterLine");
-    if (state.tag) {
+    if (tagFilterActive()) {
       line.hidden = false;
-      $("tagFilter").textContent = "#" + state.tag + " ✕";
-      $("tagFilter").title = "清除标签筛选";
+      $("tagFilter").textContent = state.tags.map(function (t) { return "#" + t; }).join(" ") + " ✕";
+      $("tagFilter").title = "清除全部标签筛选";
     } else {
       line.hidden = true;
     }
+    renderTagBar();
   }
 
   $("tagFilter").addEventListener("click", function () {
-    state.tag = "";
+    state.tags = [];
     refresh().catch(function (err) { setStatus(err.message, "err"); });
   });
+
+  function toggleTagFilter(tag) {
+    if (!tag) return;
+    var list = state.tags || [];
+    var at = list.indexOf(tag);
+    if (at >= 0) list.splice(at, 1); else list.push(tag);
+    state.tags = list;
+    refresh().catch(function (err) { setStatus(err.message, "err"); });
+  }
+
+  function allKnownTags() {
+    var out = [];
+    (customTags || []).forEach(function (t) { if (t && out.indexOf(t) < 0) out.push(t); });
+    var source = (lastTasksCache || []).concat(lastList || []);
+    source.forEach(function (task) { (task.tags || []).forEach(function (t) { if (t && out.indexOf(t) < 0) out.push(t); }); });
+    return out;
+  }
+
+  function renderTagBar() {
+    var bar = $("tagBar");
+    if (!bar) return;
+    var tags = allKnownTags();
+    if (!tags.length || $("search") && $("search").value.trim()) { bar.hidden = true; bar.innerHTML = ""; return; }
+    bar.hidden = false;
+    bar.innerHTML = "";
+    var all = el("button", "tag-pick tag-all" + (tagFilterActive() ? "" : " on"), "全部");
+    all.type = "button";
+    all.setAttribute("aria-pressed", String(!tagFilterActive()));
+    all.addEventListener("click", function () {
+      state.tags = [];
+      refresh().catch(function (err) { setStatus(err.message, "err"); });
+    });
+    bar.appendChild(all);
+    tags.forEach(function (tag) {
+      var on = (state.tags || []).indexOf(tag) >= 0;
+      var b = el("button", "tag-pick" + (on ? " on" : ""), "#" + tag);
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(on));
+      b.title = "按 #" + tag + " 筛选（可多选，任一命中）";
+      b.addEventListener("click", function () { toggleTagFilter(tag); });
+      bar.appendChild(b);
+    });
+    bar.appendChild(el("span", "tag-note", tagFilterActive() ? "可多选 · 再点一次取消" : "点标签筛选，可多选"));
+  }
 
   function closeTags() {
     $("tagDrawer").classList.remove("show");
@@ -6713,7 +7145,7 @@ window.addEventListener("error", function (event) {
         btn.type = "button";
         btn.textContent = "#" + tag;
         btn.addEventListener("click", function () {
-          state.tag = tag;
+          state.tags = [tag];
           closeTags();
     closeBuddies();
     closeLetters();
@@ -7098,6 +7530,16 @@ window.addEventListener("error", function (event) {
       gain.connect(masterGain);
       src.start();
     } catch (err) {}
+  }
+
+  function showTaskStamp(li) {
+    if (!li || document.body.classList.contains("lite-mode")) return;
+    var stamp = document.createElement("span");
+    stamp.className = "task-stamp";
+    stamp.textContent = "✓ 完成";
+    stamp.setAttribute("aria-hidden", "true");
+    li.appendChild(stamp);
+    setTimeout(function () { stamp.remove(); }, 1150);
   }
 
   function showStampPop() {
@@ -7667,7 +8109,7 @@ window.addEventListener("error", function (event) {
       });
       return chain.then(function () {
         setExam(tpl.name.replace(/\s+\d+\s*天$/, ""), dateStr);
-        if (state.tag) { state.tag = ""; }
+        if (tagFilterActive()) { state.tags = []; }
         return refresh();
       }).then(function () {
         btn.disabled = false;
@@ -8792,6 +9234,151 @@ window.addEventListener("error", function (event) {
   if ($("railShare")) $("railShare").addEventListener("click", function () { openShareCard(); });
 
 
+  /* ---------- 随手记 / 碎碎念（轻量情绪笔记，不会混进任务） ---------- */
+  var memoItems = [];
+  var memoMood = "";
+  var memoDraftTimer = null;
+  function setMemoState(text, cls) {
+    var node = $("memoState");
+    if (!node) return;
+    node.textContent = text || "";
+    node.className = "muted" + (cls ? " " + cls : "");
+  }
+  function renderMemoMoods() {
+    if (!$("memoMoods")) return;
+    Array.prototype.forEach.call($("memoMoods").querySelectorAll("button[data-mood]"), function (b) {
+      var on = b.dataset.mood === memoMood;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+  }
+  function renderMemos() {
+    var box = $("memoList");
+    if (!box) return;
+    box.innerHTML = "";
+    if ($("memoCount")) $("memoCount").textContent = memoItems.length ? ("共 " + memoItems.length + " 条 · 只保存在你自己的账号里") : "";
+    if (!memoItems.length) {
+      box.innerHTML = '<div class="memo-empty">还没有写下的小情绪或碎碎念。<br>不一定要有事才写，写一句“今天有点累”也可以。</div>';
+      return;
+    }
+    memoItems.forEach(function (item) {
+      var card = el("div", "memo-item");
+      var meta = el("div", "memo-meta");
+      if (item.mood) meta.appendChild(el("span", "memo-mood", item.mood));
+      meta.appendChild(el("span", "", item.at || ""));
+      card.appendChild(meta);
+      card.appendChild(el("div", "memo-body", item.text || ""));
+      var del = el("button", "memo-del", "×");
+      del.type = "button";
+      del.title = "删除这条随手记";
+      del.setAttribute("aria-label", "删除这条随手记");
+      del.addEventListener("click", function () { deleteMemo(item.id); });
+      card.appendChild(del);
+      box.appendChild(card);
+    });
+  }
+  function loadMemos() {
+    return api("/api/memos").then(function (data) {
+      memoItems = data.items || [];
+      renderMemos();
+    }).catch(function (err) {
+      setMemoState("暂时读不到以前的随手记：" + ((err && err.message) || "网络不稳"), "err");
+    });
+  }
+  function deleteMemo(id) {
+    if (!window.confirm("删除这条随手记？")) return;
+    api("/api/memos/delete?id=" + encodeURIComponent(id)).then(function () {
+      memoItems = memoItems.filter(function (x) { return x.id !== id; });
+      renderMemos();
+      setMemoState("已删除", "");
+    }).catch(function (err) { setMemoState("没删掉：" + ((err && err.message) || "网络不稳"), "err"); });
+  }
+  function saveMemo() {
+    var text = $("memoText").value.trim();
+    if (!text) {
+      setMemoState("先写一句此刻想说的话，哪怕只有几个字", "err");
+      if ($("memoText")) $("memoText").focus();
+      return;
+    }
+    if (isOffline()) {
+      try { localStorage.setItem("tj_memo_draft", JSON.stringify({ text: $("memoText").value, mood: memoMood })); } catch (err) {}
+      setMemoState("离线中 · 已存本机草稿，联网后再点「记下来」", "err");
+      return;
+    }
+    var btn = $("memoSave");
+    if (btn && btn.disabled) return;
+    if (btn) btn.disabled = true;
+    setMemoState("正在记下…", "");
+    api("/api/memos?text=" + encodeURIComponent(text) + "&mood=" + encodeURIComponent(memoMood)).then(function (data) {
+      if (btn) btn.disabled = false;
+      if (data && data.item) memoItems.unshift(data.item);
+      renderMemos();
+      $("memoText").value = "";
+      memoMood = "";
+      renderMemoMoods();
+      try { localStorage.removeItem("tj_memo_draft"); } catch (err) {}
+      setMemoState("已记下 ✓ 只保存在你自己的账号里", "ok");
+      return refresh();
+    }).catch(function (err) {
+      if (btn) btn.disabled = false;
+      try { localStorage.setItem("tj_memo_draft", JSON.stringify({ text: $("memoText").value, mood: memoMood })); } catch (e) {}
+      setMemoState("没记上：" + ((err && err.message) || "网络不稳") + " · 文字还在，可以再点一次", "err");
+    });
+  }
+  function openMemoModal() {
+    closeAllDrawers();
+    if (typeof closeMoreMenu === "function") closeMoreMenu();
+    if ($("moreMenu")) $("moreMenu").hidden = true;
+    if (!$("memoModal")) return;
+    memoMood = "";
+    $("memoText").value = "";
+    setMemoState("", "");
+    try {
+      var raw = localStorage.getItem("tj_memo_draft");
+      if (raw) {
+        var d = JSON.parse(raw);
+        if (d && (d.text || d.mood)) {
+          $("memoText").value = d.text || "";
+          memoMood = d.mood || "";
+          setMemoState("已恢复上次没记完的本机草稿", "ok");
+        }
+      }
+    } catch (err) {}
+    renderMemoMoods();
+    renderMemos();
+    $("memoModal").classList.add("show");
+    loadMemos();
+  }
+  function closeMemoModal() { if ($("memoModal")) $("memoModal").classList.remove("show"); }
+  ["menuMemo", "openMemo", "footMemo"].forEach(function (id) {
+    if ($(id)) $(id).addEventListener("click", openMemoModal);
+  });
+  if ($("memoCloseX")) $("memoCloseX").addEventListener("click", closeMemoModal);
+  if ($("memoModal")) $("memoModal").addEventListener("click", function (event) { if (event.target === this) closeMemoModal(); });
+  if ($("memoSave")) $("memoSave").addEventListener("click", saveMemo);
+  if ($("memoMoods")) {
+    $("memoMoods").addEventListener("click", function (event) {
+      var b = event.target.closest("button[data-mood]");
+      if (!b) return;
+      memoMood = memoMood === b.dataset.mood ? "" : b.dataset.mood;
+      renderMemoMoods();
+    });
+  }
+  if ($("memoText")) {
+    $("memoText").addEventListener("input", function () {
+      var v = this.value;
+      clearTimeout(memoDraftTimer);
+      memoDraftTimer = setTimeout(function () {
+        try {
+          if (v.trim() || memoMood) localStorage.setItem("tj_memo_draft", JSON.stringify({ text: v, mood: memoMood }));
+          else localStorage.removeItem("tj_memo_draft");
+        } catch (err) {}
+      }, 250);
+    });
+  }
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && $("memoModal") && $("memoModal").classList.contains("show")) closeMemoModal();
+  });
   /* ---------- 今日手账桌（在场 / 收工） ---------- */
   var deskData = null;
   var deskSelected = "";
@@ -9399,6 +9986,7 @@ window.addEventListener("error", function (event) {
       if (data.hidestats === "0" || data.hidestats === "1" || data.hidedue === "0" || data.hidedue === "1") {
         applyGentle(data.hidestats === "1", data.hidedue === "1", true);
       }
+      if (data.fx === "calm" || data.fx === "full" || data.fx === "off") applyFx(data.fx, true);
       // 足迹/日历视图偏好（账号级）：1 周 / 6 月 / 1 年
       if (data.foot === "1" || data.foot === "26" || data.foot === "52") {
         statsRange = Number(data.foot);
@@ -10063,7 +10651,7 @@ window.addEventListener("error", function (event) {
 
       if (todayTotal === 0) {
         // 周期任务不设截止日、不计入「今日应完成」：只有周期任务时不再显示 0/0
-        $("statsHint").innerHTML = "今天已完成 <b id=\"sumToday\">" + todayCount + "</b> 件小事 · 今天没有截止任务<span class=\"rate-wrap\">（周期任务不设截止日，不计入应完成）</span>";
+        $("statsHint").innerHTML = "今天已完成 <b id=\"sumToday\">" + todayCount + "</b> 件小事 · 今天没有到期的任务<span class=\"rate-wrap\">（随手记和周期任务不设截止日，不计入应完成）</span>";
       } else {
         $("statsHint").innerHTML = "今天已完成 <b id=\"sumToday\">" + todayCount + "</b>/<b id=\"sumTotal\">" + todayTotal + "</b> 项<span class=\"rate-wrap\"> · 完成率 <span class=\"rate\" id=\"sumRate\">" + ratio + "%</span>" +
           "<span class=\"progress\" aria-hidden=\"true\"><i id=\"sumBar\" style=\"width:" + ratio + "%\"></i></span></span>";
@@ -10216,6 +10804,7 @@ window.addEventListener("error", function (event) {
   // 首页顶部轻提示：只列真正过期的任务；今天到期的单独温和提示，不再弹窗打断
   function updateDueBanner(tasks) {
     lastTasksCache = tasks || [];
+    if (typeof renderTagBar === "function") { try { renderTagBar(); } catch (err) {} }
     var banner = $("dueBanner");
     if (!banner) return;
     if (document.body.classList.contains("gentle-hide-due") || gentleDue) {
@@ -10629,6 +11218,7 @@ window.addEventListener("error", function (event) {
   }
   // 里程碑撒纸屑
   function spawnConfetti() {
+    if (window.__liteMode || fxMode !== "full") return; // 只有主动选「盖章 + 小纸屑」时才撒
     var colors = ["#d1735a", "#e8a88e", "#f2d3c2", "#d9a441", "#b5534a", "#f6e6a8"];
     for (var i = 0; i < 36; i++) {
       var piece = document.createElement("span");
@@ -11821,14 +12411,8 @@ window.addEventListener("error", function (event) {
     $("drawerTitleInput").addEventListener("input", markDirty);
     $("notes").addEventListener("input", markDirty);
     $("drawerTitleInput").addEventListener("blur", function () {
-      if (!drawerTask) return;
-      api("/api/update?id=" + drawerTask.id + "&title=" + encodeURIComponent(this.value))
-        .then(function () {
-          drawerTask.title = $("drawerTitleInput").value;
-          $("drawerTitle").textContent = drawerTask.title;
-          setDrawerStatus("标题已更新");
-          return refresh();
-        }).catch(function (err) { setDrawerStatus(err.message); });
+      if (!drawerTask || !drawerDirty) return;
+      flushDrawerSave(); // 失焦时立即保存（输入过程已自动排期）
     });
     $("drawerPriority").addEventListener("click", function () {
       if (!drawerTask) return;
@@ -11906,6 +12490,22 @@ window.addEventListener("error", function (event) {
     });
   }
   applyLite((function () { try { return localStorage.getItem("tj_lite") === "1"; } catch (err) { return false; } })(), true);
+  /* ---------- 完成反馈：calm 轻轻划线 / full 盖章+纸屑 / off 关闭动画 ---------- */
+  var fxMode = "calm";
+  function applyFx(mode, silent) {
+    if (mode !== "calm" && mode !== "full" && mode !== "off") mode = "calm";
+    fxMode = mode;
+    try { localStorage.setItem("tj_fx", mode); } catch (err) {}
+    if ($("fxSel")) $("fxSel").value = mode;
+    if (!silent && window.TJ_MULTI) api("/api/prefs?fx=" + mode).catch(function () {});
+  }
+  if ($("fxSel")) {
+    $("fxSel").addEventListener("change", function () {
+      applyFx(this.value);
+      toast(this.value === "off" ? "已关闭完成动画，只更新状态" : (this.value === "full" ? "已开启盖章 + 小纸屑" : "已恢复轻轻划掉"), "ok");
+    });
+  }
+  applyFx((function () { try { return localStorage.getItem("tj_fx") || "calm"; } catch (err) { return "calm"; } })(), true);
   /* ---------- 声音 ---------- */
   var sound = {
     sfx: localStorage.getItem("tj_sfx") !== "0",
@@ -12291,12 +12891,13 @@ window.addEventListener("error", function (event) {
 
   var now = new Date();
   $("noteDate").textContent = String(now.getMonth() + 1) + "/" + String(now.getDate());
-  $("due").value = today();
+  $("due").value = ""; // 不默认今天：随手记可以先没有期限
   syncDateStyle($("due"));
   syncDateStyle($("target"));
   syncChipTexts();
   syncRepeatFields();
   sortButtons();
+  syncGroupButtons();
   bootstrapLoad().catch(function (err) { setStatus(err.message, "err"); });
   loadPrefs();
   renderExam();

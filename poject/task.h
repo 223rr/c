@@ -57,6 +57,8 @@ public:
     bool addSub(int id, const std::string& title);
     bool toggleSub(int id, std::size_t index);
     bool removeSub(int id, std::size_t index);
+    bool renameSub(int id, std::size_t index, const std::string& title);
+    bool moveSub(int id, std::size_t index, int delta);
     // 备注与附件。
     bool setNotes(int id, const std::string& notes);
     bool addFile(int id, const std::string& name);

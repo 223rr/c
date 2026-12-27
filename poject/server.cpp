@@ -993,6 +993,77 @@ std::string stampFile(const std::string& dataPath) { return dirOf(dataPath) + TJ
 std::string prefsFile(const std::string& dataPath) { return dirOf(dataPath) + TJ_SEP + "prefs.txt"; }
 std::string lettersFile(const std::string& dataPath) { return dirOf(dataPath) + TJ_SEP + "letters.txt"; }
 
+// ---------------- 随手记 / 碎碎念（轻量笔记） ----------------
+// memos.txt 每行：id\tat\tmood\ttext（text 里的 \t 与换行转义）
+struct MemoItem { std::string id, at, mood, text; };
+std::string memosFile(const std::string& dataPath) { return dirOf(dataPath) + TJ_SEP + "memos.txt"; }
+std::string memoEscape(const std::string& text) {
+    std::string out;
+    out.reserve(text.size() + 8);
+    for (char c : text) {
+        if (c == '\\') out += "\\\\";
+        else if (c == '\n') out += "\\n";
+        else if (c == '\t') out += "\\t";
+        else if (c == '\r') continue;
+        else out += c;
+    }
+    return out;
+}
+std::string memoUnescape(const std::string& text) {
+    std::string out;
+    out.reserve(text.size());
+    for (std::size_t i = 0; i < text.size(); ++i) {
+        if (text[i] == '\\' && i + 1 < text.size()) {
+            char n = text[++i];
+            if (n == 'n') out += '\n';
+            else if (n == 't') out += '\t';
+            else if (n == '\\') out += '\\';
+            else { out += '\\'; out += n; }
+        } else {
+            out += text[i];
+        }
+    }
+    return out;
+}
+std::vector<MemoItem> loadMemos(const std::string& dataPath) {
+    std::vector<MemoItem> items;
+    std::ifstream in(memosFile(dataPath));
+    std::string line;
+    while (std::getline(in, line)) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.empty()) continue;
+        std::vector<std::string> parts;
+        std::size_t start = 0;
+        while (parts.size() < 3) {
+            std::size_t tab = line.find('\t', start);
+            if (tab == std::string::npos) { parts.push_back(line.substr(start)); start = line.size(); break; }
+            parts.push_back(line.substr(start, tab - start));
+            start = tab + 1;
+        }
+        if (start <= line.size()) parts.push_back(line.substr(start));
+        if (parts.size() < 4) continue;
+        MemoItem item;
+        item.id = parts[0];
+        item.at = parts[1];
+        item.mood = parts[2];
+        item.text = memoUnescape(parts[3]);
+        if (item.id.empty() || item.text.empty()) continue;
+        items.push_back(item);
+    }
+    return items;
+}
+void saveMemos(const std::string& dataPath, const std::vector<MemoItem>& items) {
+    ScopedFileLock lock(memosFile(dataPath));
+    std::ofstream out(memosFile(dataPath));
+    for (const MemoItem& item : items) {
+        out << item.id << "\t" << item.at << "\t" << item.mood << "\t" << memoEscape(item.text) << "\n";
+    }
+}
+std::string memoJson(const MemoItem& item) {
+    return std::string("{\"id\":\"") + jsonEscape(item.id) + "\",\"at\":\"" + jsonEscape(item.at) +
+           "\",\"mood\":\"" + jsonEscape(item.mood) + "\",\"text\":\"" + jsonEscape(item.text) + "\"}";
+}
+
 // prefs.txt: key=value；目前只有 privacy=private|buddies|public
 std::map<std::string, std::string> loadPrefs(const std::string& dataPath) {
     std::map<std::string, std::string> prefs;
@@ -2206,7 +2277,8 @@ self.addEventListener("fetch", function (event) {
                 const bool doneToday = task.doneAt == clientToday;
                 const bool dueToday = task.due == clientToday;
                 // 今日口径：今天完成的 ∪ 今天到期的 ∪ 还没做完、且没定日期或已逾期的（都算今天要面对的事）
-                const bool waitingToday = !task.done && (task.due.empty() || task.due < clientToday);
+                // 没有截止日的随手记不算「今日应完成」，避免给随手记加隐形期限；已过原定日期仍未完成、今天到期仍计入
+                const bool waitingToday = !task.done && !task.due.empty() && task.due < clientToday;
                 // 周期任务没有截止日期，不参与「今日应完成」；完成当天仍计入已完成
                 if (doneToday || (task.repeat.empty() && (dueToday || waitingToday))) ++todayTotal;
                 if (task.doneAt.empty()) continue;
@@ -2640,6 +2712,7 @@ self.addEventListener("fetch", function (event) {
             saveAppearance("hidedue", {"0", "1"});
             saveAppearance("discover", {"0", "1"});
             saveAppearance("foot", {"1", "26", "52"}); // 足迹/日历视图偏好：1周 / 6月 / 1年
+            saveAppearance("fx", {"calm", "full", "off"}); // 完成反馈：克制划线 / 盖章 / 关闭动画
             // 考试倒计时：name|YYYY-MM-DD（空值=清除）
             for (const auto& item : query) {
                 if (item.first != "exam") continue;
@@ -2725,7 +2798,7 @@ self.addEventListener("fetch", function (event) {
             if (prefs.count("email")) email = prefs["email"];
             std::string tagList;
             if (prefs.count("tags")) tagList = prefs["tags"];
-            std::string paperPref, fontPref, accentPref, guidedPref, offDeskPref, markPref, litePref, examPref, hideStatsPref, hideDuePref, buddyGoalPref, buddyBioPref, discoverPref, footPref;
+            std::string paperPref, fontPref, accentPref, guidedPref, offDeskPref, markPref, litePref, examPref, hideStatsPref, hideDuePref, buddyGoalPref, buddyBioPref, discoverPref, footPref, fxPref;
             if (prefs.count("paper") && !prefs["paper"].empty()) paperPref = prefs["paper"];
             if (prefs.count("font") && !prefs["font"].empty()) fontPref = prefs["font"];
             if (prefs.count("accent") && !prefs["accent"].empty()) accentPref = prefs["accent"];
@@ -2740,6 +2813,7 @@ self.addEventListener("fetch", function (event) {
             if (prefs.count("buddybio")) buddyBioPref = prefs["buddybio"];
             if (prefs.count("discover")) discoverPref = prefs["discover"];
             if (prefs.count("foot") && (prefs["foot"] == "1" || prefs["foot"] == "26" || prefs["foot"] == "52")) footPref = prefs["foot"];
+            if (prefs.count("fx") && (prefs["fx"] == "calm" || prefs["fx"] == "full" || prefs["fx"] == "off")) fxPref = prefs["fx"];
             if (prefs.count("exam")) examPref = prefs["exam"];
             if (prefs.count("hidestats")) hideStatsPref = prefs["hidestats"];
             if (prefs.count("hidedue")) hideDuePref = prefs["hidedue"];
@@ -2769,6 +2843,7 @@ self.addEventListener("fetch", function (event) {
                     "\",\"buddybio\":\"" + jsonEscape(buddyBioPref) +
                     "\",\"discover\":\"" + jsonEscape(discoverPref) +
                     "\",\"foot\":\"" + jsonEscape(footPref) +
+                    "\",\"fx\":\"" + jsonEscape(fxPref) +
                     "\",\"me\":\"" + jsonEscape(currentUser) + "\"}");
         } else if (path == "/api/letters") {
             std::ostringstream out;
@@ -3375,6 +3450,49 @@ self.addEventListener("fetch", function (event) {
                 saveTasksLocked(manager, dataPath);
                 respond(client, 200, "OK", "application/json", "{\"ok\":true}");
             }
+        } else if (path == "/api/memos") {
+            // 随手记：带 text 参数=新增一条；不带=读取最近 80 条（按时间倒序）
+            std::vector<MemoItem> items = loadMemos(dataPath);
+            std::string text = trim(queryValue(query, "text"));
+            if (!text.empty()) {
+                if (text.size() > 8000) text = text.substr(0, 8000);
+                MemoItem item;
+                item.at = nowText().substr(0, 16);
+                item.mood = trim(queryValue(query, "mood"));
+                if (item.mood.size() > 16) item.mood = item.mood.substr(0, 16);
+                item.text = text;
+                std::string base = std::to_string(std::time(nullptr));
+                std::string id = base;
+                int suffix = 1;
+                for (;;) {
+                    bool used = false;
+                    for (const MemoItem& old : items) { if (old.id == id) { used = true; break; } }
+                    if (!used) break;
+                    id = base + "-" + std::to_string(++suffix);
+                }
+                item.id = id;
+                items.insert(items.begin(), item);
+                if (items.size() > 300) items.resize(300);
+                saveMemos(dataPath, items);
+                respond(client, 200, "OK", "application/json", std::string("{\"ok\":true,\"item\":") + memoJson(item) + "}");
+            } else {
+                std::ostringstream out;
+                out << "{\"count\":" << items.size() << ",\"items\":[";
+                std::size_t shown = items.size() > 80 ? 80 : items.size();
+                for (std::size_t i = 0; i < shown; ++i) {
+                    if (i) out << ",";
+                    out << memoJson(items[i]);
+                }
+                out << "]}";
+                respond(client, 200, "OK", "application/json", out.str());
+            }
+        } else if (path == "/api/memos/delete") {
+            const std::string memoId = trim(queryValue(query, "id"));
+            std::vector<MemoItem> items = loadMemos(dataPath);
+            const std::size_t before = items.size();
+            items.erase(std::remove_if(items.begin(), items.end(), [&](const MemoItem& m) { return m.id == memoId; }), items.end());
+            if (items.size() != before) saveMemos(dataPath, items);
+            respond(client, 200, "OK", "application/json", items.size() != before ? "{\"ok\":true}" : errorJson("memo not found"));
         } else if (path == "/api/notes") {            int id = 0;
             if (!parseInt(queryValue(query, "id"), id)) {
                 respond(client, 400, "Bad Request", "application/json", errorJson("invalid id"));
@@ -3606,7 +3724,7 @@ self.addEventListener("fetch", function (event) {
                 respond(client, 200, "OK", mimeOf(name), data,
                         mediaHeaders(extensionOf(name), name, false));
             }
-        } else if (path == "/api/subadd" || path == "/api/subtoggle" || path == "/api/subremove") {            int id = 0;
+        } else if (path == "/api/subadd" || path == "/api/subtoggle" || path == "/api/subremove" || path == "/api/subrename" || path == "/api/submove") {            int id = 0;
             int index = 0;
             const bool needIndex = path != "/api/subadd";
             if (!parseInt(queryValue(query, "id"), id) ||
@@ -3620,6 +3738,15 @@ self.addEventListener("fetch", function (event) {
                     ok = manager.addSub(id, queryValue(query, "title"));
                 } else if (path == "/api/subtoggle") {
                     ok = manager.toggleSub(id, static_cast<std::size_t>(index));
+                } else if (path == "/api/subrename") {
+                    std::string newSubTitle = trim(queryValue(query, "title"));
+                    if (newSubTitle.size() > 120) newSubTitle = newSubTitle.substr(0, 120);
+                    ok = manager.renameSub(id, static_cast<std::size_t>(index), newSubTitle);
+                } else if (path == "/api/submove") {
+                    int delta = 0;
+                    if (parseInt(queryValue(query, "delta"), delta)) {
+                        ok = manager.moveSub(id, static_cast<std::size_t>(index), delta);
+                    }
                 } else {
                     ok = manager.removeSub(id, static_cast<std::size_t>(index));
                 }
