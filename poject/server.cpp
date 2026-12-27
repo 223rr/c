@@ -344,7 +344,7 @@ const char kLoginHtml[] = R"HTML(<!DOCTYPE html>
     <div style="font-size:11.5px;line-height:1.75;color:#8a7d63;margin:4px 0 6px">遇到问题？<b>账号或密码不对</b> → 检查大小写/密码，或点「忘记密码」；<b>尝试太频繁</b> → 等 1 分钟；<b>连不上/超时</b> → 检查网络后重试；<b>服务器暂时忙不过来（HTTP 5xx）</b> → 不是你的问题，稍后再试。</div>
     <div class="divider"><span>还没有账号</span></div>
     <div class="foot">新用户？<a href="/register">立即注册</a></div>
-    <footer>数据存储于服务器，默认仅自己可见 · <a href="/plans">备考计划模板</a> · <a href="/share">分享手账</a></footer>
+    <footer>数据存储于服务器，默认仅自己可见 · <a href="/plans">计划与场景模板</a> · <a href="/share">分享手账</a></footer>
   </section>
 </div>
 <script>
@@ -617,7 +617,7 @@ const char kRegisterHtml[] = R"HTML(<!DOCTYPE html>
     <div style="font-size:11.5px;line-height:1.75;color:#8a7d63;margin:4px 0 6px">注册遇到问题？<b>账号已存在</b> → 直接登录或换个账号；<b>密码不满足</b> → 至少 8 位、别用常见弱密码；<b>邀请码不对</b> → 向管理员确认；<b>尝试太频繁</b> → 等 1 分钟；<b>连不上/超时</b> → 检查网络；<b>HTTP 5xx</b> → 稍后再试。</div>
     <div class="divider"><span>已有账号</span></div>
     <div class="foot">回到 <a href="/login">登录</a></div>
-    <footer>数据存储于服务器，默认仅自己可见 · <a href="/plans">备考计划模板</a> · <a href="/share">分享手账</a></footer>
+    <footer>数据存储于服务器，默认仅自己可见 · <a href="/plans">计划与场景模板</a> · <a href="/share">分享手账</a></footer>
   </section>
 </div>
 <script>
@@ -887,7 +887,7 @@ const char kRecoverHtml[] = R"HTML(<!DOCTYPE html>
     <div style="font-size:11.5px;line-height:1.75;color:#8a7d63;margin:4px 0 6px">重设遇到问题？<b>密保答案不对</b> → 检查答案或稍后再试；<b>账号不存在/没有密保</b> → 联系管理员重置；<b>尝试次数过多</b> → 等 15 分钟；<b>连不上/超时</b> → 检查网络；<b>HTTP 5xx</b> → 稍后再试。</div>
     </div>
 
-    <footer>数据存储于服务器，默认仅自己可见 · <a href="/plans">备考计划模板</a> · <a href="/share">分享手账</a></footer>
+    <footer>数据存储于服务器，默认仅自己可见 · <a href="/plans">计划与场景模板</a> · <a href="/share">分享手账</a></footer>
   </section>
 </div>
 <script>

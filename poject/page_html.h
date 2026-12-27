@@ -4366,6 +4366,42 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     .backup-grid { grid-template-columns: 1fr; }
     .backup-actions .tape-btn, .backup-actions a.tape-btn { flex: 1 1 auto; justify-content: center; }
   }
+
+  /* ================= 休息小事 / 复盘模板 / 周复盘速览 / 场景模板 ================= */
+  .rest-quick { margin-top: 5px; }
+  .rest-quick .more-toggle { font-size: 12px; color: #6b7a56; border-bottom-color: rgba(107,122,86,.45); }
+  .rest-quick .more-toggle:hover { color: #4f603d; }
+  .rest-panel { margin-top: 7px; padding: 9px 11px; border: 1px dashed #CBD3B8; border-radius: 10px; background: #F7F8EC; }
+  .rest-panel[hidden] { display: none; }
+  .rest-title { font-size: 12px; color: #5f6b4d; margin-bottom: 6px; line-height: 1.65; }
+  .rest-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 5px; }
+  .rest-chips button { font: inherit; font-size: 12px; color: #546044; background: #FFFDF7; border: 1px solid #CBD3B8; border-radius: 999px; padding: 5px 11px; cursor: pointer; }
+  .rest-chips button:hover { background: #EEF2E2; border-color: #8d9c72; }
+  .rest-panel .hint { font-size: 11px; color: #8a8f72; line-height: 1.6; margin: 0; }
+  .review-tpls { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 7px; }
+  .review-tpls button { font: inherit; font-size: 11.5px; color: #6d6250; background: #FBF5E7; border: 1px dashed #D9C7A4; border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+  .review-tpls button:hover { color: var(--red); border-color: var(--red); background: #FFF6E0; }
+  .weekly-review { margin: 10px 0 2px; padding: 10px 12px; border: 1px dashed #E1D3B5; border-radius: 10px; background: #FCF8EE; font-size: 12.5px; color: #544735; }
+  .weekly-review .wr-title { font-family: var(--font-title); font-size: 13.5px; font-weight: 900; color: var(--ink); margin-bottom: 6px; }
+  .weekly-review .wr-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin-bottom: 7px; }
+  .weekly-review .wr-stat { background: #FFFDF7; border: 1px solid #EADFC8; border-radius: 9px; padding: 6px 5px; text-align: center; }
+  .weekly-review .wr-stat b { display: block; font-family: var(--font-title); font-size: 17px; color: var(--red); line-height: 1.25; }
+  .weekly-review .wr-stat span { font-size: 10.5px; color: var(--ink-muted); line-height: 1.4; }
+  .weekly-review .wr-note { font-size: 11.5px; color: var(--ink-muted); line-height: 1.7; margin: 4px 0 2px; }
+  .weekly-review .wr-sub { font-size: 11.5px; font-weight: 700; color: #6d5b43; margin: 7px 0 3px; }
+  .weekly-review .wr-row { display: flex; align-items: center; gap: 7px; margin: 3px 0; font-size: 11.5px; }
+  .weekly-review .wr-lab { flex: 0 0 82px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .weekly-review .wr-bar { flex: 1 1 auto; height: 8px; background: #EFE6D2; border-radius: 999px; overflow: hidden; }
+  .weekly-review .wr-bar i { display: block; height: 100%; background: var(--red); opacity: .68; border-radius: 999px; }
+  .weekly-review .wr-val { flex: 0 0 auto; color: var(--ink-muted); min-width: 50px; text-align: right; }
+  .weekly-review .wr-rest { margin-top: 6px; padding: 5px 8px; border-radius: 7px; background: #EEF3E3; color: #566344; font-size: 11.5px; line-height: 1.6; }
+  .weekly-review .wr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; padding-top: 7px; border-top: 1px dashed #E6DAC2; }
+  .weekly-review .wr-actions .bc-link { font-size: 12px; }
+  .weekly-review .wr-action-tip { font-size: 11px; color: var(--ink-muted); line-height: 1.6; }
+  @media (max-width: 640px) {
+    .weekly-review .wr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .weekly-review { padding: 9px 9px; }
+  }
 </style>
 </head>
 <body>
@@ -4422,7 +4458,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <div class="more-menu" id="moreMenu" hidden>
       <div class="menu-group mobile-only">
         <span class="grp-title">常用</span>
-        <button type="button" id="menuPlan"><span class="ico"><svg class="mi"><use href="#i-candle"/></svg></span>备考计划 / 倒计时</button>
+        <button type="button" id="menuPlan"><span class="ico"><svg class="mi"><use href="#i-candle"/></svg></span>计划与场景模板 / 倒计时</button>
         <button type="button" id="menuReview"><span class="ico"><svg class="mi"><use href="#i-file"/></svg></span>写今日回顾</button>
         <button type="button" id="menuMemo"><span class="ico"><svg class="mi"><use href="#i-copy"/></svg></span>随手记 / 碎碎念</button>
         <button type="button" id="menuTags"><span class="ico"><svg class="mi"><use href="#i-tag"/></svg></span>标签管理</button>
@@ -4434,10 +4470,10 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       </div>
       <div class="menu-group">
         <span class="grp-title">手账与生活</span>
-        <button type="button" id="openPlan"><span class="ico"><svg class="mi"><use href="#i-candle"/></svg></span>备考计划 / 倒计时</button>
+        <button type="button" id="openPlan"><span class="ico"><svg class="mi"><use href="#i-candle"/></svg></span>计划与场景模板 / 倒计时</button>
         <button type="button" id="openShareCard"><span class="ico"><svg class="mi"><use href="#i-copy"/></svg></span>分享手账（做张卡片）</button>
         <button type="button" id="openReport"><span class="ico"><svg class="mi"><use href="#i-chart"/></svg></span>月报与情绪报告</button>
-        <button type="button" id="openWeekly"><span class="ico"><svg class="mi"><use href="#i-chart"/></svg></span>把本周存成图片</button>
+        <button type="button" id="openWeekly"><span class="ico"><svg class="mi"><use href="#i-chart"/></svg></span>本周周报 / 周复盘</button>
         <button type="button" id="openMemo"><span class="ico"><svg class="mi"><use href="#i-copy"/></svg></span>随手记 / 碎碎念</button>
         <button type="button" id="focusBtn"><span class="ico"><svg class="mi"><use href="#i-candle"/></svg></span>专注模式</button>
         <button type="button" id="openSound"><span class="ico"><svg class="mi"><use href="#i-bell"/></svg></span>外观与声音</button>
@@ -4520,7 +4556,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <form id="addForm" class="composer">
       <div class="quickrow">
         <label class="field">
-          <input type="text" id="title" placeholder="写点什么…比如「背 50 个单词」"
+          <input type="text" id="title" placeholder="写点什么…比如「背 50 个单词」或「散步 10 分钟」"
                  maxlength="200" autocomplete="off" aria-label="任务内容">
         </label>
         <button class="stamp-btn" type="submit" id="addBtn">＋ 记下</button>
@@ -4549,6 +4585,22 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         <button type="button" class="chip" data-pop="popTarget" id="chipTarget" aria-expanded="false">
           <span class="chip-ico">🎯</span><span id="chipTargetText">目标日</span>
         </button>
+      </div>
+
+      <div class="rest-quick">
+        <button type="button" class="more-toggle" id="restToggle" aria-expanded="false">🌿 休息也是手账的一部分 · 记一件休息小事</button>
+        <div class="rest-panel" id="restPanel" hidden>
+          <div class="rest-title">休息不是奖励，是手账的一部分。选一件，今天就算数：</div>
+          <div class="rest-chips" id="restChips">
+            <button type="button" data-rest="散步 10 分钟，不数步数">散步 10 分钟</button>
+            <button type="button" data-rest="看一集想看的综艺，不带着愧疚">看一集综艺</button>
+            <button type="button" data-rest="发呆 / 晒太阳 10 分钟">发呆 10 分钟</button>
+            <button type="button" data-rest="早点睡，把手机放远一点">早点睡</button>
+            <button type="button" data-rest="给自己泡杯热的，慢慢喝">泡杯热的</button>
+            <button type="button" data-rest="和朋友聊两句，不谈进度">聊两句</button>
+          </div>
+          <div class="hint">会加进「休息」标签、优先级「不急」，不设截止日；不想加任务，就只是歇一会儿。</div>
+        </div>
       </div>
 
       <div class="pop" id="popDue" hidden>
@@ -5213,6 +5265,14 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       <button type="button" data-prompt="明天只做一件小事：">明天只做一件小事：</button>
       <button type="button" data-prompt="今天有一件小事，值得记下来：">今天值得记下的一件小事：</button>
     </div>
+    <div class="review-label">不知道写什么？套一个复盘模板</div>
+    <div class="review-tpls" id="reviewTplChips">
+      <button type="button" data-rtpl="daily">轻量 · 今天</button>
+      <button type="button" data-rtpl="week">周复盘</button>
+      <button type="button" data-rtpl="final">期末复盘</button>
+      <button type="button" data-rtpl="exam">考证 / 备考</button>
+      <button type="button" data-rtpl="rest">休息周</button>
+    </div>
     <textarea id="reviewText" placeholder="写一句就好，哪怕只有几个字…"></textarea>
     <div class="hint-err" id="reviewHint" hidden>选个心情，或者写一句，都可以</div>
     <div class="actions-row review-actions">
@@ -5309,7 +5369,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 
     <div class="stats-actions">
       <button type="button" class="stats-btn ghost" id="statsMonthly">本月报告</button>
-      <button type="button" class="stats-btn ghost" id="statsWeekly">生成周报卡片</button>
+      <button type="button" class="stats-btn ghost" id="statsWeekly">本周周报 / 复盘</button>
       <button type="button" class="stats-btn primary" id="statsSave">保存并关闭</button>
     </div>
     <p class="actions-hint">印记选择保存在账号偏好中；「保存并关闭」与右上角 × 均可关闭，Esc / 点击遮罩同样有效。</p>
@@ -5361,7 +5421,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 <div class="modal-backdrop" id="weeklyModal" role="dialog" aria-modal="true" aria-labelledby="weeklyTitle">
   <div class="modal wide">
     <button class="close stats-close" id="weeklyClose" type="button" aria-label="关闭周报">×</button>
-    <h2 id="weeklyTitle">本周手账周报</h2>
+    <h2 id="weeklyTitle">本周手账周报 · 周复盘</h2>
     <p class="hint" id="weeklyHint"></p>
     <div class="weekly-nav">
       <button type="button" id="weeklyPrev">‹ 上一周</button>
@@ -5370,6 +5430,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     </div>
     <div class="swipe-hint">← 左右滑动切换上一周 / 下一周 →</div>
     <div class="weekly-preview"><canvas id="weeklyCanvas" width="720" height="960" aria-label="本周周报卡片预览"></canvas></div>
+    <div class="weekly-review" id="weeklyReview"></div>
     <div class="weekly-tools">
       <label>遮挡词（空格分隔，含这些词的行会被涂黑）
         <input type="text" id="weeklyMask" placeholder="例如：公司名 客户名">
@@ -5450,14 +5511,14 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 
 <div class="modal-backdrop" id="planModal" role="dialog" aria-modal="true" aria-labelledby="planTitle">
   <div class="modal wide plan-modal">
-    <button class="close stats-close" id="planCloseX" type="button" aria-label="关闭备考计划">×</button>
-    <h2 id="planTitle">备考计划模板</h2>
-    <p class="hint">选一个节奏，一键把每天的小任务排进手账；之后随时可以改或删。不用每天都很努力，先每天碰一下。</p>
+    <button class="close stats-close" id="planCloseX" type="button" aria-label="关闭计划与场景模板">×</button>
+    <h2 id="planTitle">计划与场景模板</h2>
+    <p class="hint">备考、学期计划、期末复习、考证打卡、休息充电、周复盘——选一个场景，一键排进手账，之后随时可改可删。不用排满，先每天碰一下。</p>
     <div class="plan-tpls" id="planTpls"></div>
     <div class="plan-set">
-      <label for="planExamDate">考试日期</label>
+      <label for="planExamDate">目标日期（考试 / 学期结束）</label>
       <input type="date" id="planExamDate">
-      <span class="hint" id="planExamHint">设置后会在首页显示倒计时；也可以只生成任务不设倒计时。</span>
+      <span class="hint" id="planExamHint">设置后会在首页显示倒计时（学期 / 休息 / 复盘模板可不设）；也可以只生成任务不设倒计时。</span>
     </div>
     <p class="plan-preview" id="planPreview"></p>
     <div class="form-err" id="planErr" role="alert" hidden></div>
@@ -8493,7 +8554,64 @@ window.addEventListener("error", function (event) {
       [19, "政治大题 + 英语作文各 1", 2],
       [20, "看错题 + 准备证件文具", 2],
       [21, "只看错题，早睡；考场上先拿稳能拿的分", 2]
-    ]}
+    ]},
+    { id: "semester", name: "学期计划 · 16 周", emoji: "📅", accent: "#8C6A4F", days: 112, tag: "学期", exam: false,
+      desc: "16 周 12 件小事：开学定目标、双周回看、期中自查、期末收尾；不排满，留出喘息。",
+      tasks: [
+        [0, "写下这学期最想守住的 3 件小事", 2],
+        [7, "第一周回看：哪件小事让你觉得值得", 2],
+        [21, "三周小结：把太满的安排减掉一件", 1],
+        [35, "这个月回看：精力主要花在哪里", 2],
+        [49, "期中前：把要考的重点过一遍", 2],
+        [56, "期中周：只保底最要紧的一科", 3],
+        [63, "期中后：给自己留一天喘息", 1],
+        [77, "下半学期：挑一件最想推进的事", 2],
+        [91, "考前四周：把复习拆成每周一件", 2],
+        [98, "考前两周：列一张最小复习清单", 2],
+        [105, "考前一周：只回看错题和高频考点", 2],
+        [112, "学期收尾：写一段给下学期的自己", 2]
+      ]},
+    { id: "final14", name: "期末复习 · 14 天", emoji: "📚", accent: "#a83a2a", days: 14, tag: "期末",
+      desc: "14 天 10 件小事：先过重点、再刷真题、错题回看，也留出睡眠。",
+      tasks: [
+        [0, "整理各科重点清单（只列最可能考的）", 2],
+        [1, "先攻克最没底的一科，看 1 章", 3],
+        [2, "刷 1 套真题（限时做完，不查书）", 3],
+        [4, "错题回看：只挑最常错的 3 个点", 2],
+        [5, "换个科目换换脑子：过一遍重点", 2],
+        [7, "做第 2 套真题，按考试时间", 3],
+        [8, "把公式 / 模板抄成一张小抄", 2],
+        [10, "重看错题本和易混点", 2],
+        [12, "考前调整：早睡 + 准备证件文具", 1],
+        [13, "轻松回看一遍，不再开新题", 1]
+      ]},
+    { id: "cert21", name: "考证打卡 · 21 天", emoji: "🎯", accent: "#33465c", days: 21, tag: "考证",
+      desc: "21 天 4 件事：每天碰一下 + 每周小测 + 错题回看 + 考前整理（每天那条自动按周期出现）。",
+      tasks: [
+        [0, "今天碰一下：10 分钟讲义或 5 个考点", 2, "daily"],
+        [6, "本周小测：做一套小练习，只对答案", 2],
+        [13, "错题回看：只挑 3 个最常错的", 2],
+        [20, "考前整理：证件、路线、用品", 2]
+      ]},
+    { id: "rest7", name: "休息充电 · 7 天", emoji: "🌿", accent: "#6C7D52", days: 7, tag: "休息", exam: false,
+      desc: "7 天 7 件不算目标的小事：散步、看综艺、发呆、早睡…休息也是手账的一部分。",
+      tasks: [
+        [0, "散步 10 分钟，不数步数", 1],
+        [1, "看一集想看的综艺，不带着愧疚", 1],
+        [2, "发呆 / 晒太阳 10 分钟", 1],
+        [3, "给自己泡杯热的，慢慢喝", 1],
+        [4, "和信任的人说一句话", 1],
+        [5, "早点睡，把手机放远一点", 1],
+        [6, "写下这周让你舒服的一个瞬间", 1]
+      ]},
+    { id: "review4", name: "周复盘 · 4 周", emoji: "🗂", accent: "#8C6A4F", days: 28, tag: "复盘", exam: false,
+      desc: "4 周复盘习惯：每周日看本周周报（完成率 / 耗时）、写一句舒服的事、给下周只留一件重要小事。",
+      tasks: [
+        [0, "每周日：看本周周报（完成率 + 耗时分布）", 2, "weekly"],
+        [1, "写一句：这周让我舒服的一刻", 2],
+        [8, "给下周只留一件最重要的小事", 2],
+        [27, "第 4 周回看：这 4 周里哪件小事最值得继续", 2]
+      ]}
   ];
 
   /* 考试倒计时（prefs.exam = "名称|YYYY-MM-DD"） */
@@ -8550,7 +8668,15 @@ window.addEventListener("error", function (event) {
     var dateVal = $("planExamDate") ? $("planExamDate").value : "";
     var days = dateVal ? examDaysLeft(dateVal) : 0;
     var hint = $("planExamHint");
-    if (hint) hint.textContent = dateVal && days >= 0 ? ("距考试还有 " + days + " 天 · 会按日期排进 " + t.tasks.length + " 条任务，可随时改或删。") : "设置考试日期后会在首页显示倒计时；也可以只生成任务。";
+    if (hint) {
+      if (t.exam === false) {
+        hint.textContent = "这个模板不设考试倒计时；任务从今天起按节奏排进手账（" + t.tasks.length + " 件小事，跨度约 " + t.days + " 天），可随时改或删。";
+      } else if (dateVal && days >= 0) {
+        hint.textContent = "距目标日还有 " + days + " 天 · 会按日期排进 " + t.tasks.length + " 条任务，可随时改或删。";
+      } else {
+        hint.textContent = "设置目标日期后会在首页显示倒计时；也可以只生成任务。";
+      }
+    }
     if ($("planApply")) $("planApply").textContent = "套用到我的手账（" + t.tasks.length + " 条）";
   }
   function planRender() {
@@ -8580,15 +8706,16 @@ window.addEventListener("error", function (event) {
     if ($("planApply")) $("planApply").disabled = false;
     planRender();
     $("planModal").classList.add("show");
-    if (examParse(examRaw) && $("planExamDate")) $("planExamDate").value = examParse(examRaw).date;
+    if (examParse(examRaw) && $("planExamDate") && t.exam !== false) $("planExamDate").value = examParse(examRaw).date;
     planPreview();
   }
   function planApplyTasks() {
     var tpl = planSelected();
     var dateStr = $("planExamDate") ? $("planExamDate").value : "";
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+    // 只有考试类模板需要目标日期；学期/休息/复盘等模板不设倒计时，日期留空也能套用
+    if (tpl.exam !== false && !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
       $("planErr").hidden = false;
-      $("planErr").textContent = "先选一个考试日期，或点下面「只设考试倒计时」";
+      $("planErr").textContent = "先选一个目标日期，或点下面「只设考试倒计时」";
       return;
     }
     var btn = $("planApply");
@@ -8603,14 +8730,15 @@ window.addEventListener("error", function (event) {
       var chain = Promise.resolve();
       var added = 0;
       tpl.tasks.forEach(function (item) {
-        var due = addDays(item[0]);
+        var repeat = item[3] || "";
+        var due = repeat ? "" : addDays(item[0]);
         if (existing[item[1] + "|" + due]) return;
         chain = chain.then(function () {
-          return api("/api/add?title=" + encodeURIComponent(item[1]) + "&due=" + due + "&priority=" + item[2] + "&tags=" + encodeURIComponent(tpl.tag || "备考")).then(function () { added += 1; });
+          return api("/api/add?title=" + encodeURIComponent(item[1]) + "&due=" + due + "&priority=" + item[2] + "&tags=" + encodeURIComponent(tpl.tag || "备考") + "&repeat=" + encodeURIComponent(repeat)).then(function () { added += 1; });
         });
       });
       return chain.then(function () {
-        setExam(tpl.name.replace(/\s+\d+\s*天$/, ""), dateStr);
+        if (tpl.exam !== false) setExam(tpl.name.replace(/\s*(?:·\s*)?\d+\s*(天|周)$/, ""), dateStr);
         if (tagFilterActive()) { state.tags = []; }
         return refresh();
       }).then(function () {
@@ -11058,6 +11186,20 @@ window.addEventListener("error", function (event) {
           }
         });
         $("reviewStat").textContent = "今天勾掉了 " + doneToday + " 件小事 · 本周已复盘 " + weekDays + " 天";
+        if (pendingReviewTpl) {
+          var tplKey = pendingReviewTpl;
+          pendingReviewTpl = "";
+          if (REVIEW_TPLS[tplKey]) {
+            var area = $("reviewText");
+            if (area && !String(area.value || "").trim()) {
+              area.value = REVIEW_TPLS[tplKey];
+              if ($("reviewHint")) $("reviewHint").hidden = true;
+              try { area.focus(); area.setSelectionRange(area.value.length, area.value.length); } catch (err) {}
+            } else {
+              toast("今天已有小记；想补周复盘，点下方「周复盘」模板", "ok");
+            }
+          }
+        }
       });
     }).catch(function (err) { setStatus(err.message, "err"); });
   }
@@ -12827,10 +12969,16 @@ window.addEventListener("error", function (event) {
     var tags = Object.keys(tagCounts).sort(function (a, b) { return tagCounts[b] - tagCounts[a]; }).slice(0, 5);
     var maxDay = Math.max.apply(null, dayCounts);
     var bestDay = maxDay > 0 ? dates[dayCounts.indexOf(maxDay)] : "";
+    var restCount = data.tasks.filter(function (task) {
+      if (!task.doneAt || dates.indexOf(task.doneAt) < 0) return false;
+      var tags = task.tags || [];
+      return tags.indexOf("休息") >= 0 || tags.indexOf("放松") >= 0;
+    }).length;
     return {
       dates: dates, dayCounts: dayCounts, weekDone: weekDone, streak: streak,
       weekReviews: weekReviews.length, texts: texts, tags: tags, bestDay: bestDay,
-      total: data.tasks.length, done: data.tasks.filter(function (t) { return t.done; }).length
+      total: data.tasks.length, done: data.tasks.filter(function (t) { return t.done; }).length,
+      restCount: restCount
     };
   }
 
@@ -12978,6 +13126,93 @@ window.addEventListener("error", function (event) {
 
   var weeklyRaw = null;
 
+  /* ---------- 周复盘速览：完成率 / 耗时分布 / 休息计数 ---------- */
+  function focusMinText(sec) {
+    var s = Number(sec) || 0;
+    if (s <= 0) return "0 分钟";
+    var m = Math.max(1, Math.round(s / 60));
+    if (m < 60) return m + " 分钟";
+    return Math.floor(m / 60) + " 小时" + (m % 60 ? " " + (m % 60) + " 分钟" : "");
+  }
+  function focusMinShort(sec) {
+    return Math.max(1, Math.round((Number(sec) || 0) / 60)) + " 分";
+  }
+  function weeklyReviewData() {
+    if (!weeklyRaw) return null;
+    var data = weeklyRaw;
+    var tasks = data.tasks || [];
+    var w = buildWeekly(data, -weeklyWeek * 7);
+    var dates = w.dates;
+    var doneTasks = tasks.filter(function (t) { return t.doneAt && dates.indexOf(t.doneAt) >= 0; });
+    var activeDays = w.dayCounts.filter(function (c) { return c > 0; }).length;
+    // 完成率只统计「本周有截止日、且不是周期重复」的任务，避免把没截止日的小事算成欠债
+    var dueTasks = tasks.filter(function (t) { return t.due && !t.repeat && dates.indexOf(t.due) >= 0; });
+    var dueDone = dueTasks.filter(function (t) { return t.done; });
+    var byTagMap = {}, byTaskArr = [], focusSec = 0;
+    doneTasks.forEach(function (t) {
+      var sec = Number(t.spent) || 0;
+      if (sec <= 0) return;
+      focusSec += sec;
+      var tag = (t.tags && t.tags[0]) || "未分类";
+      byTagMap[tag] = (byTagMap[tag] || 0) + sec;
+      byTaskArr.push({ title: t.title || "未命名小事", sec: sec });
+    });
+    var byTag = Object.keys(byTagMap).map(function (k) { return { tag: k, sec: byTagMap[k] }; })
+      .sort(function (a, b) { return b.sec - a.sec; });
+    byTaskArr.sort(function (a, b) { return b.sec - a.sec; });
+    return {
+      dates: dates, w: w, doneCount: doneTasks.length, activeDays: activeDays,
+      dueTotal: dueTasks.length, dueDone: dueDone.length,
+      rate: dueTasks.length ? Math.round(dueDone.length / dueTasks.length * 100) : null,
+      focusSec: focusSec, byTag: byTag, byTask: byTaskArr.slice(0, 5),
+      restCount: w.restCount || 0
+    };
+  }
+  function renderWeeklyReview() {
+    var box = $("weeklyReview");
+    if (!box) return;
+    var r = weeklyReviewData();
+    if (!r) { box.innerHTML = ""; return; }
+    var html = '<div class="wr-title">本周复盘速览</div>';
+    html += '<div class="wr-grid">';
+    html += '<div class="wr-stat"><b>' + r.doneCount + '</b><span>本周完成 · 件</span></div>';
+    html += '<div class="wr-stat"><b>' + r.activeDays + '/7</b><span>有记录的天</span></div>';
+    html += '<div class="wr-stat"><b>' + (r.rate === null ? "—" : r.rate + "%") + '</b><span>到期完成率</span></div>';
+    html += '<div class="wr-stat"><b>' + (r.focusSec > 0 ? focusMinShort(r.focusSec) : "—") + '</b><span>专注时长</span></div>';
+    html += '</div>';
+    if (r.rate === null) {
+      html += '<div class="wr-note">本周没有设截止日的任务，完成率不适用；没截止日的小事不计入。耗时来自本周完成任务的专注记录。</div>';
+    } else {
+      html += '<div class="wr-note">本周到期 ' + r.dueTotal + ' 件，完成 ' + r.dueDone + ' 件；完成率只统计有截止日的任务，没截止日的小事不计入。耗时来自本周完成任务的专注记录。</div>';
+    }
+    if (r.restCount > 0) {
+      html += '<div class="wr-rest">其中 <b>' + r.restCount + '</b> 件是休息 / 充电——休息也算数 🌿</div>';
+    } else {
+      html += '<div class="wr-rest">这周还没记休息的小事；散步、看综艺、早睡也算一件。</div>';
+    }
+    if (r.byTag.length) {
+      var maxSec = r.byTag[0].sec;
+      html += '<div class="wr-sub">耗时分布 · 按标签</div>';
+      r.byTag.forEach(function (row) {
+        var pct = Math.max(6, Math.round(row.sec / maxSec * 100));
+        html += '<div class="wr-row"><span class="wr-lab">#' + shEsc(row.tag) + '</span><span class="wr-bar"><i style="width:' + pct + '%"></i></span><span class="wr-val">' + focusMinShort(row.sec) + '</span></div>';
+      });
+      html += '<div class="wr-note">专注最多：' + r.byTask.slice(0, 3).map(function (t) {
+        return '《' + shEsc(t.title) + '》' + focusMinShort(t.sec);
+      }).join(" · ") + '</div>';
+    } else {
+      html += '<div class="wr-note">还没有专注记录。点任务里的「开始专注」或「专注模式」，下周这里会出现耗时分布。</div>';
+    }
+    html += '<div class="wr-actions"><button type="button" class="bc-link" id="wrWrite">写一条复盘 · 套「周复盘」模板</button><span class="wr-action-tip">周报只做统计，不给你打分；不写也没关系。</span></div>';
+    box.innerHTML = html;
+    var writeBtn = $("wrWrite");
+    if (writeBtn) writeBtn.addEventListener("click", function () {
+      $("weeklyModal").classList.remove("show");
+      pendingReviewTpl = "week";
+      openReview();
+    });
+  }
+
   function refreshWeeklyView() {
     if (!weeklyRaw) return;
     weeklyData = buildWeekly(weeklyRaw, -weeklyWeek * 7);
@@ -12985,9 +13220,12 @@ window.addEventListener("error", function (event) {
     $("weeklyNext").disabled = weeklyWeek >= 0;
     $("weeklyPrev").disabled = weeklyWeek <= -11;
     var label = weeklyWeek === 0 ? "本周" : (Math.abs(weeklyWeek) + " 周前");
-    $("weeklyHint").textContent = label + " · 共 " + weeklyData.total + " 条任务 · 完成 " + weeklyData.done +
-      " 条；可输入遮挡词后保存图片";
+    var rv = weeklyReviewData();
+    $("weeklyHint").textContent = label + " · 完成 " + (rv ? rv.doneCount : weeklyData.done) + " 件 · 有记录 " +
+      (rv ? rv.activeDays : weeklyData.dayCounts.filter(function (c) { return c > 0; }).length) + " 天 · 休息/充电 " +
+      (rv ? rv.restCount : 0) + " 件 · 下方是复盘速览，可输入遮挡词后保存图片";
     drawWeekly();
+    renderWeeklyReview();
   }
   function openWeekly() {
     $("moreMenu").hidden = true;
@@ -13065,6 +13303,23 @@ window.addEventListener("error", function (event) {
     w.dayCounts.forEach(function (c, i) { lines.push("  " + names[i] + "：" + (c > 0 ? "完成 " + c + " 项" : "留白")); });
     if (w.bestDay) lines.push("最投入的一天：" + w.bestDay);
     if (w.tags && w.tags.length) lines.push("关键词：" + w.tags.map(function (t) { return "#" + t; }).join(" "));
+    var rv = weeklyReviewData();
+    if (rv) {
+      lines.push("");
+      lines.push("复盘速览：");
+      lines.push("  到期任务完成率：" + (rv.rate === null
+        ? "本周没有设截止日的任务（不适用）"
+        : rv.rate + "%（完成 " + rv.dueDone + " / 到期 " + rv.dueTotal + " 件）"));
+      lines.push("  专注时长：" + focusMinText(rv.focusSec) + (rv.byTag.length
+        ? "（" + rv.byTag.map(function (x) { return "#" + x.tag + " " + focusMinShort(x.sec); }).join("、") + "）"
+        : "（还没有专注记录）"));
+      lines.push("  休息 / 充电：" + rv.restCount + " 件" + (rv.restCount > 0
+        ? "（休息也算数）"
+        : "（散步、看综艺、早睡也算一件）"));
+      if (rv.byTask.length) lines.push("  专注最多：" + rv.byTask.slice(0, 3).map(function (t) {
+        return "《" + maskLine(t.title) + "》" + focusMinShort(t.sec);
+      }).join("、"));
+    }
     lines.push("");
     lines.push("复盘摘录：");
     if (w.texts && w.texts.length) w.texts.forEach(function (t) { lines.push("  - " + maskLine(t)); });
@@ -14032,6 +14287,53 @@ window.addEventListener("error", function (event) {
     });
   }
 
+  /* ---------- 休息小事入口 ---------- */
+  if ($("restToggle")) {
+    $("restToggle").addEventListener("click", function () {
+      var panel = $("restPanel");
+      if (!panel) return;
+      panel.hidden = !panel.hidden;
+      this.setAttribute("aria-expanded", String(!panel.hidden));
+    });
+  }
+  if ($("restChips")) {
+    $("restChips").addEventListener("click", function (event) {
+      var btn = event.target.closest("button[data-rest]");
+      if (!btn) return;
+      var title = btn.dataset.rest;
+      api("/api/add?title=" + encodeURIComponent(title) + "&priority=1&tags=" + encodeURIComponent("休息")).then(function () {
+        toast("记下了 · 休息也算一件小事 🌿", "ok");
+        if ($("restPanel")) $("restPanel").hidden = true;
+        if ($("restToggle")) $("restToggle").setAttribute("aria-expanded", "false");
+        return refresh();
+      }).catch(function (err) { setStatus(err.message, "err"); });
+    });
+  }
+
+  /* ---------- 复盘模板：轻量 / 周复盘 / 期末 / 考证备考 / 休息周 ---------- */
+  var pendingReviewTpl = "";
+  var REVIEW_TPLS = {
+    daily: "今天完成的一件小事：\n让我舒服的一刻：\n明天只想做的一件小事：",
+    week: "这周我完成了：\n这周卡住我的：\n这周让我舒服的一刻：\n下周只想留一件小事：",
+    final: "这周复习到哪：\n最没底的一科 / 一部分：\n下周先补的一件小事：\n给自己的话：",
+    exam: "今天碰了哪一部分：\n卡住的考点：\n明天先看 10 分钟什么：\n给自己的话：",
+    rest: "这周我休息了什么：\n身体 / 心情怎么样：\n下周想保留的一段放空：\n想对努力的自己说一句："
+  };
+  if ($("reviewTplChips")) {
+    $("reviewTplChips").addEventListener("click", function (event) {
+      var btn = event.target.closest("button[data-rtpl]");
+      if (!btn) return;
+      var text = REVIEW_TPLS[btn.dataset.rtpl];
+      if (!text) return;
+      var area = $("reviewText");
+      if (!area) return;
+      if (area.value.trim() && !window.confirm("用这个复盘模板替换当前文字？")) return;
+      area.value = text;
+      if ($("reviewHint")) $("reviewHint").hidden = true;
+      area.focus();
+      try { area.setSelectionRange(area.value.length, area.value.length); } catch (err) {}
+    });
+  }
   /* ---------- 移动端：左右滑动切换 日历视图 / 周报 / 月报 ---------- */
   function bindSwipe(el, onLeft, onRight) {
     if (!el || !el.addEventListener) return;

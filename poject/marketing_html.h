@@ -1,5 +1,5 @@
 #pragma once
-// 公开落地页：备考计划模板 / 分享手账（无需登录，便于搜索与分享回流）
+// 公开落地页：场景模板与周复盘 / 分享手账（无需登录，便于搜索与分享回流）
 // 不使用内联脚本，避免与 CSP script-src 冲突。
 
 const char kPlansHtml[] = R"HTML(<!DOCTYPE html>
@@ -7,11 +7,11 @@ const char kPlansHtml[] = R"HTML(<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>备考计划模板｜四六级 · 初级会计 · 期末周 · 考研 — 任务手账</title>
-<meta name="description" content="把备考拆成一件件小事：四六级 30 天、初级会计 14 天、期末周 7 天、考研 21 天计划模板，一键排进任务手账。新账号默认完全私密、没有排行榜，断更不用补卡。">
-<meta name="keywords" content="四六级计划表,初级会计备考计划,期末周复习计划,考研计划表,备考打卡,手账模板,任务手账">
-<meta property="og:title" content="备考计划模板 — 任务手账">
-<meta property="og:description" content="不用再想今天学什么。选一个节奏，一键排进手账，每天只做一件小事。">
+<title>场景模板与周复盘｜学期计划 · 期末复习 · 考证打卡 · 休息充电 · 四六级考研 — 任务手账</title>
+<meta name="description" content="把学习和休息都拆成一件件小事：学期计划 16 周、期末复习 14 天、考证打卡 21 天、休息充电 7 天、周复盘 4 周，以及四六级、初级会计、期末周、考研模板，一键排进任务手账。周报自动算到期完成率与耗时分布，休息也算数。新账号默认完全私密、没有排行榜、断更不用补卡。">
+<meta name="keywords" content="学期计划表,期末复习计划,考证打卡,休息清单,周复盘模板,周报统计,四六级计划表,初级会计备考计划,期末周复习计划,考研计划表,备考打卡,手账模板,任务手账">
+<meta property="og:title" content="场景模板与周复盘 — 任务手账">
+<meta property="og:description" content="学期、期末、考证、休息、复盘都有现成节奏；周报自动算完成率与耗时，休息也算数。">
 <style>
 :root{--desk:#e8dcc4;--paper:#fffdf4;--card:#fbf6ea;--ink:#2b2a26;--soft:#6d6656;--red:#9e4232;--gold:#c08a2e;--green:#6c7d52;--line:#e3d8bd}
 *{box-sizing:border-box}body{margin:0;background:var(--desk);color:var(--ink);font:15px/1.85 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;background-image:radial-gradient(rgba(158,66,50,.06) 1px,transparent 1px);background-size:18px 18px}
@@ -46,11 +46,11 @@ details{margin-top:10px}summary{cursor:pointer;font-size:12.5px;color:var(--red)
 <div class="wrap">
   <div class="top"><b>任务手账</b><span style="font-size:12px;color:#857660">反焦虑的轻手账</span><a href="/share">看看分享手账 →</a></div>
   <section class="hero">
-    <div class="eyebrow">study planner · 备考计划模板</div>
-    <h1>把备考，拆成一件件小事。</h1>
-    <p class="lead">不用再想“今天该学什么”。选一个节奏，一键排进手账：按天排好一件件最小的事（部分模板留了喘息日），做完打个勾。新账号默认完全私密，没有排行榜，断更不用补卡。</p>
+    <div class="eyebrow">study planner · 场景模板与周复盘</div>
+    <h1>把学习、休息和复盘，都排进手账里。</h1>
+    <p class="lead">不用再想“今天该学什么”，也不用为休息愧疚。学期 / 期末 / 考证 / 休息 / 周复盘都有现成节奏，一键排成一件件最小的小事；周末打开周报，就能看到本周完成率、耗时分布和休息件数。新账号默认完全私密，没有排行榜，断更不用补卡。</p>
     <div class="cta"><a class="btn primary" href="/register">免费开始用手账</a><a class="btn ghost" href="/login">已有账号，去登录</a></div>
-    <div class="note">登录后：我的 → 备考计划 / 倒计时 → 一键套用；也可以在应用内「分享手账」把周报做成 3:4 卡片。</div>
+    <div class="note">登录后：我的 → 计划与场景模板 / 倒计时 → 一键套用；周报在「更多 → 本周周报 / 周复盘」，支持保存图片、文字版与批量导出。</div>
   </section>
 
   <div class="plans">
@@ -167,17 +167,106 @@ details{margin-top:10px}summary{cursor:pointer;font-size:12.5px;color:var(--red)
       </ol>
       <details><summary>不想用 App？复制这套计划到备忘录</summary><p>D1 真题 1 套；D2 对答案+错题；D3 作文/政治大题；D4 错题+阅读；D5 专业课框架；D6 单词+作文；D7 休息半天；D8 真题半套；D9 错题+政治选择；D10 政治大题；D11 英语作文+翻译；D12 专业课默写；D13 错题回顾；D14 政治选择；D15 作文模板；D16 完整真题；D17 对答案+错题；D18 专业课重点；D19 政治+作文；D20 错题+证件；D21 看错题+早睡。</p></details>
     </section>
+
+    <section class="plan" id="semester">
+      <div class="plan-head"><h2>学期计划 · 16 周</h2><span class="pill green">16 周</span><span class="pill">12 件小事</span></div>
+      <p>适合：刚开学 / 想把一学期过得有节奏但不想排满。12 件小事分布在 16 周：定目标、双周回看、期中自查、期末收尾；不设考试倒计时，也留了喘息日。</p>
+      <ol>
+        <li><b>D1</b>写下这学期最想守住的 3 件小事</li>
+        <li><b>D8</b>第一周回看：哪件小事让你觉得值得</li>
+        <li><b>D22</b>三周小结：把太满的安排减掉一件</li>
+        <li><b>D36</b>这个月回看：精力主要花在哪里</li>
+        <li><b>D50</b>期中前：把要考的重点过一遍</li>
+        <li><b>D57</b>期中周：只保底最要紧的一科</li>
+        <li><b>D64</b>期中后：给自己留一天喘息</li>
+        <li><b>D78</b>下半学期：挑一件最想推进的事</li>
+        <li><b>D92</b>考前四周：把复习拆成每周一件</li>
+        <li><b>D99</b>考前两周：列一张最小复习清单</li>
+        <li><b>D107</b>考前一周：只回看错题和高频考点</li>
+        <li><b>D113</b>学期收尾：写一段给下学期的自己</li>
+      </ol>
+      <details><summary>不想用 App？复制这套计划到备忘录</summary><p>D1 写下最想守住的 3 件小事；D8 第一周回看；D22 三周小结减一件；D36 月度回看；D50 期中前过重点；D57 期中周保底一科；D64 期中后喘息一天；D78 挑一件最想推进的事；D92 把复习拆成每周一件；D99 最小复习清单；D107 只回看错题和高频考点；D113 写给下学期的自己。</p></details>
+    </section>
+
+    <section class="plan" id="final14">
+      <div class="plan-head"><h2>期末复习 · 14 天</h2><span class="pill gold">14 天</span><span class="pill">10 件小事</span></div>
+      <p>适合：离期末还有两周 / 科目多 / 想先过重点再刷题。先过重点、再刷真题、错题回看，也留出睡眠和早睡；不设考试倒计时。</p>
+      <ol>
+        <li><b>D1</b>整理各科重点清单（只列最可能考的）</li>
+        <li><b>D2</b>先攻克最没底的一科，看 1 章</li>
+        <li><b>D3</b>刷 1 套真题（限时做完，不查书）</li>
+        <li><b>D5</b>错题回看：只挑最常错的 3 个点</li>
+        <li><b>D6</b>换个科目换换脑子：过一遍重点</li>
+        <li><b>D8</b>做第 2 套真题，按考试时间</li>
+        <li><b>D9</b>把公式 / 模板抄成一张小抄</li>
+        <li><b>D11</b>重看错题本和易混点</li>
+        <li><b>D13</b>考前调整：早睡 + 准备证件文具</li>
+        <li><b>D14</b>轻松回看一遍，不再开新题</li>
+      </ol>
+      <details><summary>不想用 App？复制这套计划到备忘录</summary><p>D1 列各科重点；D2 最没底一科看 1 章；D3 限时 1 套真题；D5 错题回看 3 个点；D6 换科目过重点；D8 第 2 套真题；D9 公式模板小抄；D11 重看错题易混点；D13 早睡+证件文具；D14 轻松回看。</p></details>
+    </section>
+
+    <section class="plan" id="cert21">
+      <div class="plan-head"><h2>考证打卡 · 21 天</h2><span class="pill blue">21 天</span><span class="pill">每天 1 件 + 3 个检查点</span></div>
+      <p>适合：四六级 / 教资 / 计算机 / 专业证书等需要每天碰一下的考证。每天 10 分钟那条按周期自动出现，另有每周小测、错题回看、考前整理；可设考试倒计时。</p>
+      <ol>
+        <li><b>每天</b>今天碰一下：10 分钟讲义或 5 个考点</li>
+        <li><b>D7</b>本周小测：做一套小练习，只对答案</li>
+        <li><b>D14</b>错题回看：只挑 3 个最常错的</li>
+        <li><b>D21</b>考前整理：证件、路线、用品</li>
+      </ol>
+      <details><summary>不想用 App？复制这套计划到备忘录</summary><p>每天：碰一下 10 分钟讲义或 5 个考点；D7 小测一套；D14 只看 3 个常错点；D21 整理证件路线用品。</p></details>
+    </section>
+
+    <section class="plan" id="rest7">
+      <div class="plan-head"><h2>休息充电 · 7 天</h2><span class="pill green">7 天</span><span class="pill">7 件不算目标的小事</span></div>
+      <p>适合：最近绷得太紧 / 一休息就愧疚 / 想给手账里留一点不努力的空间。散步、看综艺、发呆、早睡都算一件小事；优先级是「不急」，不设截止日、不设倒计时。</p>
+      <ol>
+        <li><b>D1</b>散步 10 分钟，不数步数</li>
+        <li><b>D2</b>看一集想看的综艺，不带着愧疚</li>
+        <li><b>D3</b>发呆 / 晒太阳 10 分钟</li>
+        <li><b>D4</b>给自己泡杯热的，慢慢喝</li>
+        <li><b>D5</b>和信任的人说一句话</li>
+        <li><b>D6</b>早点睡，把手机放远一点</li>
+        <li><b>D7</b>写下这周让你舒服的一个瞬间</li>
+      </ol>
+      <details><summary>不想用 App？复制这套计划到备忘录</summary><p>D1 散步 10 分钟；D2 看一集综艺不带着愧疚；D3 发呆/晒太阳 10 分钟；D4 泡杯热的慢慢喝；D5 和信任的人说一句话；D6 早点睡；D7 写下舒服的一个瞬间。</p></details>
+    </section>
+
+    <section class="plan" id="review4">
+      <div class="plan-head"><h2>周复盘 · 4 周</h2><span class="pill gold">4 周</span><span class="pill">看周报 + 写一句 + 只留一件</span></div>
+      <p>适合：想养成复盘习惯 / 每周过完就忘 / 周报只看数字不行动。每周日看本周周报（完成率 + 耗时分布），写一句舒服的事，给下周只留一件最重要的小事；第 4 周回看这一个月。不设考试倒计时。</p>
+      <ol>
+        <li><b>每周日</b>看本周周报（完成率 + 耗时分布）</li>
+        <li><b>D2</b>写一句：这周让我舒服的一刻</li>
+        <li><b>D9</b>给下周只留一件最重要的小事</li>
+        <li><b>D28</b>第 4 周回看：这 4 周里哪件小事最值得继续</li>
+      </ol>
+      <details><summary>不想用 App？复制这套计划到备忘录</summary><p>每周日：看周报的完成率与耗时，写一句舒服的事，给下周只留一件最重要的小事；第 4 周回看哪件小事最值得继续。</p></details>
+    </section>
   </div>
 
+  <section class="plan" id="weekly-review" style="margin-top:16px">
+    <div class="plan-head"><h2>周报 · 周复盘：用数据看见自己，而不是给你打分</h2><span class="pill green">周统计</span></div>
+    <p>打开「更多 → 本周周报 / 周复盘」，会自动汇总本周：完成件数、有记录的天数、到期任务完成率、专注时长与按标签的耗时分布、休息 / 充电件数。没有设截止日的小事不计入完成率；没有到期任务时显示「—」，不会硬算成 0%。</p>
+    <ol>
+      <li><b>完成率</b>只统计本周有截止日、且不是周期重复的任务</li>
+      <li><b>耗时分布</b>来自本周完成的任务里记录的专注时间（「开始专注」/「专注模式」），按标签归类</li>
+      <li><b>休息也算数</b>：带「休息 / 放松」标签的完成项单独计数，不被拿去和“够不够努力”比较</li>
+      <li><b>复盘模板</b>：今日复盘里可一键套用「轻量 · 今天 / 周复盘 / 期末复盘 / 考证备考 / 休息周」</li>
+      <li><b>可以回看</b>：周报支持往前翻 11 周，保存图片、复制或导出文字版、批量 ZIP；首页也能随手记「散步 10 分钟 / 看一集综艺 / 早点睡」</li>
+    </ol>
+  </section>
+
   <div class="steps">
-    <div class="step"><b>① 选一个模板</b><span>不用自己排计划，选一个最接近你节奏的。</span></div>
-    <div class="step"><b>② 一键排进手账</b><span>自动生成每天的小任务和考试倒计时，可以改、可以删。</span></div>
-    <div class="step"><b>③ 每天只做一件</b><span>做完打个勾，写下当天心情；周末还能做成一张周报卡片。</span></div>
+    <div class="step"><b>① 选一个模板</b><span>学习、休息、复盘都有现成节奏，选一个最接近你现在状态的。</span></div>
+    <div class="step"><b>② 一键排进手账</b><span>自动生成每天的小任务；考试类模板可设倒计时，休息类不设。都能改、能删。</span></div>
+    <div class="step"><b>③ 每天只做一件</b><span>做完打个勾，写下当天心情；周末打开周报，看完成率、耗时分布和休息件数。</span></div>
   </div>
 
   <div class="foot">
-    任务手账 · 反焦虑的轻手账 · 新账号默认完全私密 · 无排行榜 · 断更不清零<br>
-    <a href="/">打开手账</a><a href="/share">分享手账</a><a href="/register">注册</a><a href="/login">登录</a><a href="/privacy">隐私说明</a>
+    任务手账 · 反焦虑的轻手账 · 休息也算数 · 新账号默认完全私密 · 无排行榜 · 断更不清零<br>
+    <a href="/">打开手账</a><a href="/plans">场景模板</a><a href="/share">分享手账</a><a href="/register">注册</a><a href="/login">登录</a><a href="/privacy">隐私说明</a>
   </div>
 </div>
 </body>
@@ -235,7 +324,7 @@ h1{font:900 31px/1.35 "Songti SC","SimSun",serif;margin:8px 0 8px;letter-spacing
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><b>任务手账</b><span style="font-size:12px;color:#857660">反焦虑的轻手账</span><a href="/plans">备考计划模板 →</a></div>
+  <div class="top"><b>任务手账</b><span style="font-size:12px;color:#857660">反焦虑的轻手账</span><a href="/plans">场景模板与周复盘 →</a></div>
   <section class="hero">
     <div class="eyebrow">share journal · 分享手账</div>
     <h1>把普通日子，做成想发的卡片。</h1>
@@ -282,7 +371,7 @@ h1{font:900 31px/1.35 "Songti SC","SimSun",serif;margin:8px 0 8px;letter-spacing
 
   <div class="foot">
     任务手账 · 反焦虑的轻手账 · 新账号默认完全私密 · 无排行榜<br>
-    <a href="/">打开手账</a><a href="/plans">备考计划模板</a><a href="/register">注册</a><a href="/login">登录</a><a href="/privacy">隐私说明</a>
+    <a href="/">打开手账</a><a href="/plans">场景模板</a><a href="/register">注册</a><a href="/login">登录</a><a href="/privacy">隐私说明</a>
   </div>
 </div>
 </body>
