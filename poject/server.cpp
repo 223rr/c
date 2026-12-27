@@ -2790,7 +2790,7 @@ self.addEventListener("fetch", function (event) {
             };
             saveAppearance("paper", {"plain", "lined", "grid", "kraft", "white"});
             saveAppearance("font", {"hand", "print", "round"});
-            saveAppearance("accent", {"red", "blue", "green"});
+            saveAppearance("accent", {"red", "blue", "green", "warm", "mist"}); // 配色（含低饱和暖棕/雾蓝）
             saveAppearance("mark", {"dot", "heart", "clover", "paw", "star"});
             saveAppearance("lite", {"0", "1"});
             saveAppearance("hidestats", {"0", "1"});
@@ -2798,6 +2798,9 @@ self.addEventListener("fetch", function (event) {
             saveAppearance("discover", {"0", "1"});
             saveAppearance("foot", {"1", "26", "52"}); // 足迹/日历视图偏好：1周 / 6月 / 1年
             saveAppearance("fx", {"calm", "full", "off"}); // 完成反馈：克制划线 / 盖章 / 关闭动画
+            saveAppearance("fs", {"m", "l", "xl"}); // 字号：标准 / 大 / 特大
+            saveAppearance("roomy", {"0", "1"}); // 宽松留白
+            saveAppearance("texture", {"0", "1"}); // 手账纸感纹理
             // 考试倒计时：name|YYYY-MM-DD（空值=清除）
             for (const auto& item : query) {
                 if (item.first != "exam") continue;
@@ -2883,7 +2886,7 @@ self.addEventListener("fetch", function (event) {
             if (prefs.count("email")) email = prefs["email"];
             std::string tagList;
             if (prefs.count("tags")) tagList = prefs["tags"];
-            std::string paperPref, fontPref, accentPref, guidedPref, offDeskPref, markPref, litePref, examPref, hideStatsPref, hideDuePref, buddyGoalPref, buddyBioPref, discoverPref, footPref, fxPref;
+            std::string paperPref, fontPref, accentPref, guidedPref, offDeskPref, markPref, litePref, examPref, hideStatsPref, hideDuePref, buddyGoalPref, buddyBioPref, discoverPref, footPref, fxPref, fsPref, roomyPref, texturePref;
             if (prefs.count("paper") && !prefs["paper"].empty()) paperPref = prefs["paper"];
             if (prefs.count("font") && !prefs["font"].empty()) fontPref = prefs["font"];
             if (prefs.count("accent") && !prefs["accent"].empty()) accentPref = prefs["accent"];
@@ -2899,6 +2902,9 @@ self.addEventListener("fetch", function (event) {
             if (prefs.count("discover")) discoverPref = prefs["discover"];
             if (prefs.count("foot") && (prefs["foot"] == "1" || prefs["foot"] == "26" || prefs["foot"] == "52")) footPref = prefs["foot"];
             if (prefs.count("fx") && (prefs["fx"] == "calm" || prefs["fx"] == "full" || prefs["fx"] == "off")) fxPref = prefs["fx"];
+            if (prefs.count("fs") && (prefs["fs"] == "m" || prefs["fs"] == "l" || prefs["fs"] == "xl")) fsPref = prefs["fs"];
+            if (prefs.count("roomy") && (prefs["roomy"] == "0" || prefs["roomy"] == "1")) roomyPref = prefs["roomy"];
+            if (prefs.count("texture") && (prefs["texture"] == "0" || prefs["texture"] == "1")) texturePref = prefs["texture"];
             if (prefs.count("exam")) examPref = prefs["exam"];
             if (prefs.count("hidestats")) hideStatsPref = prefs["hidestats"];
             if (prefs.count("hidedue")) hideDuePref = prefs["hidedue"];
@@ -2929,6 +2935,9 @@ self.addEventListener("fetch", function (event) {
                     "\",\"discover\":\"" + jsonEscape(discoverPref) +
                     "\",\"foot\":\"" + jsonEscape(footPref) +
                     "\",\"fx\":\"" + jsonEscape(fxPref) +
+                    "\",\"fs\":\"" + jsonEscape(fsPref) +
+                    "\",\"roomy\":\"" + jsonEscape(roomyPref) +
+                    "\",\"texture\":\"" + jsonEscape(texturePref) +
                     "\",\"me\":\"" + jsonEscape(currentUser) + "\"}");
         } else if (path == "/api/letters") {
             std::ostringstream out;

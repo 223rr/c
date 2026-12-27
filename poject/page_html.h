@@ -4186,6 +4186,137 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     .sh-temp-row select { flex: 1 1 auto; }
     .report-export-row .tape-btn { font-size: 11.5px; }
   }
+
+  /* ================= 手账质感加固 / 低负担主题 / 字号留白 / 移动触控 ================= */
+  /* 新增低饱和配色：暖棕 / 雾蓝（更安静、不刺眼） */
+  body[data-accent="warm"] { --red: #8C6A4F; --red-deep: #6F533D; --red-soft: #EFE4D6; --accent-shadow: rgba(140, 106, 79, .26); --red-wash: rgba(140, 106, 79, .10); --red-rgb: 140, 106, 79; --gold: #C49A5C; --tape: rgba(196, 154, 92, .42); }
+  body[data-accent="mist"] { --red: #5E6F7D; --red-deep: #485663; --red-soft: #E4EAED; --accent-shadow: rgba(94, 111, 125, .25); --red-wash: rgba(94, 111, 125, .10); --red-rgb: 94, 111, 125; --gold: #B79B6A; --tape: rgba(183, 155, 106, .42); }
+
+  /* 手账纸感：纸张纤维噪点 + 虚线内框 + 叠页硬边 + 和纸胶带；省电极简/关闭纹理时不生效 */
+  :root {
+    --paper-grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/></filter><rect width='120' height='120' filter='url(%23p)' opacity='0.11'/></svg>");
+  }
+  body:not(.lite-mode):not(.no-texture) .sheet { background-image: var(--paper-grain); }
+  body:not(.lite-mode):not(.no-texture).theme-lined .sheet { background-image: var(--paper-grain), repeating-linear-gradient(to bottom, transparent 0 30px, rgba(140, 120, 80, .16) 30px 31px); }
+  body:not(.lite-mode):not(.no-texture).theme-grid .sheet { background-image: var(--paper-grain), repeating-linear-gradient(to bottom, transparent 0 23px, rgba(140, 120, 80, .13) 23px 24px), repeating-linear-gradient(to right, transparent 0 23px, rgba(140, 120, 80, .13) 23px 24px); }
+  body:not(.lite-mode):not(.no-texture) .modal { background-image: var(--paper-grain), repeating-linear-gradient(92deg, rgba(160, 140, 100, .035) 0 1px, transparent 1px 6px); }
+  body:not(.lite-mode):not(.no-texture) .drawer { background-image: var(--paper-grain), repeating-linear-gradient(92deg, rgba(160, 140, 100, .035) 0 1px, transparent 1px 6px); }
+  body:not(.lite-mode):not(.no-texture) .sheet { outline: 1px dashed rgba(120, 100, 60, .22); outline-offset: -8px; }
+  body:not(.lite-mode):not(.no-texture) .composer::before {
+    content: ""; position: absolute; left: 28px; top: -8px; width: 94px; height: 18px; z-index: 2; pointer-events: none;
+    background: var(--tape); opacity: .9; transform: rotate(-2.4deg); border-radius: 2px;
+    border-left: 2px dashed rgba(255, 253, 244, .45); border-right: 2px dashed rgba(255, 253, 244, .45);
+  }
+  @media (min-width: 861px) {
+    body:not(.lite-mode):not(.no-texture) .sheet {
+      box-shadow: 5px 5px 0 rgba(47, 39, 32, .10), 9px 9px 0 -2px #EADFC9, 9px 9px 0 -1px #D8CBB0, 13px 13px 0 -3px #E5DAC2, 13px 13px 0 -2px #D2C4A8;
+    }
+  }
+  /* 纸质手账的小装饰：页眉手写便签、章节手绘分隔 */
+  body:not(.lite-mode):not(.no-texture) header h1::after {
+    content: "· 手账"; font-family: var(--font-hand); font-size: .42em; font-weight: 400; color: var(--ink-muted);
+    letter-spacing: .08em; margin-left: 8px; vertical-align: middle; opacity: .75;
+  }
+
+  /* ---------- 字号（标准 / 大 / 特大） ---------- */
+  body[data-fs="l"] .title { font-size: 20px !important; line-height: 1.55; }
+  body[data-fs="xl"] .title { font-size: 23px !important; line-height: 1.5; }
+  body[data-fs="l"] .meta { font-size: 13.5px; }
+  body[data-fs="xl"] .meta { font-size: 14.5px; }
+  body[data-fs="l"] #title, body[data-fs="l"] #search { font-size: 18px; }
+  body[data-fs="xl"] #title, body[data-fs="xl"] #search { font-size: 20px; }
+  body[data-fs="l"] #notes { font-size: 16px; line-height: 1.9; }
+  body[data-fs="xl"] #notes { font-size: 17.5px; line-height: 1.95; }
+  body[data-fs="l"] .hint, body[data-fs="l"] .drawer-hint, body[data-fs="l"] .hint.lite-hint { font-size: 13.5px; }
+  body[data-fs="xl"] .hint, body[data-fs="xl"] .drawer-hint, body[data-fs="xl"] .hint.lite-hint { font-size: 14.5px; }
+  body[data-fs="l"] .sub, body[data-fs="l"] .subadd input { font-size: 15px; }
+  body[data-fs="xl"] .sub, body[data-fs="xl"] .subadd input { font-size: 16.5px; }
+  body[data-fs="l"] .modal li, body[data-fs="l"] .modal p { font-size: 15.5px; line-height: 1.8; }
+  body[data-fs="xl"] .modal li, body[data-fs="xl"] .modal p { font-size: 17px; line-height: 1.85; }
+  body[data-fs="l"] .tag-pick, body[data-fs="l"] .chip { font-size: 13.5px; }
+  body[data-fs="xl"] .tag-pick, body[data-fs="xl"] .chip { font-size: 14.5px; }
+  body[data-fs="l"] .memo-body { font-size: 15px; }
+  body[data-fs="xl"] .memo-body { font-size: 16.5px; }
+  body[data-fs="l"] .memo-modal #memoText { font-size: 16px; }
+  body[data-fs="xl"] .memo-modal #memoText { font-size: 17.5px; }
+  body[data-fs="l"] .day-detail { font-size: 13.5px; }
+  body[data-fs="xl"] .day-detail { font-size: 14.5px; }
+  body[data-fs="l"] .sh-priv-opt b, body[data-fs="l"] .sh-type b { font-size: 14.5px; }
+  body[data-fs="xl"] .sh-priv-opt b, body[data-fs="xl"] .sh-type b { font-size: 16px; }
+  body[data-fs="l"] .sh-field input, body[data-fs="l"] .sh-field textarea { font-size: 14.5px; }
+  body[data-fs="xl"] .sh-field input, body[data-fs="xl"] .sh-field textarea { font-size: 15.5px; }
+  body[data-fs="l"] .set-label, body[data-fs="l"] .sh-check { font-size: 14.5px; }
+  body[data-fs="xl"] .set-label, body[data-fs="xl"] .sh-check { font-size: 15.5px; }
+
+  /* ---------- 宽松排版（留白） ---------- */
+  body.roomy .sheet { padding: 34px 38px 32px 56px; }
+  body.roomy header { margin-bottom: 28px; }
+  body.roomy .composer { margin-bottom: 16px; }
+  body.roomy .chips { gap: 8px; margin-top: 14px; }
+  body.roomy .viewbar { margin-top: 24px; padding-top: 18px; gap: 16px 20px; }
+  body.roomy #tasks li { padding-top: 16px; padding-bottom: 16px; }
+  body.roomy .title { line-height: 1.75; }
+  body.roomy .meta { margin-top: 11px; gap: 10px; }
+  body.roomy .sub { padding: 6px 0; }
+  body.roomy .subs { margin: 8px 0 4px; padding: 6px 0 6px 10px; }
+  body.roomy .empty { padding: 40px 0 42px; }
+  body.roomy .rail-card { padding: 18px 18px 16px; margin-bottom: 16px; }
+  body.roomy .modal { padding: 30px 32px 24px; }
+  body.roomy .modal li { padding: 10px 0; }
+  body.roomy .drawer { padding-left: 34px; padding-right: 34px; }
+  body.roomy .drawer-foot { padding-top: 18px; }
+  body.roomy .sh-field { margin-bottom: 16px; }
+  body.roomy .sh-sec { margin: 18px 0 8px; }
+  body.roomy .day-detail { padding: 12px 14px; }
+  body.roomy .wd-cell { padding: 14px 6px 12px; gap: 7px; }
+  body.roomy .yw-row { margin-bottom: 5px; }
+  body.roomy .memo-item { padding: 13px 30px 13px 16px; }
+  body.roomy .memo-list { gap: 11px; }
+  body.roomy .foot-actions { gap: 18px; }
+  @media (max-width: 640px) {
+    body.roomy .sheet { padding: 28px 16px 24px 34px; }
+    body.roomy .modal { padding: 24px 18px 20px; }
+    body.roomy .drawer { padding-left: 20px; padding-right: 20px; }
+  }
+
+  /* ---------- 滑动手势提示 ---------- */
+  .swipe-hint { display: none; }
+  @media (max-width: 860px), (pointer: coarse) {
+    .swipe-hint { display: block; text-align: center; font-size: 11px; color: var(--ink-muted); margin: 7px 0 2px; letter-spacing: .03em; line-height: 1.5; }
+  }
+
+  /* ---------- 移动端 / 触控：扩大热区、保留视觉轻巧 ---------- */
+  @media (max-width: 860px), (pointer: coarse) {
+    button, a, select, input[type="checkbox"], [role="button"] { touch-action: manipulation; }
+    .check { width: 40px; height: 40px; min-width: 40px; font-size: 18px; }
+    .actions { opacity: 1; }
+    .actions button { min-height: 38px; min-width: 40px; padding: 0 8px; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
+    .tag-act, .subdel, .subedit, .submove { min-width: 38px; min-height: 38px; padding: 6px; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; }
+    .sub { gap: 4px; }
+    .chip { min-height: 38px; padding: 7px 12px; }
+    .sortseg button { min-height: 40px; padding: 8px 10px; }
+    .hc-range button { min-height: 38px; padding: 7px 10px; }
+    .sh-mini, .sh-help, .sh-quick { min-height: 40px; }
+    .sh-help { min-width: 40px; display: inline-flex; align-items: center; justify-content: center; }
+    .sh-mini { display: inline-flex; align-items: center; justify-content: center; padding: 8px 14px; }
+    .due-x { width: 40px; height: 40px; }
+    .memo-del { min-width: 38px; min-height: 38px; font-size: 18px; top: 1px; right: 2px; display: inline-flex; align-items: center; justify-content: center; }
+    .day-detail .dd-go { min-height: 38px; padding: 8px 14px; }
+    .foot-actions { gap: 6px 16px; }
+    .foot-actions button, .foot-actions a { min-height: 40px; padding: 8px 2px; display: inline-flex; align-items: center; }
+    .tag-bar .tag-pick { min-height: 38px; padding: 8px 12px; font-size: 13px; }
+    .weekly-nav button, .report-nav button { min-height: 40px; min-width: 40px; }
+    .yw-cell { width: 30px; height: 30px; }
+    .wd-cell { min-height: 84px; }
+    .memo-moods button { min-height: 38px; padding: 8px 12px; }
+    .sh-seg button, .sh-step, .sh-btn, .sh-type { min-height: 40px; }
+    .taglist button { min-height: 42px; }
+    .mark-btn { min-height: 38px; }
+    .bn-item { min-height: 54px; }
+    .more-menu button, .more-menu a { min-height: 44px; }
+    .modal .cancel, .drawer .cancel, .stats-btn, .tape-btn, .stamp-btn, .btn-paper, .btn-ghost { min-height: 40px; }
+    .memo-item .memo-body { line-height: 1.85; }
+  }
 </style>
 </head>
 <body>
@@ -4890,13 +5021,39 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     </div>
 
     <div class="set-row">
-      <span class="set-label">强调色</span>
-      <select id="accentSel" class="mini-select" aria-label="强调色">
-        <option value="red">砖红</option>
+      <span class="set-label">配色</span>
+      <select id="accentSel" class="mini-select" aria-label="配色">
+        <option value="red">砖红（默认）</option>
         <option value="blue">黛蓝</option>
         <option value="green">墨绿</option>
+        <option value="warm">暖棕 · 低饱和</option>
+        <option value="mist">雾蓝 · 低饱和</option>
       </select>
     </div>
+    <p class="hint lite-hint">低负担配色：暖棕 / 雾蓝饱和度更低，长时间看更安静；可以和下面的纸面风格自由搭配。</p>
+
+    <div class="set-row">
+      <span class="set-label">字号</span>
+      <select id="fsSel" class="mini-select" aria-label="字号">
+        <option value="m">标准</option>
+        <option value="l">大一点</option>
+        <option value="xl">特大（看得更清楚）</option>
+      </select>
+    </div>
+    <div class="set-row">
+      <span class="set-label">排版留白</span>
+      <select id="roomSel" class="mini-select" aria-label="排版留白">
+        <option value="0">标准</option>
+        <option value="1">宽松（更疏朗）</option>
+      </select>
+    </div>
+    <p class="hint lite-hint">字号和留白会一起作用于任务、备注、弹窗与手账卡片；视力偏弱或喜欢宽松排版时可以调大。</p>
+
+    <div class="set-row">
+      <span class="set-label">手账纸感纹理</span>
+      <label class="toggle"><input type="checkbox" id="textureOn" checked><span></span></label>
+    </div>
+    <p class="hint lite-hint">纸纹、装订线、和纸胶带和叠页边是手账的质感来源；想安静一点可以关掉纹理，或用上面的「省电极简」。</p>
 
     <div class="set-row">
       <span class="set-label">按钮音效</span>
@@ -5061,6 +5218,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
             <button class="heat-empty-cta ghost" id="heatEmptyPlan" type="button">看看备考计划</button>
           </div>
         </div>
+        <div class="swipe-hint" id="heatSwipeHint">← 左右滑动切换：1 周 / 6 月 / 1 年 →</div>
       </div>
 
       <div class="foot-marks">
@@ -5143,6 +5301,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       <span id="weeklyRange"></span>
       <button type="button" id="weeklyNext">下一周 ›</button>
     </div>
+    <div class="swipe-hint">← 左右滑动切换上一周 / 下一周 →</div>
     <div class="weekly-preview"><canvas id="weeklyCanvas" width="720" height="960" aria-label="本周周报卡片预览"></canvas></div>
     <div class="weekly-tools">
       <label>遮挡词（空格分隔，含这些词的行会被涂黑）
@@ -5181,6 +5340,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         <button type="button" id="reportNext" aria-label="下个月">›</button>
       </div>
     </div>
+    <div class="swipe-hint">← 左右滑动切换月份 →</div>
     <div id="reportBody">
       <p class="report-lead" id="reportLead"></p>
       <div class="report-stats" id="reportStats"></div>
@@ -10474,6 +10634,9 @@ window.addEventListener("error", function (event) {
       if (data.paper) applyPaper(data.paper, true);
       if (data.font) applyFont(data.font, true);
       if (data.accent) applyAccent(data.accent, true);
+      if (data.fs === "m" || data.fs === "l" || data.fs === "xl") applyFontSize(data.fs, true);
+      if (data.roomy === "0" || data.roomy === "1") applyRoomy(data.roomy === "1", true);
+      if (data.texture === "0" || data.texture === "1") applyTexture(data.texture === "1", true);
       if (data.lite !== undefined && data.lite !== "") applyLite(data.lite === "1", true);
       if (data.exam) {
         examRaw = data.exam;
@@ -12088,7 +12251,7 @@ window.addEventListener("error", function (event) {
   }
   applyFont(localStorage.getItem("tj_font") || "print", true);
 
-  var ACCENT_NAME = { red: "砖红", blue: "黛蓝", green: "墨绿" };
+  var ACCENT_NAME = { red: "砖红", blue: "黛蓝", green: "墨绿", warm: "暖棕 · 低饱和", mist: "雾蓝 · 低饱和" };
   function applyAccent(name, silent) {
     var key = ACCENT_NAME[name] ? name : "red";
     if (key === "red") document.body.removeAttribute("data-accent");
@@ -12104,6 +12267,36 @@ window.addEventListener("error", function (event) {
   if ($("accentSel")) {
     $("accentSel").addEventListener("change", function () { applyAccent(this.value); });
   }
+  /* ---------- 字号 / 排版留白 / 手账纸感纹理（可低负担自定义） ---------- */
+  var FS_NAME = { m: "标准", l: "大一点", xl: "特大" };
+  function applyFontSize(name, silent) {
+    var key = FS_NAME[name] ? name : "m";
+    if (key === "m") document.body.removeAttribute("data-fs");
+    else document.body.setAttribute("data-fs", key);
+    if ($("fsSel")) $("fsSel").value = key;
+    try { localStorage.setItem("tj_fs", key); } catch (err) {}
+    if (!silent && window.TJ_MULTI) api("/api/prefs?fs=" + key).catch(function () {});
+  }
+  function applyRoomy(on, silent) {
+    var flag = !!on;
+    document.body.classList.toggle("roomy", flag);
+    if ($("roomSel")) $("roomSel").value = flag ? "1" : "0";
+    try { localStorage.setItem("tj_roomy", flag ? "1" : "0"); } catch (err) {}
+    if (!silent && window.TJ_MULTI) api("/api/prefs?roomy=" + (flag ? "1" : "0")).catch(function () {});
+  }
+  function applyTexture(on, silent) {
+    var flag = on !== false;
+    document.body.classList.toggle("no-texture", !flag);
+    if ($("textureOn")) $("textureOn").checked = flag;
+    try { localStorage.setItem("tj_texture", flag ? "1" : "0"); } catch (err) {}
+    if (!silent && window.TJ_MULTI) api("/api/prefs?texture=" + (flag ? "1" : "0")).catch(function () {});
+  }
+  if ($("fsSel")) $("fsSel").addEventListener("change", function () { applyFontSize(this.value); toast("字号已调为「" + (FS_NAME[this.value] || "标准") + "」", "ok"); });
+  if ($("roomSel")) $("roomSel").addEventListener("change", function () { applyRoomy(this.value === "1"); toast(this.value === "1" ? "已切换为宽松留白，页面更疏朗" : "已恢复标准留白", "ok"); });
+  if ($("textureOn")) $("textureOn").addEventListener("change", function () { applyTexture(this.checked); toast(this.checked ? "已打开手账纸感纹理" : "已关闭纸感纹理，页面更安静", "ok"); });
+  applyFontSize(localStorage.getItem("tj_fs") || "m", true);
+  applyRoomy(localStorage.getItem("tj_roomy") === "1", true);
+  applyTexture(localStorage.getItem("tj_texture") !== "0", true);
 
   // 专注模式
   var focusTimer = null;
@@ -13485,6 +13678,55 @@ window.addEventListener("error", function (event) {
     });
   }
 
+  /* ---------- 移动端：左右滑动切换 日历视图 / 周报 / 月报 ---------- */
+  function bindSwipe(el, onLeft, onRight) {
+    if (!el || !el.addEventListener) return;
+    var sx = 0, sy = 0, tracking = false, swipedAt = 0;
+    el.addEventListener("touchstart", function (event) {
+      if (!event.touches || event.touches.length !== 1) { tracking = false; return; }
+      var target = event.target;
+      if (target && target.closest && target.closest("input, textarea, select, [contenteditable='true']")) { tracking = false; return; }
+      tracking = true;
+      sx = event.touches[0].clientX;
+      sy = event.touches[0].clientY;
+    }, { passive: true });
+    el.addEventListener("touchend", function (event) {
+      if (!tracking) return;
+      tracking = false;
+      var touch = event.changedTouches && event.changedTouches[0];
+      if (!touch) return;
+      var dx = touch.clientX - sx;
+      var dy = touch.clientY - sy;
+      if (Math.abs(dx) < 46 || Math.abs(dx) < Math.abs(dy) * 1.35) return; // 太短或偏纵向：不当滑动
+      swipedAt = Date.now();
+      if (dx < 0) { if (typeof onLeft === "function") onLeft(); }
+      else { if (typeof onRight === "function") onRight(); }
+    }, { passive: true });
+    // 滑动结束后 380ms 内的点击不当成点格子/按钮，避免误触
+    el.addEventListener("click", function (event) {
+      if (Date.now() - swipedAt < 380) {
+        event.stopPropagation();
+        if (event.preventDefault) event.preventDefault();
+      }
+    }, true);
+  }
+  function cycleStatsRange(direction) {
+    var order = [1, 26, 52];
+    var idx = order.indexOf(statsRange);
+    if (idx < 0) idx = 0;
+    var next = order[(idx + direction + order.length) % order.length];
+    statsRange = next;
+    saveFootRange(statsRange);
+    renderStatsHeat(heatStatsCache, statsRange);
+    toast(next === 1 ? "1 周 · 一日一格" : (next === 26 ? "6 月 · 一格一周" : "1 年 · 一格一周（含未来周）"), "ok");
+  }
+  bindSwipe($("statsModal"), function () { cycleStatsRange(1); }, function () { cycleStatsRange(-1); });
+  bindSwipe($("weeklyModal"), function () {
+    if (weeklyWeek < 0) { weeklyWeek += 1; refreshWeeklyView(); }
+  }, function () {
+    if (weeklyWeek > -11) { weeklyWeek -= 1; refreshWeeklyView(); }
+  });
+  bindSwipe($("reportModal"), function () { reportShift(1); }, function () { reportShift(-1); });
   var now = new Date();
   $("noteDate").textContent = String(now.getMonth() + 1) + "/" + String(now.getDate());
   $("due").value = ""; // 不默认今天：随手记可以先没有期限
