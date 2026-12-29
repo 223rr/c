@@ -1954,6 +1954,7 @@ code{background:#F5EEDC;padding:1px 5px;border-radius:4px;font-size:12.5px}
 <ul>
 <li>你的账号、任务（含子任务/备注/标签/优先级/截止与周期）、每日复盘与心情、随手记（碎碎念）、假条（提前预约的休息日）、偏好设置、搭子与信件、共写清单、附件与贴纸，保存在<b>本站自己的云服务器</b>（单区域部署，不经过第三方云笔记/待办服务）。</li>
 <li><b>假条（休息日）</b>：仅保存你提前预约的未来日期（独立文件 <code>leaves.txt</code>，每行一个日期）。每月最多 2 天，只能提前预约，不能当天补或事后补；休息日只用于连续节奏衔接，不增加完成天数，也不展示给搭子。到期前可撤回，到期后不能撤回；删除账号时一并删除。</li>
+<li><b>桌角纸花与今日一页</b>：纸花成长值只记录「历史累计完成过的小事数的高水位」（存在偏好设置里，只增不减；删除/清空已完成任务不会让它缩小）；它只用于装饰和鼓励，不用于排行、不收费。日卡册（已收下的日期）只存在你这台设备的浏览器 localStorage，不上传服务器，清理浏览器数据会重置。</li>
 <li>每个账号在自己的独立目录里；程序按登录账号隔离读取。</li>
 <li><b>自动快照</b>：每次保存前，服务器会把当时的任务文件存一份到同目录的 <code>backups.txt</code>，同一天只存一次，最多保留最近 14 份。快照和你的数据在<b>同一台服务器</b>，只能防误操作/短时回看，<b>不能替代你导出的离线备份</b>。</li>
 <li><b>本机离线快照</b>：浏览器 localStorage 里会留一份最近同步的任务，用于断网时只读查看；不上传到别处。</li>
@@ -2583,13 +2584,27 @@ code{background:#F5EEDC;padding:1px 5px;border-radius:4px;font-size:12.5px}
             for (std::size_t i = days.size() > 84 ? days.size() - 84 : 0; i < days.size(); ++i) {
                 done12w += days[i].second;
             }
+            // 桌角纸花成长值：历史高水位，只增不减——删除/清空已完成任务不会让它枯萎
+            std::map<std::string, std::string> plantPrefs = loadPrefs(dataPath);
+            long long plantStored = 0;
+            {
+                const auto plantIt = plantPrefs.find("plantink");
+                if (plantIt != plantPrefs.end()) {
+                    try { plantStored = std::stoll(plantIt->second); } catch (...) {}
+                }
+            }
+            const long long plantInk = std::max<long long>(plantStored, static_cast<long long>(totalDone));
+            if (plantInk > plantStored) {
+                plantPrefs["plantink"] = std::to_string(plantInk);
+                savePrefs(dataPath, plantPrefs);
+            }
 
             std::ostringstream out;
             out << "{\"today\":\"" << clientToday << "\",\"done\":" << totalDone
                 << ",\"total\":" << total << ",\"focus\":" << (focusSeconds / 60)
                 << ",\"todayDone\":" << todayDone << ",\"todayTotal\":" << todayTotal
                 << ",\"done12w\":" << done12w << ",\"bestStreak\":" << bestStreak
-                << ",\"streak\":" << streak << ",\"leaves\":[";
+                << ",\"streak\":" << streak << ",\"plantInk\":" << plantInk << ",\"leaves\":[";
             for (std::size_t i = 0; i < leaves.size(); ++i) {
                 if (i) out << ',';
                 out << "\"" << jsonEscape(leaves[i]) << "\"";

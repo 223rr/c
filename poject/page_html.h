@@ -4435,6 +4435,52 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     .weekly-review .wr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .weekly-review { padding: 9px 9px; }
   }
+
+  /* ================= 桌角纸花 · 今日一页 ================= */
+  .nook-modal { max-width: 760px; }
+  .nook-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 16px; align-items: start; margin: 12px 0 8px; }
+  .nook-plant { background: linear-gradient(180deg, #f9f4e6, #f3ead4); border: 1px dashed #d9c9a8; border-radius: 14px; padding: 12px 14px 14px; text-align: center; position: relative; overflow: hidden; }
+  .nook-plant::before { content: ""; position: absolute; inset: 7px; border: 1px solid rgba(158, 66, 50, .08); border-radius: 10px; pointer-events: none; }
+  .plant-art { width: 210px; max-width: 80%; margin: 0 auto 4px; }
+  .plant-art svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .plant-sway { transform-origin: 120px 136px; animation: plantSway 7s ease-in-out infinite; }
+  @keyframes plantSway { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.8deg); } }
+  .plant-stage { font-family: var(--font-title); font-size: 17px; font-weight: 900; color: var(--ink); }
+  .plant-note { font-size: 12px; color: var(--ink-soft); line-height: 1.7; margin: 3px 0 8px; min-height: 20px; }
+  .plant-chips { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .plant-chips .pc { font-size: 11.5px; color: #5e6b4d; background: #fffdf7; border: 1px solid #d9dcc9; border-radius: 999px; padding: 3px 10px; }
+  .plant-chips .pc b { color: #4f603d; font-family: var(--font-title); font-size: 14px; }
+  .plant-next { font-size: 11.5px; color: #7a6a50; background: #fff8e6; border: 1px dashed #e3d2ae; border-radius: 8px; padding: 6px 9px; line-height: 1.6; }
+  .nook-day { min-width: 0; }
+  .day-page { position: relative; background: #fffdf4; border: 1px solid #e2d5ba; border-radius: 12px; padding: 14px 15px 11px; box-shadow: 4px 4px 0 rgba(47, 39, 32, .10); overflow: hidden; }
+  .day-page::before { content: ""; position: absolute; inset: 6px; border: 1px dashed rgba(158, 66, 50, .20); border-radius: 8px; pointer-events: none; }
+  .day-page .dp-tape { position: absolute; top: -1px; left: 50%; transform: translateX(-50%) rotate(-2deg); width: 74px; height: 15px; background: rgba(238, 219, 148, .85); border-radius: 2px; }
+  .day-page .dp-top { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: #8a7d63; font-weight: 700; padding-top: 6px; position: relative; }
+  .day-page .dp-tag { margin-left: auto; font-size: 10.5px; color: #fff; background: var(--red); border-radius: 999px; padding: 2px 8px; font-weight: 800; }
+  .day-page .dp-title { font-family: var(--font-title); font-size: 20px; line-height: 1.45; color: #8c2f22; margin: 8px 0 6px; font-weight: 900; position: relative; }
+  .day-page .dp-line { font-size: 12.5px; color: var(--ink-soft); line-height: 1.75; position: relative; }
+  .day-page .dp-mood { display: inline-flex; align-items: center; gap: 4px; margin-top: 5px; font-size: 12px; color: #6d5b43; background: #fbf3e2; border-radius: 999px; padding: 2px 9px; }
+  .day-page .dp-note { position: relative; margin-top: 8px; font-family: var(--font-title); font-size: 13px; line-height: 1.75; color: #4a4438; background: #fbf3df; border-left: 3px solid #d39a3c; border-radius: 0 8px 8px 0; padding: 7px 9px; min-height: 20px; }
+  .day-page .dp-foot { display: flex; align-items: center; margin-top: 10px; padding-top: 7px; border-top: 1px dashed #e2d5ba; font-size: 10.5px; color: #9d9179; position: relative; }
+  .day-page .dp-seal { margin-left: auto; width: 42px; height: 42px; border: 1.5px solid var(--red); border-radius: 8px; color: var(--red); font: 900 11px/1.2 var(--font-title); display: grid; place-items: center; text-align: center; transform: rotate(-7deg); opacity: .5; }
+  .day-page .dp-seal.on { opacity: 1; background: rgba(158, 66, 50, .06); }
+  .nook-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
+  .nook-actions .tape-btn.primary { background: var(--red); border-color: var(--red-deep); color: #fff7ec; }
+  .nook-actions .tape-btn[disabled] { opacity: .65; cursor: default; }
+  .nook-pages-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-top: 12px; font-size: 12px; color: #5b503f; font-weight: 700; }
+  .nook-pages-count { font-weight: 500; font-size: 11px; color: var(--ink-muted); }
+  .nook-pages { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; min-height: 24px; }
+  .nook-pages .dp-chip { font-size: 11.5px; color: #6d5b43; background: #fbf3e2; border: 1px solid #ead9b6; border-radius: 999px; padding: 2px 9px; }
+  .nook-pages .dp-empty { font-size: 11.5px; color: var(--ink-muted); line-height: 1.7; }
+  .nook-foot { text-align: center; font-size: 11.5px; color: #8a7d63; line-height: 1.7; margin: 10px 0 0; }
+  body.lite-mode .plant-sway, body.data-saver .plant-sway { animation: none; }
+  @media (max-width: 660px) {
+    .nook-grid { grid-template-columns: 1fr; gap: 10px; }
+    .nook-plant { padding: 8px 10px 10px; }
+    .plant-art { width: 170px; }
+    .day-page { padding: 12px 12px 9px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .plant-sway { animation: none; } }
 </style>
 </head>
 <body>
@@ -4497,6 +4543,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         <button type="button" id="menuTags"><span class="ico"><svg class="mi"><use href="#i-tag"/></svg></span>标签管理</button>
         <button type="button" id="menuStats"><span class="ico"><svg class="mi"><use href="#i-pin"/></svg></span>进度足迹</button>
         <button type="button" id="menuBuddies"><span class="ico"><svg class="mi"><use href="#i-users"/></svg></span>集邮册</button>
+        <button type="button" id="menuNook"><span class="ico">🌿</span>桌角纸花 / 今日一页</button>
         <button type="button" id="menuLetters"><span class="ico"><svg class="mi"><use href="#i-mail"/></svg></span>信箱</button>
         <button type="button" id="menuShared"><span class="ico"><svg class="mi"><use href="#i-share"/></svg></span>共写清单</button>
         <button type="button" id="menuDecor"><span class="ico"><svg class="mi"><use href="#i-copy"/></svg></span>换纸面 / 贴张纸</button>
@@ -4507,6 +4554,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         <button type="button" id="openShareCard"><span class="ico"><svg class="mi"><use href="#i-copy"/></svg></span>分享手账（做张卡片）</button>
         <button type="button" id="openReport"><span class="ico"><svg class="mi"><use href="#i-chart"/></svg></span>月报与情绪报告</button>
         <button type="button" id="openWeekly"><span class="ico"><svg class="mi"><use href="#i-chart"/></svg></span>本周周报 / 周复盘</button>
+        <button type="button" id="openNook"><span class="ico">🌿</span>桌角纸花 / 今日一页</button>
         <button type="button" id="openMemo"><span class="ico"><svg class="mi"><use href="#i-copy"/></svg></span>随手记 / 碎碎念</button>
         <button type="button" id="focusBtn"><span class="ico"><svg class="mi"><use href="#i-candle"/></svg></span>专注模式</button>
         <button type="button" id="openSound"><span class="ico"><svg class="mi"><use href="#i-bell"/></svg></span>外观与声音</button>
@@ -4754,6 +4802,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         <button type="button" class="rail-btn" id="railReview">写今日回顾</button>
         <button type="button" class="rail-btn" id="railStats">看进度足迹</button>
         <button type="button" class="rail-btn" id="railShare">做张分享卡片</button>
+        <button type="button" class="rail-btn" id="railNook">🌿 桌角纸花 / 今日一页</button>
       </div>
     </aside>
 </div>
@@ -4958,6 +5007,37 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     </div>
   </div>
 </aside>
+<div class="modal-backdrop" id="nookModal" role="dialog" aria-modal="true" aria-labelledby="nookTitle">
+  <div class="modal nook-modal">
+    <button class="close stats-close" id="nookClose" type="button" aria-label="关闭桌角纸花">×</button>
+    <h2 id="nookTitle">桌角纸花 · 今日一页</h2>
+    <p class="hint">它靠你写下的每件小事长大；不浇水、不喂食、不会枯萎。</p>
+    <div class="nook-grid">
+      <section class="nook-plant" aria-labelledby="plantStage">
+        <div class="plant-art" id="plantArt" role="img" aria-label="桌角纸花"></div>
+        <div class="plant-stage" id="plantStage">小种子</div>
+        <div class="plant-note" id="plantNote"></div>
+        <div class="plant-chips">
+          <span class="pc"><b id="plantInkNum">0</b> 件小事</span>
+          <span class="pc"><b id="plantLeafNum">0</b> 片叶子</span>
+          <span class="pc"><b id="plantFlowerNum">0</b> 朵纸花</span>
+        </div>
+        <div class="plant-next" id="plantNext"></div>
+      </section>
+      <section class="nook-day">
+        <div id="dayCard"></div>
+        <div class="nook-actions">
+          <button type="button" class="tape-btn primary" id="dayCollect">收下今日一页</button>
+          <button type="button" class="tape-btn" id="dayShare">做成日卡图</button>
+        </div>
+        <div class="nook-pages-head"><span>日卡册</span><span class="nook-pages-count" id="nookPageCount">本机已收下 0 页</span></div>
+        <div class="nook-pages" id="nookPages"></div>
+      </section>
+    </div>
+    <p class="nook-foot">每完成 3 件小事，长一片叶子；每 25 件，开一朵纸花。它只陪你记录，不会催你。</p>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="deskModal" role="dialog" aria-modal="true" aria-labelledby="deskTitle">
   <div class="modal desk-modal drop-in">
     <button class="close stats-close" id="deskClose" type="button" aria-label="关闭手账桌">×</button>
@@ -10388,6 +10468,169 @@ window.addEventListener("error", function (event) {
   /* ---------- 今日手账桌（在场 / 收工） ---------- */
   var deskData = null;
   var deskSelected = "";
+
+  /* ---------- 桌角纸花 · 今日一页（不浇水、不枯萎、无货币） ---------- */
+  var nookData = null;
+  function plantInfo(ink) {
+    var n = Math.max(0, Math.floor(Number(ink) || 0));
+    var leaves, flowers, stage, note, next;
+    flowers = Math.min(5, Math.floor(n / 25));
+    if (n === 0) { leaves = 0; stage = "小种子"; note = "种子在土里，等你写下第一件小事。"; }
+    else if (n < 3) { leaves = 1; stage = "嫩芽"; note = "冒出了一点小芽，不用急。"; }
+    else if (n < 9) { leaves = 1 + Math.floor(n / 3); stage = "小苗"; note = "小苗站稳了，叶子会慢慢多起来。"; }
+    else if (n < 25) { leaves = 1 + Math.floor(n / 3); stage = "长叶"; note = "叶子慢慢舒展开了。"; }
+    else if (n < 50) { leaves = 6; stage = "初开"; note = "第一朵纸花开了。"; }
+    else if (n < 100) { leaves = 6; stage = "开花"; note = "纸花又多了一朵。"; }
+    else { leaves = 6; stage = "一小束"; note = "桌角慢慢开成一小束。"; }
+    leaves = Math.max(0, Math.min(6, leaves));
+    if (n < 3) next = { kind: "leaf", left: 3 - n, label: "第一片叶子" };
+    else if (leaves < 6) next = { kind: "leaf", left: 3 * leaves - n, label: "下一片叶子" };
+    else if (flowers < 5) next = { kind: "flower", left: 25 * (flowers + 1) - n, label: "下一朵纸花" };
+    else next = { kind: "done", left: 0, label: "已经开成一小束" };
+    return { ink: n, leaves: leaves, flowers: flowers, stage: stage, note: note, next: next };
+  }
+  function nookPlantSvg(info) {
+    var leaves = info.leaves, flowers = info.flowers;
+    var stemH = info.ink === 0 ? 0 : Math.min(78, 28 + leaves * 6 + flowers * 8);
+    var topY = 136 - stemH;
+    var parts = [];
+    parts.push('<svg viewBox="0 0 240 204" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">');
+    parts.push('<ellipse cx="120" cy="197" rx="46" ry="6" fill="rgba(90,74,40,.12)"/>');
+    parts.push('<path d="M76 143 L164 143 L154 193 Q120 201 86 193 Z" fill="#EADCC3" stroke="#B99B75" stroke-width="2.5" stroke-linejoin="round"/>');
+    parts.push('<rect x="70" y="132" width="100" height="17" rx="7" fill="#F1E4CE" stroke="#B99B75" stroke-width="2.5"/>');
+    parts.push('<ellipse cx="120" cy="137" rx="40" ry="7.5" fill="#B4936E"/>');
+    if (info.ink === 0) {
+      parts.push('<g class="plant-sway">');
+      parts.push('<ellipse cx="120" cy="134" rx="7" ry="5" fill="#A98A62"/>');
+      parts.push('<path d="M116 133 C 112 125 114 119 121 116" fill="none" stroke="#8FA273" stroke-width="2.4" stroke-linecap="round"/>');
+      parts.push('<path d="M120 127 C 128 123 132 127 133 133 C 127 134 123 132 120 127 Z" fill="#A9BA8C" stroke="#7D9460" stroke-width="1.6"/>');
+      parts.push('</g>');
+    } else {
+      parts.push('<g class="plant-sway">');
+      parts.push('<path d="M120 136 C 117 ' + (136 - stemH * 0.38).toFixed(1) + ' 123 ' + (136 - stemH * 0.7).toFixed(1) + ' 120 ' + topY.toFixed(1) + '" fill="none" stroke="#7D9460" stroke-width="4.5" stroke-linecap="round"/>');
+      for (var i = 0; i < leaves; i++) {
+        var f = leaves === 1 ? 0.62 : (0.18 + i * (0.62 / (leaves - 1)));
+        var ly = 136 - stemH * f;
+        var left = i % 2 === 0;
+        var rot = left ? -28 : 34;
+        parts.push('<g transform="translate(' + (left ? 118 : 122) + ' ' + ly.toFixed(1) + ') rotate(' + rot + ')"><path d="M0 0 C -17 -6 -25 -22 -17 -35 C -5 -28 4 -15 0 0 Z" fill="' + (left ? "#A9BA8C" : "#B9C79D") + '" stroke="#7D9460" stroke-width="2"/><path d="M-2 -5 C -6 -16 -10 -24 -15 -30" fill="none" stroke="#7D9460" stroke-width="1.1" opacity=".65"/></g>');
+      }
+      var spots = [[0, 0], [-16, 3], [16, 2], [-27, 9], [27, 8]];
+      for (var k = 0; k < flowers; k++) {
+        parts.push('<g transform="translate(' + (120 + spots[k][0]) + ' ' + (topY - 4 + spots[k][1]) + ')">');
+        parts.push('<g fill="' + (k % 2 ? "#F3E2C0" : "#F6D9C8") + '" stroke="#E0A98A" stroke-width="1.5">');
+        for (var p = 0; p < 5; p++) parts.push('<ellipse cx="0" cy="-8" rx="5.6" ry="8.6" transform="rotate(' + (p * 72) + ')"/>');
+        parts.push('</g><circle r="4" fill="#D39A3C"/>');
+        parts.push('</g>');
+      }
+      parts.push('</g>');
+    }
+    parts.push('<rect x="100" y="161" width="40" height="15" rx="4" fill="#FBF3E2" stroke="#DCC9A8" stroke-width="1.5"/>');
+    parts.push('<text x="120" y="172" text-anchor="middle" font-size="9" fill="#8a7d63" font-family="KaiTi,serif">慢慢长</text>');
+    parts.push('</svg>');
+    return parts.join("");
+  }
+  function daypagesLoad() {
+    try {
+      var a = JSON.parse(localStorage.getItem("tj_daypages") || "[]");
+      return Array.isArray(a) ? a.filter(function (d) { return typeof d === "string"; }) : [];
+    } catch (err) { return []; }
+  }
+  function daypagesHas(d) { return daypagesLoad().indexOf(d) >= 0; }
+  function daypagesAdd(d) {
+    var a = daypagesLoad();
+    if (a.indexOf(d) < 0) a.push(d);
+    try { localStorage.setItem("tj_daypages", JSON.stringify(a.slice(-400))); } catch (err) {}
+  }
+  function daypageHtml(today, stats, review) {
+    var dt = dateFromISO(today);
+    var dow = ["日", "一", "二", "三", "四", "五", "六"][dt.getDay()];
+    var done = Number(stats.todayDone || 0);
+    var text = ((review && review.text) || "").trim();
+    var mood = (review && review.mood) || "";
+    var doneLine = done > 0 ? ("今天完成了 " + done + " 件小事") : "今天先留白，也是一页";
+    var note = text ? ("“" + shEsc(text.slice(0, 80)) + (text.length > 80 ? "…" : "") + "”")
+      : "今天还没写小记；不写也没关系，这一页也收得下。";
+    var collected = daypagesHas(today);
+    return '<div class="day-page"><span class="dp-tape"></span>' +
+      '<div class="dp-top"><span>' + (dt.getMonth() + 1) + "月" + dt.getDate() + "日 周" + dow + '</span><span class="dp-tag">今日一页</span></div>' +
+      '<div class="dp-title">今天写到这儿，<br>也算一页。</div>' +
+      '<div class="dp-line">' + doneLine + '</div>' +
+      (mood ? '<div class="dp-mood">今天的心情 ' + shEsc(mood) + '</div>' : '') +
+      '<div class="dp-note">' + note + '</div>' +
+      '<div class="dp-foot"><span>任务手账 · 慢慢来，比较快</span><span class="dp-seal' + (collected ? " on" : "") + '">' + (collected ? "已收下" : "今日一页") + '</span></div></div>';
+  }
+  function renderNook() {
+    if (!nookData) return;
+    var today = localTodayISO();
+    var stats = nookData.stats || {};
+    var ink = Number(stats.plantInk != null ? stats.plantInk : (stats.done || 0)) || 0;
+    var info = plantInfo(ink);
+    if ($("plantArt")) {
+      $("plantArt").innerHTML = nookPlantSvg(info);
+      $("plantArt").setAttribute("aria-label", "桌角纸花：" + info.stage + "，" + info.leaves + " 片叶子，" + info.flowers + " 朵纸花");
+    }
+    if ($("plantStage")) $("plantStage").textContent = info.stage;
+    if ($("plantNote")) $("plantNote").textContent = info.note;
+    if ($("plantInkNum")) $("plantInkNum").textContent = String(info.ink);
+    if ($("plantLeafNum")) $("plantLeafNum").textContent = String(info.leaves);
+    if ($("plantFlowerNum")) $("plantFlowerNum").textContent = String(info.flowers);
+    if ($("plantNext")) {
+      var nextText;
+      if (info.next.kind === "done") nextText = info.next.label + "，慢慢陪你写。";
+      else if (info.next.kind === "flower") nextText = "再完成 " + info.next.left + " 件小事，开一朵纸花。";
+      else nextText = "再完成 " + info.next.left + " 件小事，" + (info.next.label === "第一片叶子" ? "长出第一片叶子。" : "再长一片叶子。");
+      $("plantNext").textContent = nextText;
+    }
+    var review = (nookData.reviews || []).filter(function (r) { return r.date === today; })[0] || null;
+    if ($("dayCard")) $("dayCard").innerHTML = daypageHtml(today, stats, review);
+    var has = daypagesHas(today);
+    if ($("dayCollect")) {
+      $("dayCollect").textContent = has ? "已收进日卡册 ✓" : "收下今日一页";
+      $("dayCollect").disabled = has;
+    }
+    var pages = daypagesLoad().slice().sort().reverse();
+    if ($("nookPageCount")) $("nookPageCount").textContent = "本机已收下 " + pages.length + " 页";
+    if ($("nookPages")) {
+      if (!pages.length) $("nookPages").innerHTML = '<span class="dp-empty">还没有收下的日卡；今天这一页就在上面，想留就收下。</span>';
+      else $("nookPages").innerHTML = pages.slice(0, 8).map(function (d) {
+        var dt = dateFromISO(d);
+        return '<span class="dp-chip">' + (dt.getMonth() + 1) + "/" + dt.getDate() + (d === today ? " · 今天" : "") + '</span>';
+      }).join("");
+    }
+  }
+  function openNook() {
+    closeAllDrawers();
+    if ($("moreMenu")) $("moreMenu").hidden = true;
+    Promise.all([
+      api("/api/stats?today=" + localTodayISO()),
+      api("/api/reviews")
+    ]).then(function (res) {
+      nookData = { stats: res[0] || {}, reviews: (res[1] && res[1].items) || [] };
+      renderNook();
+      $("nookModal").classList.add("show");
+    }).catch(function (err) { setStatus((err && err.message) || "打不开桌角纸花，请稍后再试", "err"); });
+  }
+  function closeNook() { $("nookModal").classList.remove("show"); }
+  function collectDayPage() {
+    if (!nookData) return;
+    var today = localTodayISO();
+    if (daypagesHas(today)) { toast("今天的这一页已经收下啦", "ok"); return; }
+    daypagesAdd(today);
+    renderNook();
+    toast("收下今日一页 · 这一天被好好记住了 🌿", "ok");
+  }
+  function nookShareDay() {
+    $("nookModal").classList.remove("show");
+    openShareCard("today");
+  }
+  if ($("menuNook")) $("menuNook").addEventListener("click", function () { if ($("moreMenu")) $("moreMenu").hidden = true; openNook(); });
+  if ($("openNook")) $("openNook").addEventListener("click", openNook);
+  if ($("railNook")) $("railNook").addEventListener("click", openNook);
+  if ($("nookClose")) $("nookClose").addEventListener("click", closeNook);
+  if ($("nookModal")) $("nookModal").addEventListener("click", function (event) { if (event.target === this) closeNook(); });
+  if ($("dayCollect")) $("dayCollect").addEventListener("click", collectDayPage);
+  if ($("dayShare")) $("dayShare").addEventListener("click", nookShareDay);
 
   function openDesk() {
     closeAllDrawers();
