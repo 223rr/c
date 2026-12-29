@@ -645,3 +645,25 @@
 - 全套：check-calendar 41、check-editing 49、check-sharing 37、check-style 39、check-resilience 39、check-scenarios 69、check-gentle 50、check-nook 23、check-cards 36、check-ui、语法、构建全绿。
 - 测试账号 `scn9` 与浏览器 profile、临时脚本/截图已清理；线上账号回到 8 个（sessions 25、测试目录 0）。
 **已知限制**：视觉走查只覆盖桌面 1425×1218 的分享弹窗第 4 步；第 1–3 步、移动端宽度及其他弹窗未逐屏截图检查（其它步骤共用同一组作用域样式，移动端共用同一基础 select 规则）。通用 `.modal button` 的历史写法未重构，本轮只保证分享弹窗与桌角按钮；`dsh-session-manager` 未提交改动与本轮无关，未动。未 push。
+
+### 桌角纸花任务手账卡「今日一页」印章单行修复（2026-12-30，已上线）
+用户贴图反馈「桌角纸花 · 今日一页」弹窗显示异常：右侧任务手账卡右下角的印章没有边框，且「今日一页」被折成「今日一 / 页」两行，看起来像内容被裁切。
+**根因**
+- `.dp-seal` 的完整印章样式（边框、圆角、衬线粗体、旋转、透明度）都挂在 `.day-page .dp-seal` 下；任务手账卡没有 `.day-page` 祖先，只有 `.tc-foot .dp-seal { width: 40px; height: 40px; border-color: #d6a18f; color: #b06e5c; font-size: 10.5px; }` 生效，所以边框、display、字体、行距、text-align 全部缺失。
+- 该 span 作为 flex 子项拿到 40px 宽，4 个汉字按 10.5px/常规行高需要约 42px，于是浏览器自然折成 3+1 两行；「已收下」3 个字能单行，所以收下前尤其像错版。
+- 不是标题过长导致的内容溢出：真实浏览器里 `.task-card` 的 `scrollWidth === clientWidth`（362），标题 `Shanghai major` 宽 207.8px，位于卡片内，卡内无元素越界；被撑高的是 `.tc-foot`（50.3px，修复后 38.3px）。
+**修复**
+- 把 `.tc-foot .dp-seal` 改成自包含的单行小印章：`flex: 0 0 auto; margin-left: auto; display: inline-flex; align-items: center; justify-content: center; min-width: 40px; height: 28px; padding: 2px 8px; box-sizing: border-box; border: 1.5px solid #d6a18f; border-radius: 8px;`，文字 `font: 900 10.5px/1.2 var(--font-title); letter-spacing: .04em; color: #b06e5c; white-space: nowrap; text-align: center; transform: rotate(-4deg); opacity: .6;`。
+- `.tc-foot .dp-seal.on` 补 `opacity: 1` 和原淡红底；收下后显示「已收下」，仍保持单行。
+- 未动标题、日期、标签与卡片逻辑；`.day-page .dp-seal` 旧规则保留未用。
+**真实浏览器验证**
+- Edge 159 headless + CDP，900×760、DPR 1.5（弹窗 780 CSS px，任务手账卡 365 CSS px，与用户截图 1225px 宽、1.5 倍缩放下的双栏比例一致）；测试账号创建真实任务 `Shanghai major`（标签「比赛」），打开桌角纸花。
+- 修复前：`.dp-seal` 计算样式 `border: 0px none`、`border-radius: 0`、无衬线常规体、`text-align: start`；文本范围 2 个矩形（3 字 31.6px + 1 字 10.6px），确认折行；卡内越界扫描为空。
+- 修复后桌面：单行（文本范围 1 个矩形，宽 44.7px），计算样式 `display: flex; white-space: nowrap; border: 1px solid rgb(214, 161, 143); border-radius: 8px;`，印章约 63.7×32.7px（含旋转外框），未收下 opacity .6；脚注高度 50.3→38.3px，卡片高度 254.2→242.2px；卡内仍无越界元素。
+- 收下后：印章文字「已收下」、仍单行、opacity 1、底色 `rgba(216, 153, 135, .1)`；按钮变「已收进日卡册 ✓」并禁用，日卡册出现「12/30 · 今天」。
+- 390×800 移动端：单列布局，印章仍单行，无横向溢出（卡片 scrollWidth=clientWidth=354）；卡片底部超出首屏时由弹窗自身纵向滚动。
+- 线上资源：`app.css?v=a2b77c6226ccc95d`；JS 未改，仍为 `app.js?v=b18784da3431e34d`。截图人工目检：印章恢复纸质边框与微旋转，标题/标签/日期正常。
+**测试**
+- `dist/check-cards.js` 新增 1 条静态断言（36 → 37）：任务卡印章必须是自包含单行样式，包含 inline-flex、nowrap、完整边框与 `on` 态 `opacity: 1`。全套回归：check-calendar 41、check-editing 49、check-sharing 37、check-style 39、check-resilience 39、check-scenarios 69、check-gentle 50、check-nook 23、check-cards 37、check-ui、语法、构建全绿。
+- 测试账号 `scn10` 与任务、浏览器 profile、临时脚本/截图已清理；线上账号回到 8 个。
+**已知限制**：只针对任务手账卡的「今日一页 / 已收下」印章；其它长标题仍由 `.tc-title` 两行截断控制，本轮未改。视觉走查覆盖 900×760 双栏与 390×800 单列，未逐像素检查其它视口/主题；`dsh-session-manager` 未提交改动未动。未 push。

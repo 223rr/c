@@ -4520,8 +4520,14 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .tc-check.on { background: #f8e5dc; border-color: #d5a391; }
   .tc-note { position: relative; margin-top: 9px; font-family: var(--font-title); font-size: 12.5px; line-height: 1.75; color: #5b473e; background: #fbf3e9; border-left: 3px solid #e0a996; border-radius: 0 10px 10px 0; padding: 7px 9px; min-height: 18px; word-break: break-word; }
   .tc-foot { display: flex; align-items: center; margin-top: 9px; padding-top: 7px; border-top: 1px dashed #eadacf; font-size: 10.5px; color: #a48c7f; position: relative; }
-  .tc-foot .dp-seal { width: 40px; height: 40px; margin-left: auto; border-color: #d6a18f; color: #b06e5c; font-size: 10.5px; }
-  .tc-foot .dp-seal.on { background: rgba(216, 153, 135, .10); }
+  .tc-foot .dp-seal {
+    flex: 0 0 auto; margin-left: auto; display: inline-flex; align-items: center; justify-content: center;
+    min-width: 40px; height: 28px; padding: 2px 8px; box-sizing: border-box;
+    border: 1.5px solid #d6a18f; border-radius: 8px; background: transparent;
+    color: #b06e5c; font: 900 10.5px/1.2 var(--font-title); letter-spacing: .04em;
+    white-space: nowrap; text-align: center; transform: rotate(-4deg); opacity: .6;
+  }
+  .tc-foot .dp-seal.on { opacity: 1; background: rgba(216, 153, 135, .10); }
   .wr-card { background: #fbf4ec; border: 1px solid #ead8cd; border-radius: 16px; padding: 9px; margin: 6px 0 10px; display: flex; flex-direction: column; gap: 7px; }
   .rc-row { display: flex; align-items: center; gap: 9px; background: #f6ece3; border: 1px solid #ecdbcf; border-radius: 12px; padding: 8px 10px; color: #5b443b; }
   .rc-row .rc-ico { width: 30px; height: 30px; flex: 0 0 auto; }
