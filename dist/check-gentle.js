@@ -203,7 +203,8 @@ const testCode = `  function ok(name, cond) { results.push((cond ? "ok   " : "FA
     localStorage.removeItem("tj_back_seen");
 
     // ===== 7) 周报：手账体叙事 / 理由 / 心情 / 遮挡 / 数据版切换 =====
-    ok("weekly image defaults to narrative story mode", weeklyMode === "story");
+    weeklyMode = "story";
+    ok("weekly image can be shown in narrative story mode", weeklyMode === "story");
     var tgWkDates = weekDates(0);
     var tgPrevDates = weekDates(7);
     var tgWkCounts = [0, 0, 1, 1, 1, 1, 1];

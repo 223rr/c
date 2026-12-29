@@ -94,7 +94,7 @@ const testCode = `  function ok(name, cond) { results.push((cond ? "ok   " : "FA
     }
     ok("growth is monotonic: leaves and flowers never shrink", nkMono);
     var nkSvg0 = nookPlantSvg(p0), nkSvg25 = nookPlantSvg(p25);
-    ok("plant SVG draws pot, paper petals and label", nkSvg0.indexOf("<svg") === 0 && nkSvg0.indexOf("慢慢长") >= 0 && nkSvg25.indexOf("D39A3C") >= 0 && nkSvg25.indexOf("F6D9C8") >= 0 && nkSvg25.indexOf("plant-sway") >= 0);
+    ok("plant composition uses paper-flower SVG components", nkSvg0.indexOf("<svg") === 0 && nkSvg0.indexOf("pf-leaf-01") >= 0 && nkSvg25.indexOf("pf-flower-01") >= 0 && nkSvg25.indexOf("pf-flower-03") >= 0 && nkSvg25.indexOf("pf-flower-02") >= 0 && nkSvg25.indexOf("plant-sway") >= 0 && nkSvg25.indexOf("慢慢长") >= 0);
 
     // ===== 2) 今日一页：有记录/留白都收得下 =====
     localStorage.removeItem("tj_daypages");

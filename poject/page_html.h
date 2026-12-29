@@ -4443,7 +4443,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .nook-plant::before { content: ""; position: absolute; inset: 7px; border: 1px solid rgba(158, 66, 50, .08); border-radius: 10px; pointer-events: none; }
   .plant-art { width: 210px; max-width: 80%; margin: 0 auto 4px; }
   .plant-art svg { display: block; width: 100%; height: auto; overflow: visible; }
-  .plant-sway { transform-origin: 120px 136px; animation: plantSway 7s ease-in-out infinite; }
+  .plant-sway { transform-origin: 120px 188px; animation: plantSway 7s ease-in-out infinite; }
   @keyframes plantSway { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.8deg); } }
   .plant-stage { font-family: var(--font-title); font-size: 17px; font-weight: 900; color: var(--ink); }
   .plant-note { font-size: 12px; color: var(--ink-soft); line-height: 1.7; margin: 3px 0 8px; min-height: 20px; }
@@ -4481,6 +4481,80 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     .day-page { padding: 12px 12px 9px; }
   }
   @media (prefers-reduced-motion: reduce) { .plant-sway { animation: none; } }
+
+  /* ================= 纸花组件 / 卡片系统（按设计稿） ================= */
+  .pf-icon { display: inline-block; width: 30px; height: 30px; flex: 0 0 auto; vertical-align: middle; }
+  .pf-icon.pf-sm { width: 22px; height: 22px; }
+  .pf-icon.pf-lg { width: 54px; height: 54px; }
+  .nook-modal { max-width: 780px; background: #fdf8f1; border: 1px solid #eedbd2; border-radius: 24px; }
+  .nook-modal .hint { color: #8a766a; }
+  .nook-plant { background: linear-gradient(180deg, #f9eee8, #f4e5dd); border: 1px solid #ecd7cd; border-radius: 22px; padding: 8px 12px 14px; }
+  .plant-art { width: 248px; max-width: 94%; }
+  .plant-stage { color: #5b4038; font-size: 19px; letter-spacing: .02em; }
+  .plant-note { color: #8a766a; min-height: 22px; }
+  .plant-chips .pc { background: #fffaf4; border-color: #ead9cd; color: #7c6156; }
+  .plant-chips .pc b { color: #b26e5b; }
+  .plant-next { background: #fbf1e8; border-color: #ecd6c8; color: #83695a; }
+  .nook-actions .tape-btn.primary { background: #d99887; border-color: #c98674; color: #fffaf4; }
+  .nook-foot { color: #9a8376; }
+  .task-card { position: relative; background: #fefbf6; border: 1px solid #eadacf; border-radius: 20px; padding: 15px 15px 11px; box-shadow: 0 14px 30px -22px rgba(120, 80, 60, .45); overflow: hidden; }
+  .task-card::before { content: ""; position: absolute; inset: 7px; border: 1px solid rgba(214, 176, 160, .22); border-radius: 14px; pointer-events: none; }
+  .tc-head { display: flex; align-items: flex-start; gap: 10px; position: relative; }
+  .tc-date { flex: 0 0 auto; width: 62px; height: 62px; border-radius: 50%; background: #f8ebe4; border: 1.5px solid #e7c9bb; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #6b4b40; }
+  .tc-date b { font-family: var(--font-title); font-size: 19px; line-height: 1.1; font-weight: 900; }
+  .tc-date span { font-size: 10px; color: #a18476; margin-top: 2px; }
+  .tc-main { flex: 1 1 auto; min-width: 0; padding-top: 1px; }
+  .tc-kicker { font-size: 10px; color: #b18d7c; letter-spacing: .12em; margin-bottom: 2px; }
+  .tc-title { font-family: var(--font-title); font-size: 17px; line-height: 1.4; font-weight: 900; color: #4f3c35; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .tc-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 5px; }
+  .tc-mood, .tc-tag { font-size: 11px; line-height: 1.5; border-radius: 999px; padding: 1px 8px; }
+  .tc-mood { color: #7a5a4a; background: #fbf0e8; font-size: 13px; padding: 1px 7px; }
+  .tc-tag { color: #7b6a55; background: #f5efe4; border: 1px solid #eadccd; }
+  .tc-leaf { width: 42px; height: 42px; opacity: .92; flex: 0 0 auto; margin-left: auto; margin-top: -3px; }
+  .tc-line { font-size: 12px; color: #8a7266; margin: 9px 0 7px; line-height: 1.65; position: relative; }
+  .tc-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .tc-chip { font-size: 11px; color: #7a5c4e; background: #f8eee6; border: 1px solid #edd9cd; border-radius: 8px; padding: 3px 9px; line-height: 1.4; }
+  .tc-check { margin-left: auto; width: 24px; height: 24px; flex: 0 0 auto; border-radius: 6px; border: 1.5px solid #dcc3b5; background: #fffaf4; display: grid; place-items: center; color: #b67866; font-weight: 900; font-size: 14px; }
+  .tc-check.on { background: #f8e5dc; border-color: #d5a391; }
+  .tc-note { position: relative; margin-top: 9px; font-family: var(--font-title); font-size: 12.5px; line-height: 1.75; color: #5b473e; background: #fbf3e9; border-left: 3px solid #e0a996; border-radius: 0 10px 10px 0; padding: 7px 9px; min-height: 18px; word-break: break-word; }
+  .tc-foot { display: flex; align-items: center; margin-top: 9px; padding-top: 7px; border-top: 1px dashed #eadacf; font-size: 10.5px; color: #a48c7f; position: relative; }
+  .tc-foot .dp-seal { width: 40px; height: 40px; margin-left: auto; border-color: #d6a18f; color: #b06e5c; font-size: 10.5px; }
+  .tc-foot .dp-seal.on { background: rgba(216, 153, 135, .10); }
+  .wr-card { background: #fbf4ec; border: 1px solid #ead8cd; border-radius: 16px; padding: 9px; margin: 6px 0 10px; display: flex; flex-direction: column; gap: 7px; }
+  .rc-row { display: flex; align-items: center; gap: 9px; background: #f6ece3; border: 1px solid #ecdbcf; border-radius: 12px; padding: 8px 10px; color: #5b443b; }
+  .rc-row .rc-ico { width: 30px; height: 30px; flex: 0 0 auto; }
+  .rc-txt { flex: 1 1 auto; min-width: 0; line-height: 1.5; }
+  .rc-lab { display: block; font-size: 10.5px; color: #9a7f71; letter-spacing: .04em; }
+  .rc-main { display: block; font-family: var(--font-title); font-size: 13px; font-weight: 800; color: #573f36; word-break: break-word; }
+  .rc-side { flex: 0 0 auto; font-size: 10.5px; color: #a0806f; background: #fcf7f1; border: 1px solid #eadacf; border-radius: 999px; padding: 2px 8px; }
+  .rc-deco { width: 34px; height: 34px; flex: 0 0 auto; margin-left: auto; opacity: .95; }
+  .weekplan-modal { max-width: 900px; background: #fdf8f1; border: 1px solid #eedbd2; border-radius: 24px; }
+  .wp-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .wp-head .pf-icon { width: 50px; height: 50px; }
+  .wp-head h2 { margin: 0; }
+  .wp-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 8px; }
+  .wp-table { min-width: 640px; border: 1px solid #e8d9d0; border-radius: 16px; overflow: hidden; background: #fdfaf5; }
+  .wp-week + .wp-week { border-top: 1px solid #eadcd3; }
+  .wp-headrow { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: #f6ece5; color: #7b665d; font-size: 12px; font-weight: 700; text-align: center; }
+  .wp-headrow span { padding: 7px 4px; border-right: 1px dashed #ecdcd2; }
+  .wp-headrow span:last-child { border-right: 0; }
+  .wp-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .wp-cell { min-height: 104px; padding: 6px 6px 7px; border-right: 1px dashed #eadcd3; border-top: 1px dashed #eadcd3; font-size: 11.5px; min-width: 0; }
+  .wp-cell:last-child { border-right: 0; }
+  .wp-cell.today { background: #fdf3ee; box-shadow: inset 0 0 0 1.5px #e3b4a4; }
+  .wp-cell.rest { background: #f3f6ec; }
+  .wp-cell.past { opacity: .72; }
+  .wp-date { display: block; font-size: 10px; color: #a18e80; margin-bottom: 4px; }
+  .wp-chip { display: block; background: #f5ece2; border: 1px solid #eadccd; border-radius: 7px; padding: 2px 5px; margin: 3px 0; color: #5b4a41; font-size: 11px; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wp-chip.done { opacity: .62; text-decoration: line-through; }
+  .wp-chip.rest { background: #e9f0df; border-color: #cfdabd; color: #5b6a4b; text-decoration: none; opacity: 1; }
+  .wp-more { font-size: 10px; color: #a18e80; padding-left: 2px; }
+  .wp-foot { text-align: center; font-size: 11.5px; color: #8a766a; line-height: 1.7; margin: 10px 0 0; }
+  @media (max-width: 660px) {
+    .nook-modal, .weekplan-modal { border-radius: 18px; }
+    .tc-date { width: 56px; height: 56px; }
+    .tc-title { font-size: 16px; }
+  }
 </style>
 </head>
 <body>
@@ -4509,6 +4583,74 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 11.5 12 4l8.5 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></symbol>
   <symbol id="i-paw" viewBox="0 0 24 24"><circle cx="7" cy="9" r="1.8"/><circle cx="11" cy="5.8" r="1.8"/><circle cx="15.5" cy="8" r="1.8"/><path d="M7.5 15.5c0-3 2.2-5 4.7-5s4.8 2 4.8 5c0 2-1.6 3.3-3.2 3.3-1 0-1.4-.5-1.6-.9-.2.4-.6.9-1.6.9-1.7 0-3.1-1.3-3.1-3.3z"/></symbol>
+  <!-- 纸花 SVG 组件（按设计稿）：中心主花 / 角花 / 小碎花 / 纸艺叠花 / 枝叶 -->
+  <symbol id="pf-flower-01" viewBox="0 0 100 100">
+    <g fill="#F4B6A3" stroke="#DE927F" stroke-width="2.4" stroke-linejoin="round">
+      <path d="M50 55 C 42 49 30 40 29 27 C 28 16 38 10 46 15 C 49 17 50 19 50 19 C 50 19 51 17 54 15 C 62 10 72 16 71 27 C 70 40 58 49 50 55 Z"/>
+      <path d="M50 55 C 42 49 30 40 29 27 C 28 16 38 10 46 15 C 49 17 50 19 50 19 C 50 19 51 17 54 15 C 62 10 72 16 71 27 C 70 40 58 49 50 55 Z" transform="rotate(72 50 50)"/>
+      <path d="M50 55 C 42 49 30 40 29 27 C 28 16 38 10 46 15 C 49 17 50 19 50 19 C 50 19 51 17 54 15 C 62 10 72 16 71 27 C 70 40 58 49 50 55 Z" transform="rotate(144 50 50)"/>
+      <path d="M50 55 C 42 49 30 40 29 27 C 28 16 38 10 46 15 C 49 17 50 19 50 19 C 50 19 51 17 54 15 C 62 10 72 16 71 27 C 70 40 58 49 50 55 Z" transform="rotate(216 50 50)"/>
+      <path d="M50 55 C 42 49 30 40 29 27 C 28 16 38 10 46 15 C 49 17 50 19 50 19 C 50 19 51 17 54 15 C 62 10 72 16 71 27 C 70 40 58 49 50 55 Z" transform="rotate(288 50 50)"/>
+    </g>
+    <g fill="#FBEFE2" stroke="#E8C5AF" stroke-width="1.5" stroke-linejoin="round">
+      <path d="M50 54 C 46 50 41 45 42 39 C 43 34 48 33 50 37 C 52 33 57 34 58 39 C 59 45 54 50 50 54 Z"/>
+      <path d="M50 54 C 46 50 41 45 42 39 C 43 34 48 33 50 37 C 52 33 57 34 58 39 C 59 45 54 50 50 54 Z" transform="rotate(72 50 50)"/>
+      <path d="M50 54 C 46 50 41 45 42 39 C 43 34 48 33 50 37 C 52 33 57 34 58 39 C 59 45 54 50 50 54 Z" transform="rotate(144 50 50)"/>
+      <path d="M50 54 C 46 50 41 45 42 39 C 43 34 48 33 50 37 C 52 33 57 34 58 39 C 59 45 54 50 50 54 Z" transform="rotate(216 50 50)"/>
+      <path d="M50 54 C 46 50 41 45 42 39 C 43 34 48 33 50 37 C 52 33 57 34 58 39 C 59 45 54 50 50 54 Z" transform="rotate(288 50 50)"/>
+    </g>
+    <circle cx="50" cy="50" r="4.8" fill="#F8E7CB" stroke="#D8B77E" stroke-width="1.6"/>
+    <g fill="#CEAD72"><circle cx="50" cy="43.5" r="1.5"/><circle cx="56.2" cy="48" r="1.5"/><circle cx="53.8" cy="55.4" r="1.5"/><circle cx="46.2" cy="55.4" r="1.5"/><circle cx="43.8" cy="48" r="1.5"/></g>
+  </symbol>
+  <symbol id="pf-flower-02" viewBox="0 0 100 100">
+    <g stroke-linejoin="round">
+      <path d="M48 56 C 34 46 25 27 36 12 C 48 5 60 18 57 35 Z" fill="#F4B69A" stroke="#D98F72" stroke-width="2.2"/>
+      <path d="M50 56 C 55 38 68 20 87 19 C 84 38 70 53 50 56 Z" fill="#A9B88D" stroke="#7E9064" stroke-width="2.2"/>
+      <path d="M48 58 C 34 60 16 53 8 40 C 24 34 42 40 48 58 Z" fill="#B8C7A0" stroke="#7E9064" stroke-width="2.2"/>
+      <path d="M50 89 C 48 77 49 65 51 55" fill="none" stroke="#8FA273" stroke-width="2.2" stroke-linecap="round"/>
+    </g>
+  </symbol>
+  <symbol id="pf-flower-03" viewBox="0 0 100 100">
+    <g transform="translate(56 25)">
+      <g fill="#AFC8DD" stroke="#84A4BC" stroke-width="1.6">
+        <ellipse cx="0" cy="-8.5" rx="6.2" ry="8.8"/><ellipse cx="0" cy="-8.5" rx="6.2" ry="8.8" transform="rotate(72)"/><ellipse cx="0" cy="-8.5" rx="6.2" ry="8.8" transform="rotate(144)"/><ellipse cx="0" cy="-8.5" rx="6.2" ry="8.8" transform="rotate(216)"/><ellipse cx="0" cy="-8.5" rx="6.2" ry="8.8" transform="rotate(288)"/>
+      </g><circle r="3.1" fill="#F2D58E"/>
+    </g>
+    <g transform="translate(31 57)">
+      <g fill="#C0B0D6" stroke="#9785B5" stroke-width="1.6">
+        <ellipse cx="0" cy="-8.5" rx="6.2" ry="8.8"/><ellipse cx="0" cy="-8.5" rx="6.2" ry="8.8" transform="rotate(72)"/><ellipse cx="0" cy="-8.5" rx="6.2" ry="8.8" transform="rotate(144)"/><ellipse cx="0" cy="-8.5" rx="6.2" ry="8.8" transform="rotate(216)"/><ellipse cx="0" cy="-8.5" rx="6.2" ry="8.8" transform="rotate(288)"/>
+      </g><circle r="3.1" fill="#F2D58E"/>
+    </g>
+    <g transform="translate(70 55)">
+      <g fill="#F7E5C8" stroke="#DDC39E" stroke-width="1.6">
+        <ellipse cx="0" cy="-8.5" rx="6.2" ry="8.8"/><ellipse cx="0" cy="-8.5" rx="6.2" ry="8.8" transform="rotate(72)"/><ellipse cx="0" cy="-8.5" rx="6.2" ry="8.8" transform="rotate(144)"/><ellipse cx="0" cy="-8.5" rx="6.2" ry="8.8" transform="rotate(216)"/><ellipse cx="0" cy="-8.5" rx="6.2" ry="8.8" transform="rotate(288)"/>
+      </g><circle r="3.1" fill="#F2D58E"/>
+    </g>
+  </symbol>
+  <symbol id="pf-flower-04" viewBox="0 0 100 100">
+    <g fill="#D9C5CD" stroke="#B69EA9" stroke-width="1.5">
+      <ellipse cx="50" cy="27" rx="12" ry="21"/><ellipse cx="50" cy="27" rx="12" ry="21" transform="rotate(45 50 50)"/><ellipse cx="50" cy="27" rx="12" ry="21" transform="rotate(90 50 50)"/><ellipse cx="50" cy="27" rx="12" ry="21" transform="rotate(135 50 50)"/><ellipse cx="50" cy="27" rx="12" ry="21" transform="rotate(180 50 50)"/><ellipse cx="50" cy="27" rx="12" ry="21" transform="rotate(225 50 50)"/><ellipse cx="50" cy="27" rx="12" ry="21" transform="rotate(270 50 50)"/><ellipse cx="50" cy="27" rx="12" ry="21" transform="rotate(315 50 50)"/>
+    </g>
+    <g fill="#EFE1C7" stroke="#D8C5A7" stroke-width="1.5">
+      <ellipse cx="50" cy="32" rx="10.5" ry="17.5" transform="rotate(22.5 50 50)"/><ellipse cx="50" cy="32" rx="10.5" ry="17.5" transform="rotate(67.5 50 50)"/><ellipse cx="50" cy="32" rx="10.5" ry="17.5" transform="rotate(112.5 50 50)"/><ellipse cx="50" cy="32" rx="10.5" ry="17.5" transform="rotate(157.5 50 50)"/><ellipse cx="50" cy="32" rx="10.5" ry="17.5" transform="rotate(202.5 50 50)"/><ellipse cx="50" cy="32" rx="10.5" ry="17.5" transform="rotate(247.5 50 50)"/><ellipse cx="50" cy="32" rx="10.5" ry="17.5" transform="rotate(292.5 50 50)"/><ellipse cx="50" cy="32" rx="10.5" ry="17.5" transform="rotate(337.5 50 50)"/>
+    </g>
+    <g fill="#F6E9C9" stroke="#E3D1A9" stroke-width="1.4">
+      <ellipse cx="50" cy="38" rx="8" ry="12.5"/><ellipse cx="50" cy="38" rx="8" ry="12.5" transform="rotate(60 50 50)"/><ellipse cx="50" cy="38" rx="8" ry="12.5" transform="rotate(120 50 50)"/><ellipse cx="50" cy="38" rx="8" ry="12.5" transform="rotate(180 50 50)"/><ellipse cx="50" cy="38" rx="8" ry="12.5" transform="rotate(240 50 50)"/><ellipse cx="50" cy="38" rx="8" ry="12.5" transform="rotate(300 50 50)"/>
+    </g>
+    <g fill="#FBF3E0" stroke="#E9D6B4" stroke-width="1.2">
+      <ellipse cx="50" cy="42" rx="5" ry="8"/><ellipse cx="50" cy="42" rx="5" ry="8" transform="rotate(72 50 50)"/><ellipse cx="50" cy="42" rx="5" ry="8" transform="rotate(144 50 50)"/><ellipse cx="50" cy="42" rx="5" ry="8" transform="rotate(216 50 50)"/><ellipse cx="50" cy="42" rx="5" ry="8" transform="rotate(288 50 50)"/>
+    </g>
+    <circle cx="50" cy="50" r="4.6" fill="#F8E9D0" stroke="#D5B681" stroke-width="1.5"/>
+    <circle cx="50" cy="50" r="1.6" fill="#D5B681"/>
+  </symbol>
+  <symbol id="pf-leaf-01" viewBox="0 0 100 100">
+    <path d="M52 94 C 48 72 51 46 61 16" fill="none" stroke="#7E9064" stroke-width="2.4" stroke-linecap="round"/>
+    <g stroke="#7E9064" stroke-width="2" stroke-linejoin="round">
+      <path d="M58 26 C 65 11 80 6 92 8 C 86 23 73 31 58 26 Z" fill="#A9B88D"/>
+      <path d="M50 52 C 35 48 25 36 22 20 C 39 22 52 33 50 52 Z" fill="#9FAF80"/>
+      <path d="M53 76 C 69 72 82 61 86 46 C 69 46 56 55 53 76 Z" fill="#B5C39A"/>
+    </g>
+  </symbol>
 </svg>
 
 <svg class="doodle" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.8"
@@ -4542,6 +4684,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         <button type="button" id="menuMemo"><span class="ico"><svg class="mi"><use href="#i-copy"/></svg></span>随手记 / 碎碎念</button>
         <button type="button" id="menuTags"><span class="ico"><svg class="mi"><use href="#i-tag"/></svg></span>标签管理</button>
         <button type="button" id="menuStats"><span class="ico"><svg class="mi"><use href="#i-pin"/></svg></span>进度足迹</button>
+        <button type="button" id="menuWeekPlan"><span class="ico"><svg class="mi"><use href="#i-calendar"/></svg></span>周计划卡</button>
         <button type="button" id="menuBuddies"><span class="ico"><svg class="mi"><use href="#i-users"/></svg></span>集邮册</button>
         <button type="button" id="menuNook"><span class="ico">🌿</span>桌角纸花 / 今日一页</button>
         <button type="button" id="menuLetters"><span class="ico"><svg class="mi"><use href="#i-mail"/></svg></span>信箱</button>
@@ -4554,6 +4697,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         <button type="button" id="openShareCard"><span class="ico"><svg class="mi"><use href="#i-copy"/></svg></span>分享手账（做张卡片）</button>
         <button type="button" id="openReport"><span class="ico"><svg class="mi"><use href="#i-chart"/></svg></span>月报与情绪报告</button>
         <button type="button" id="openWeekly"><span class="ico"><svg class="mi"><use href="#i-chart"/></svg></span>本周周报 / 周复盘</button>
+        <button type="button" id="openWeekPlan"><span class="ico"><svg class="mi"><use href="#i-calendar"/></svg></span>周计划卡</button>
         <button type="button" id="openNook"><span class="ico">🌿</span>桌角纸花 / 今日一页</button>
         <button type="button" id="openMemo"><span class="ico"><svg class="mi"><use href="#i-copy"/></svg></span>随手记 / 碎碎念</button>
         <button type="button" id="focusBtn"><span class="ico"><svg class="mi"><use href="#i-candle"/></svg></span>专注模式</button>
@@ -5007,6 +5151,21 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     </div>
   </div>
 </aside>
+<div class="modal-backdrop" id="weekPlanModal" role="dialog" aria-modal="true" aria-labelledby="weekPlanTitle">
+  <div class="modal weekplan-modal">
+    <button class="close stats-close" id="weekPlanClose" type="button" aria-label="关闭周计划卡">×</button>
+    <div class="wp-head">
+      <svg class="pf-icon" viewBox="0 0 100 100" aria-hidden="true"><use href="#pf-flower-01"></use></svg>
+      <div>
+        <h2 id="weekPlanTitle">周计划卡</h2>
+        <p class="hint" id="weekPlanRange"></p>
+      </div>
+    </div>
+    <div class="wp-scroll"><div class="wp-table" id="weekPlanTable"></div></div>
+    <p class="wp-foot">从本周起三周 · 已完成的会划掉，休息日会提前标出来；没有安排的日子，留白也很好。</p>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="nookModal" role="dialog" aria-modal="true" aria-labelledby="nookTitle">
   <div class="modal nook-modal">
     <button class="close stats-close" id="nookClose" type="button" aria-label="关闭桌角纸花">×</button>
@@ -5559,7 +5718,8 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     </div>
     <div class="swipe-hint">← 左右滑动切换上一周 / 下一周 →</div>
     <div class="weekly-mode" id="weeklyMode" role="group" aria-label="周报图片样式">
-      <button type="button" data-wmode="story" class="on" aria-pressed="true">手账体 · 叙事</button>
+      <button type="button" data-wmode="summary" class="on" aria-pressed="true">导出分享卡</button>
+      <button type="button" data-wmode="story" aria-pressed="false">手账体 · 叙事</button>
       <button type="button" data-wmode="data" aria-pressed="false">数据版</button>
     </div>
     <div class="weekly-preview"><canvas id="weeklyCanvas" width="720" height="960" aria-label="本周周报卡片预览"></canvas></div>
@@ -5581,6 +5741,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
         <label class="sh-check"><input type="checkbox" id="weeklyBatchSafe" checked> 批量不含复盘原文</label>
       </div>
       <div class="weekly-text-row">
+        <button type="button" class="tape-btn" id="weeklyPlanBtn">看看周计划卡</button>
         <button type="button" class="tape-btn" id="weeklyCopyText">复制文字版周报</button>
         <button type="button" class="tape-btn" id="weeklyExportTxt">下载文字稿</button>
       </div>
@@ -10489,48 +10650,38 @@ window.addEventListener("error", function (event) {
     else next = { kind: "done", left: 0, label: "已经开成一小束" };
     return { ink: n, leaves: leaves, flowers: flowers, stage: stage, note: note, next: next };
   }
+  function pfIcon(name, cls) {
+    return '<svg class="pf-icon ' + (cls || "") + '" viewBox="0 0 100 100" aria-hidden="true"><use href="#' + name + '"></use></svg>';
+  }
   function nookPlantSvg(info) {
-    var leaves = info.leaves, flowers = info.flowers;
-    var stemH = info.ink === 0 ? 0 : Math.min(78, 28 + leaves * 6 + flowers * 8);
-    var topY = 136 - stemH;
+    var n = info.ink;
     var parts = [];
-    parts.push('<svg viewBox="0 0 240 204" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">');
-    parts.push('<ellipse cx="120" cy="197" rx="46" ry="6" fill="rgba(90,74,40,.12)"/>');
-    parts.push('<path d="M76 143 L164 143 L154 193 Q120 201 86 193 Z" fill="#EADCC3" stroke="#B99B75" stroke-width="2.5" stroke-linejoin="round"/>');
-    parts.push('<rect x="70" y="132" width="100" height="17" rx="7" fill="#F1E4CE" stroke="#B99B75" stroke-width="2.5"/>');
-    parts.push('<ellipse cx="120" cy="137" rx="40" ry="7.5" fill="#B4936E"/>');
-    if (info.ink === 0) {
-      parts.push('<g class="plant-sway">');
-      parts.push('<ellipse cx="120" cy="134" rx="7" ry="5" fill="#A98A62"/>');
-      parts.push('<path d="M116 133 C 112 125 114 119 121 116" fill="none" stroke="#8FA273" stroke-width="2.4" stroke-linecap="round"/>');
-      parts.push('<path d="M120 127 C 128 123 132 127 133 133 C 127 134 123 132 120 127 Z" fill="#A9BA8C" stroke="#7D9460" stroke-width="1.6"/>');
-      parts.push('</g>');
+    parts.push('<svg viewBox="0 0 240 212" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">');
+    parts.push('<ellipse cx="120" cy="187" rx="92" ry="12" fill="#E9D7CC" opacity=".55"/>');
+    parts.push('<path d="M40 178 Q120 194 200 178" stroke="#DCC7BA" stroke-width="2" fill="none" stroke-linecap="round"/>');
+    parts.push('<g class="plant-sway">');
+    if (n === 0) {
+      parts.push('<g opacity=".55"><use href="#pf-leaf-01" x="86" y="90" width="68" height="68"/></g>');
+      parts.push('<ellipse cx="120" cy="166" rx="6" ry="4.5" fill="#B59A78"/>');
+      parts.push('<circle cx="120" cy="166" r="9" fill="none" stroke="#D8BFA6" stroke-width="1.6" stroke-dasharray="3 4"/>');
     } else {
-      parts.push('<g class="plant-sway">');
-      parts.push('<path d="M120 136 C 117 ' + (136 - stemH * 0.38).toFixed(1) + ' 123 ' + (136 - stemH * 0.7).toFixed(1) + ' 120 ' + topY.toFixed(1) + '" fill="none" stroke="#7D9460" stroke-width="4.5" stroke-linecap="round"/>');
-      for (var i = 0; i < leaves; i++) {
-        var f = leaves === 1 ? 0.62 : (0.18 + i * (0.62 / (leaves - 1)));
-        var ly = 136 - stemH * f;
-        var left = i % 2 === 0;
-        var rot = left ? -28 : 34;
-        parts.push('<g transform="translate(' + (left ? 118 : 122) + ' ' + ly.toFixed(1) + ') rotate(' + rot + ')"><path d="M0 0 C -17 -6 -25 -22 -17 -35 C -5 -28 4 -15 0 0 Z" fill="' + (left ? "#A9BA8C" : "#B9C79D") + '" stroke="#7D9460" stroke-width="2"/><path d="M-2 -5 C -6 -16 -10 -24 -15 -30" fill="none" stroke="#7D9460" stroke-width="1.1" opacity=".65"/></g>');
-      }
-      var spots = [[0, 0], [-16, 3], [16, 2], [-27, 9], [27, 8]];
-      for (var k = 0; k < flowers; k++) {
-        parts.push('<g transform="translate(' + (120 + spots[k][0]) + ' ' + (topY - 4 + spots[k][1]) + ')">');
-        parts.push('<g fill="' + (k % 2 ? "#F3E2C0" : "#F6D9C8") + '" stroke="#E0A98A" stroke-width="1.5">');
-        for (var p = 0; p < 5; p++) parts.push('<ellipse cx="0" cy="-8" rx="5.6" ry="8.6" transform="rotate(' + (p * 72) + ')"/>');
-        parts.push('</g><circle r="4" fill="#D39A3C"/>');
-        parts.push('</g>');
-      }
-      parts.push('</g>');
+      var bigLeaves = info.leaves >= 4;
+      parts.push('<use href="#pf-leaf-01" x="' + (bigLeaves ? 48 : 64) + '" y="' + (bigLeaves ? 66 : 78) + '" width="' + (bigLeaves ? 112 : 92) + '" height="' + (bigLeaves ? 112 : 92) + '" opacity=".95"/>');
+      if (info.leaves >= 2) parts.push('<use href="#pf-leaf-01" x="126" y="88" width="' + (info.leaves >= 5 ? 78 : 66) + '" height="' + (info.leaves >= 5 ? 78 : 66) + '" opacity=".9" transform="rotate(10 160 126)"/>');
+      if (n >= 3) parts.push('<use href="#pf-flower-03" x="34" y="54" width="64" height="64"/>');
+      if (n >= 9) parts.push('<use href="#pf-flower-02" x="148" y="38" width="76" height="76"/>');
+      if (info.flowers >= 1) parts.push('<use href="#pf-flower-01" x="76" y="52" width="94" height="94"/>');
+      if (info.flowers >= 2) parts.push('<use href="#pf-flower-04" x="130" y="86" width="76" height="76"/>');
+      if (info.flowers >= 3) parts.push('<use href="#pf-flower-03" x="158" y="18" width="54" height="54" opacity=".9"/>');
+      if (info.flowers >= 4) parts.push('<use href="#pf-flower-01" x="10" y="100" width="54" height="54" opacity=".95"/>');
+      if (info.flowers >= 5) parts.push('<use href="#pf-flower-04" x="24" y="54" width="52" height="52" opacity=".88"/>');
     }
-    parts.push('<rect x="100" y="161" width="40" height="15" rx="4" fill="#FBF3E2" stroke="#DCC9A8" stroke-width="1.5"/>');
-    parts.push('<text x="120" y="172" text-anchor="middle" font-size="9" fill="#8a7d63" font-family="KaiTi,serif">慢慢长</text>');
+    parts.push('</g>');
+    parts.push('<rect x="80" y="180" width="80" height="12" rx="4" fill="rgba(238,219,148,.82)" transform="rotate(-2 120 186)"/>');
+    parts.push('<text x="120" y="190" text-anchor="middle" font-size="8.5" fill="#8a7d63" font-family="KaiTi,serif">慢慢长</text>');
     parts.push('</svg>');
     return parts.join("");
-  }
-  function daypagesLoad() {
+  }  function daypagesLoad() {
     try {
       var a = JSON.parse(localStorage.getItem("tj_daypages") || "[]");
       return Array.isArray(a) ? a.filter(function (d) { return typeof d === "string"; }) : [];
@@ -10542,25 +10693,62 @@ window.addEventListener("error", function (event) {
     if (a.indexOf(d) < 0) a.push(d);
     try { localStorage.setItem("tj_daypages", JSON.stringify(a.slice(-400))); } catch (err) {}
   }
-  function daypageHtml(today, stats, review) {
+  function nookPickTask(tasks, today) {
+    var list = (tasks || []).filter(function (t) { return t && typeof t.title === "string"; });
+    var openTasks = list.filter(function (t) { return !t.done && !t.repeat; });
+    openTasks.sort(function (a, b) {
+      var ad = a.due || "9999-99-99", bd = b.due || "9999-99-99";
+      if (ad !== bd) return ad < bd ? -1 : 1;
+      return (b.priority || 0) - (a.priority || 0);
+    });
+    if (openTasks.length) return openTasks[0];
+    var doneToday = list.filter(function (t) { return t.done && t.doneAt === today; });
+    if (doneToday.length) return doneToday[0];
+    if (list.length) return list[0];
+    return null;
+  }
+  function daypageHtml(today, stats, review, tasks) {
     var dt = dateFromISO(today);
     var dow = ["日", "一", "二", "三", "四", "五", "六"][dt.getDay()];
     var done = Number(stats.todayDone || 0);
     var text = ((review && review.text) || "").trim();
     var mood = (review && review.mood) || "";
+    var task = nookPickTask(tasks, today);
+    var title = task && task.title ? task.title : "今天写到这儿，也算一页";
+    var tag = task && task.tags && task.tags.length ? task.tags[0] : "";
     var doneLine = done > 0 ? ("今天完成了 " + done + " 件小事") : "今天先留白，也是一页";
     var note = text ? ("“" + shEsc(text.slice(0, 80)) + (text.length > 80 ? "…" : "") + "”")
       : "今天还没写小记；不写也没关系，这一页也收得下。";
     var collected = daypagesHas(today);
-    return '<div class="day-page"><span class="dp-tape"></span>' +
-      '<div class="dp-top"><span>' + (dt.getMonth() + 1) + "月" + dt.getDate() + "日 周" + dow + '</span><span class="dp-tag">今日一页</span></div>' +
-      '<div class="dp-title">今天写到这儿，<br>也算一页。</div>' +
-      '<div class="dp-line">' + doneLine + '</div>' +
-      (mood ? '<div class="dp-mood">今天的心情 ' + shEsc(mood) + '</div>' : '') +
-      '<div class="dp-note">' + note + '</div>' +
-      '<div class="dp-foot"><span>任务手账 · 慢慢来，比较快</span><span class="dp-seal' + (collected ? " on" : "") + '">' + (collected ? "已收下" : "今日一页") + '</span></div></div>';
-  }
-  function renderNook() {
+    var chips = [];
+    if (task && task.subTotal) {
+      chips.push("子任务 " + task.subTotal);
+      chips.push("完成 " + (task.subDone || 0));
+    } else {
+      chips.push("今日完成 " + done + " 件");
+      chips.push("小记 " + ((review && (review.text || review.mood)) ? "已写" : "未写"));
+    }
+    var chipsHtml = chips.map(function (c) { return '<span class="tc-chip">' + shEsc(c) + '</span>'; }).join("");
+    var checkHtml = task ? ('<span class="tc-check' + (task.done ? " on" : "") + '">' + (task.done ? "✓" : "") + '</span>') : "";
+    var dateLabel = (dt.getMonth() + 1) + "月" + dt.getDate() + "日 周" + dow;
+    return '<div class="task-card" aria-label="任务手账卡 · 今日一页">' +
+      '<div class="tc-head">' +
+        '<div class="tc-date" aria-label="' + dateLabel + '"><b>' + (dt.getMonth() + 1) + "." + String(dt.getDate()).padStart(2, "0") + '</b><span>周' + dow + '</span></div>' +
+        '<div class="tc-main">' +
+          '<div class="tc-title">' + shEsc(title) + '</div>' +
+          '<div class="tc-meta">' +
+            (mood ? '<span class="tc-mood" aria-label="今天的心情 ' + shEsc(mood) + '" title="今天的心情">' + shEsc(mood) + '</span>' : '') +
+            (tag ? '<span class="tc-tag">' + shEsc(tag) + '</span>' : '') +
+          '</div>' +
+        '</div>' +
+        pfIcon("pf-leaf-01", "tc-leaf") +
+      '</div>' +
+      '<div class="tc-line">' + doneLine + '</div>' +
+      '<div class="tc-chips">' + chipsHtml + checkHtml + '</div>' +
+      '<div class="tc-note">' + note + '</div>' +
+      '<div class="tc-foot"><span>任务手账 · 慢慢来，比较快</span><span class="dp-seal' + (collected ? " on" : "") + '">' + (collected ? "已收下" : "今日一页") + '</span></div>' +
+    '</div>';
+  }  function renderNook() {
     if (!nookData) return;
     var today = localTodayISO();
     var stats = nookData.stats || {};
@@ -10583,7 +10771,7 @@ window.addEventListener("error", function (event) {
       $("plantNext").textContent = nextText;
     }
     var review = (nookData.reviews || []).filter(function (r) { return r.date === today; })[0] || null;
-    if ($("dayCard")) $("dayCard").innerHTML = daypageHtml(today, stats, review);
+    if ($("dayCard")) $("dayCard").innerHTML = daypageHtml(today, stats, review, nookData.tasks || []);
     var has = daypagesHas(today);
     if ($("dayCollect")) {
       $("dayCollect").textContent = has ? "已收进日卡册 ✓" : "收下今日一页";
@@ -10604,9 +10792,10 @@ window.addEventListener("error", function (event) {
     if ($("moreMenu")) $("moreMenu").hidden = true;
     Promise.all([
       api("/api/stats?today=" + localTodayISO()),
-      api("/api/reviews")
+      api("/api/reviews"),
+      api("/api/tasks?today=" + localTodayISO()).catch(function () { return { tasks: [] }; })
     ]).then(function (res) {
-      nookData = { stats: res[0] || {}, reviews: (res[1] && res[1].items) || [] };
+      nookData = { stats: res[0] || {}, reviews: (res[1] && res[1].items) || [], tasks: (res[2] && res[2].tasks) || [] };
       renderNook();
       $("nookModal").classList.add("show");
     }).catch(function (err) { setStatus((err && err.message) || "打不开桌角纸花，请稍后再试", "err"); });
@@ -10631,6 +10820,91 @@ window.addEventListener("error", function (event) {
   if ($("nookModal")) $("nookModal").addEventListener("click", function (event) { if (event.target === this) closeNook(); });
   if ($("dayCollect")) $("dayCollect").addEventListener("click", collectDayPage);
   if ($("dayShare")) $("dayShare").addEventListener("click", nookShareDay);
+
+  /* ---------- 周计划卡：本周起三周，读真实任务；休息日提前标出 ---------- */
+  var weekPlanData = null;
+  function planShift(iso, days) {
+    var d = dateFromISO(iso);
+    d.setDate(d.getDate() + days);
+    return isoDate(d);
+  }
+  function buildWeekPlan(tasks, stats, today) {
+    var td = dateFromISO(today);
+    var offset = (td.getDay() + 6) % 7;
+    var monday = isoDate(new Date(td.getFullYear(), td.getMonth(), td.getDate() - offset));
+    var leaveSet = leaveSetOf(stats);
+    var weeks = [];
+    var heads = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
+    for (var w = 0; w < 3; w++) {
+      var days = [];
+      for (var i = 0; i < 7; i++) {
+        var iso = planShift(monday, w * 7 + i);
+        var list = [];
+        (tasks || []).forEach(function (t) {
+          if (!t) return;
+          if (t.repeat) { if (t.doneAt === iso) list.push(t); return; } // 周期任务不占固定日；只有当天完成的才落格
+          if (t.due) { if (t.due === iso) list.push(t); return; }
+          if (t.doneAt === iso) list.push(t);
+        });
+        list.sort(function (a, b) {
+          if (!!a.done !== !!b.done) return a.done ? 1 : -1;
+          return (b.priority || 0) - (a.priority || 0);
+        });
+        var chips = [];
+        if (leaveSet[iso]) chips.push({ text: "休息日", done: false, rest: true });
+        list.forEach(function (t) { chips.push({ text: t.title || "小事", done: !!t.done, rest: false, id: t.id }); });
+        var more = Math.max(0, chips.length - 3);
+        days.push({ iso: iso, dateLabel: iso.slice(5, 7).replace(/^0/, "") + "/" + iso.slice(8, 10), today: iso === today, rest: !!leaveSet[iso], chips: chips.slice(0, 3), more: more, empty: chips.length === 0 });
+      }
+      weeks.push({ start: days[0].iso, end: days[6].iso, days: days, label: w === 0 ? "本周" : (w === 1 ? "下周" : "再下周") });
+    }
+    var end = weeks[weeks.length - 1].end;
+    return {
+      weeks: weeks, heads: heads, monday: monday, end: end,
+      rangeLabel: (monday.slice(5, 7).replace(/^0/, "") + "/" + monday.slice(8, 10)) + " – " +
+        (end.slice(5, 7).replace(/^0/, "") + "/" + end.slice(8, 10)) + " · 本周起三周"
+    };
+  }
+  function renderWeekPlan() {
+    if (!weekPlanData) return;
+    var d = weekPlanData, today = localTodayISO();
+    if ($("weekPlanRange")) $("weekPlanRange").textContent = d.rangeLabel;
+    var html = "";
+    d.weeks.forEach(function (wk) {
+      html += '<div class="wp-week">';
+      html += '<div class="wp-row wp-headrow">' + d.heads.map(function (h) { return '<span>' + h + '</span>'; }).join("") + '</div>';
+      html += '<div class="wp-row">';
+      wk.days.forEach(function (day) {
+        html += '<div class="wp-cell' + (day.today ? " today" : "") + (day.rest ? " rest" : "") + (day.iso < today ? " past" : "") + '">';
+        html += '<span class="wp-date">' + day.dateLabel + (day.today ? " · 今天" : "") + '</span>';
+        day.chips.forEach(function (c) {
+          html += '<span class="wp-chip' + (c.done ? " done" : "") + (c.rest ? " rest" : "") + '" title="' + shEsc(c.text) + '">' + shEsc(c.text) + '</span>';
+        });
+        if (day.more > 0) html += '<span class="wp-more">+' + day.more + ' 件</span>';
+        html += '</div>';
+      });
+      html += '</div></div>';
+    });
+    if ($("weekPlanTable")) $("weekPlanTable").innerHTML = html;
+  }
+  function openWeekPlan() {
+    closeAllDrawers();
+    if ($("moreMenu")) $("moreMenu").hidden = true;
+    Promise.all([
+      api("/api/tasks?today=" + localTodayISO()),
+      api("/api/stats?today=" + localTodayISO())
+    ]).then(function (res) {
+      weekPlanData = buildWeekPlan((res[0] && res[0].tasks) || [], res[1] || {}, localTodayISO());
+      renderWeekPlan();
+      $("weekPlanModal").classList.add("show");
+    }).catch(function (err) { setStatus((err && err.message) || "打不开周计划卡，请稍后再试", "err"); });
+  }
+  function closeWeekPlan() { $("weekPlanModal").classList.remove("show"); }
+  if ($("openWeekPlan")) $("openWeekPlan").addEventListener("click", openWeekPlan);
+  if ($("menuWeekPlan")) $("menuWeekPlan").addEventListener("click", function () { if ($("moreMenu")) $("moreMenu").hidden = true; openWeekPlan(); });
+  if ($("weekPlanClose")) $("weekPlanClose").addEventListener("click", closeWeekPlan);
+  if ($("weekPlanModal")) $("weekPlanModal").addEventListener("click", function (event) { if (event.target === this) closeWeekPlan(); });
+  if ($("weeklyPlanBtn")) $("weeklyPlanBtn").addEventListener("click", function () { $("weeklyModal").classList.remove("show"); openWeekPlan(); });
 
   function openDesk() {
     closeAllDrawers();
@@ -13452,8 +13726,14 @@ window.addEventListener("error", function (event) {
     return y;
   }
 
-  var weeklyMode = "story";
-  try { if (localStorage.getItem("tj_weekly_mode") === "data") weeklyMode = "data"; } catch (err) {}
+  var weeklyMode = "summary";
+  try {
+    var savedWeeklyMode = localStorage.getItem("tj_weekly_mode");
+    if (savedWeeklyMode === "data" || savedWeeklyMode === "story" || savedWeeklyMode === "summary") weeklyMode = savedWeeklyMode;
+  } catch (err) {}
+  function weeklyStyleName(mode) {
+    return mode === "story" ? "手账体（叙事）" : (mode === "data" ? "数据版" : "导出分享卡");
+  }
   function weeklyReasonKey(start) { return "tj_weekly_reason_" + start; }
   function weeklyReasonFor(start) {
     try { return localStorage.getItem(weeklyReasonKey(start)) || ""; } catch (err) { return ""; }
@@ -13500,6 +13780,169 @@ window.addEventListener("error", function (event) {
         : ("本周完成 " + doneCount + " 件 · 有记录 " + activeDays + " 天 · 休息/充电 " + (w.restCount || 0) + " 件")
     };
   }
+  function weeklySummaryItems(w, data) {
+    var dates = w.dates;
+    var tasks = (data && data.tasks) || [];
+    var doneTasks = tasks.filter(function (t) { return t.doneAt && dates.indexOf(t.doneAt) >= 0; });
+    var tagCounts = {};
+    doneTasks.forEach(function (t) { (t.tags || []).forEach(function (tag) { tagCounts[tag] = (tagCounts[tag] || 0) + 1; }); });
+    var tags = Object.keys(tagCounts).sort(function (a, b) { return tagCounts[b] - tagCounts[a]; });
+    var items = tags.slice(0, 3).map(function (tag) { return { text: tag, kind: "tag" }; });
+    if (items.length < 3) {
+      var extras = [];
+      if (doneTasks.length > 0) {
+        extras.push("完成 " + doneTasks.length + " 件小事");
+        if ((w.restCount || 0) > 0) extras.push("休息/充电 " + w.restCount + " 件");
+        extras.push("有记录 " + w.dayCounts.filter(function (c) { return c > 0; }).length + " 天");
+      } else {
+        extras = ["这周先留白，也没关系", "手账还在这里", "想写的时候再开始"];
+      }
+      for (var i = 0; i < extras.length && items.length < 3; i++) items.push({ text: extras[i], kind: "stat" });
+    }
+    return items.slice(0, 3);
+  }
+  function drawPfLeaf(ctx, x, y, len, angle, fill, stroke) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(-len * 0.34, -len * 0.24, -len * 0.30, -len * 0.74, 0, -len);
+    ctx.bezierCurveTo(len * 0.30, -len * 0.74, len * 0.34, -len * 0.24, 0, 0);
+    ctx.closePath();
+    ctx.fillStyle = fill; ctx.fill();
+    ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -3); ctx.lineTo(0, -len * 0.86);
+    ctx.globalAlpha = 0.55; ctx.lineWidth = 1.2; ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+  function drawPfFlower(ctx, cx, cy, r, petal, stroke, center) {
+    ctx.save(); ctx.translate(cx, cy);
+    for (var i = 0; i < 5; i++) {
+      ctx.save(); ctx.rotate(i * Math.PI * 2 / 5);
+      ctx.beginPath(); ctx.ellipse(0, -r * 0.55, r * 0.36, r * 0.55, 0, 0, Math.PI * 2);
+      ctx.fillStyle = petal; ctx.fill(); ctx.strokeStyle = stroke; ctx.lineWidth = Math.max(1.5, r * 0.08); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.24, 0, Math.PI * 2); ctx.fillStyle = center; ctx.fill();
+    ctx.strokeStyle = stroke; ctx.lineWidth = Math.max(1.2, r * 0.06); ctx.stroke();
+    ctx.restore();
+  }
+  function drawPfLayered(ctx, cx, cy, r) {
+    ctx.save(); ctx.translate(cx, cy);
+    function ring(n, dist, rx, ry, fill, stroke) {
+      for (var i = 0; i < n; i++) {
+        ctx.save(); ctx.rotate(i * Math.PI * 2 / n);
+        ctx.beginPath(); ctx.ellipse(0, -dist, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = stroke; ctx.lineWidth = Math.max(1.2, r * 0.05); ctx.stroke();
+        ctx.restore();
+      }
+    }
+    ring(8, r * 0.55, r * 0.32, r * 0.52, "#D9C5CD", "#B69EA9");
+    ring(8, r * 0.45, r * 0.28, r * 0.44, "#EFE1C7", "#D8C5A7");
+    ring(6, r * 0.34, r * 0.22, r * 0.35, "#F6E9C9", "#E3D1A9");
+    ring(5, r * 0.25, r * 0.15, r * 0.24, "#FBF3E0", "#E9D6B4");
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.17, 0, Math.PI * 2);
+    ctx.fillStyle = "#F8E9D0"; ctx.fill(); ctx.strokeStyle = "#D5B681"; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.restore();
+  }
+  function drawPfSprig(ctx, x, y, len, flip) {
+    ctx.save(); ctx.translate(x, y); if (flip) ctx.scale(-1, 1);
+    ctx.strokeStyle = "#7E9064"; ctx.lineWidth = 2.4; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-len * 0.15, -len * 0.55, len * 0.1, -len); ctx.stroke();
+    drawPfLeaf(ctx, len * 0.05, -len * 0.5, len * 0.5, -0.75, "#9FAF80", "#7E9064");
+    drawPfLeaf(ctx, -len * 0.02, -len * 0.64, len * 0.48, 0.62, "#A9B88D", "#7E9064");
+    drawPfLeaf(ctx, len * 0.02, -len * 0.82, len * 0.44, 0.12, "#B5C39A", "#7E9064");
+    ctx.restore();
+  }
+  function drawWeeklySummary() {
+    var cv = $("weeklyCanvas");
+    if (!cv || !weeklyData) return;
+    var ctx = cv.getContext("2d");
+    var W = cv.width, H = cv.height;
+    var w = weeklyData;
+    var maskWords = ($("weeklyMask") && $("weeklyMask").value || "").trim().split(/\s+/).filter(Boolean);
+    function masked(text) {
+      for (var i = 0; i < maskWords.length; i++) if (String(text).indexOf(maskWords[i]) >= 0) return true;
+      return false;
+    }
+    var SERIF = '"Noto Serif SC","Songti SC","STSong","SimSun",serif';
+    var SANS = '"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.fillStyle = "#F4E8E1"; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "rgba(186,145,126,.10)";
+    for (var gy = 18; gy < H; gy += 26) {
+      for (var gx = 18; gx < W; gx += 26) {
+        ctx.beginPath(); ctx.arc(gx, gy, 1, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.fillStyle = "rgba(150,105,86,.13)";
+    ctx.beginPath(); ctx.roundRect(44, 48, 640, 888, 36); ctx.fill();
+    ctx.fillStyle = "#FCF8F0"; ctx.strokeStyle = "#E9D6CB"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(40, 36, 640, 888, 36); ctx.fill(); ctx.stroke();
+    drawPfSprig(ctx, 286, 172, 68, false);
+    drawPfSprig(ctx, 448, 172, 68, true);
+    drawPfFlower(ctx, 337, 112, 23, "#AFC8DD", "#84A4BC", "#F2D58E");
+    drawPfFlower(ctx, 305, 143, 19, "#C0B0D6", "#9785B5", "#F2D58E");
+    drawPfFlower(ctx, 362, 137, 22, "#F7E5C8", "#DDC39E", "#F2D58E");
+    drawPfFlower(ctx, 390, 112, 17, "#F4B6A3", "#DE927F", "#F2D58E");
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#5B3E34"; ctx.font = "700 44px " + SERIF;
+    ctx.fillText("本周手账摘要", W / 2, 258);
+    function dotDate(iso) { return iso.slice(5, 7) + "." + iso.slice(8, 10); }
+    ctx.fillStyle = "#9A7E70"; ctx.font = "22px " + SERIF;
+    ctx.fillText(dotDate(w.dates[0]) + " – " + dotDate(w.dates[6]), W / 2, 296);
+    var items = weeklySummaryItems(w, weeklyRaw || {}).filter(function (it) { return !masked(it.text); });
+    if (!items.length) items = [{ text: "这周先留白，也没关系", kind: "stat" }];
+    var boxX = 90, boxW = W - 180, boxH = 88, gap = 18, boxY = 342;
+    items.forEach(function (it, i) {
+      var y = boxY + i * (boxH + gap);
+      ctx.fillStyle = "#F4EADF"; ctx.strokeStyle = "#EBD9CC"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(boxX, y, boxW, boxH, 22); ctx.fill(); ctx.stroke();
+      var ix = boxX + 58, iy = y + boxH / 2;
+      if (i === 0) drawPfFlower(ctx, ix, iy, 26, "#F4B6A3", "#DE927F", "#F2D58E");
+      else if (i === 1) drawPfLayered(ctx, ix, iy, 27);
+      else drawPfFlower(ctx, ix, iy, 26, "#C0B0D6", "#9785B5", "#F2D58E");
+      ctx.textAlign = "left"; ctx.fillStyle = "#5B3E34"; ctx.font = "700 29px " + SERIF;
+      var label = it.text;
+      if (ctx.measureText(label).width > boxW - 150) {
+        while (label.length > 2 && ctx.measureText(label + "…").width > boxW - 150) label = label.slice(0, -1);
+        label += "…";
+      }
+      ctx.fillText(label, boxX + 104, y + boxH / 2 + 10);
+    });
+    var bottomY = boxY + Math.max(items.length, 1) * (boxH + gap);
+    var reason = weeklyReasonFor(w.dates[0]).trim();
+    if (reason && !weeklySkipReview && !masked(reason)) {
+      var ry = Math.min(bottomY + 8, 704), rh = 136;
+      ctx.fillStyle = "#FBF1E7"; ctx.strokeStyle = "#EAD6C8"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(boxX, ry, boxW, rh, 20); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#A46E5B"; ctx.font = "700 20px " + SANS; ctx.textAlign = "left";
+      ctx.fillText("这周我想留下的理由", boxX + 26, ry + 30);
+      ctx.fillStyle = "#5B4237"; ctx.font = "24px " + SERIF;
+      var lines = [], line = "";
+      for (var ci = 0; ci < reason.length; ci++) {
+        var probe = line + reason[ci];
+        if (ctx.measureText(probe).width > boxW - 52 && line) {
+          lines.push(line); line = reason[ci];
+          if (lines.length >= 3) break;
+        } else line = probe;
+      }
+      if (line && lines.length < 3) lines.push(line);
+      lines = lines.slice(0, 3);
+      lines.forEach(function (ln, idx) { ctx.fillText(ln, boxX + 26, ry + 64 + idx * 31); });
+      bottomY = ry + rh;
+    }
+    var footY = Math.max(bottomY + 30, 776);
+    if (footY > 806) footY = 806;
+    ctx.strokeStyle = "rgba(214,180,160,.55)"; ctx.lineWidth = 1.5; ctx.setLineDash([5, 6]);
+    ctx.beginPath(); ctx.moveTo(boxX, footY); ctx.lineTo(W - boxX, footY); ctx.stroke(); ctx.setLineDash([]);
+    var pillW = 310, pillH = 50, pillX = (W - pillW) / 2, pillY = footY + 18;
+    ctx.fillStyle = "#F5E8DE"; ctx.strokeStyle = "#E9D5C8"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(pillX, pillY, pillW, pillH, 25); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#6B4B3F"; ctx.font = "25px " + SERIF; ctx.textAlign = "center";
+    ctx.fillText("保持节奏，慢慢来", W / 2, pillY + 34);
+    ctx.fillStyle = "#A58D80"; ctx.font = "18px " + SERIF;
+    ctx.fillText("任务手账 · 慢慢来，比较快", W / 2, 928);
+    ctx.textAlign = "left";
+  }
   function syncWeeklyModeUI() {
     Array.prototype.forEach.call(document.querySelectorAll("#weeklyMode button[data-wmode]"), function (btn) {
       var on = btn.dataset.wmode === weeklyMode;
@@ -13508,7 +13951,7 @@ window.addEventListener("error", function (event) {
     });
   }
   function setWeeklyMode(mode) {
-    weeklyMode = mode === "data" ? "data" : "story";
+    weeklyMode = (mode === "data" || mode === "story") ? mode : "summary";
     try { localStorage.setItem("tj_weekly_mode", weeklyMode); } catch (err) {}
     syncWeeklyModeUI();
     drawWeekly();
@@ -13595,7 +14038,9 @@ window.addEventListener("error", function (event) {
   }
   function drawWeekly() {
     if (!weeklyData) return;
-    if (weeklyMode === "data") drawWeeklyData(); else drawWeeklyStory();
+    if (weeklyMode === "data") drawWeeklyData();
+    else if (weeklyMode === "story") drawWeeklyStory();
+    else drawWeeklySummary();
   }
 
   function drawWeeklyData() {
@@ -13772,6 +14217,9 @@ window.addEventListener("error", function (event) {
     var byTag = Object.keys(byTagMap).map(function (k) { return { tag: k, sec: byTagMap[k] }; })
       .sort(function (a, b) { return b.sec - a.sec; });
     byTaskArr.sort(function (a, b) { return b.sec - a.sec; });
+    var nextOpen = tasks.filter(function (t) { return !t.done && !t.repeat && t.due && dates.indexOf(t.due) >= 0; });
+    nextOpen.sort(function (a, b) { return (b.priority || 0) - (a.priority || 0); });
+    var nextFocus = nextOpen.length ? nextOpen[0].title : (byTag.length ? ("#" + byTag[0].tag) : "");
     var mood = weeklyMoodSummary(data, dates);
     var leaves = (data.stats && data.stats.leaves) || [];
     var leavesInWeek = leaves.filter(function (d) { return dates.indexOf(d) >= 0 && d <= localTodayISO(); }).length;
@@ -13782,7 +14230,7 @@ window.addEventListener("error", function (event) {
       focusSec: focusSec, byTag: byTag, byTask: byTaskArr.slice(0, 5),
       restCount: w.restCount || 0,
       moodCounts: mood.counts, moodList: mood.list, moodDays: mood.days, moodTop: mood.top,
-      leavesInWeek: leavesInWeek
+      leavesInWeek: leavesInWeek, nextFocus: nextFocus
     };
   }
   function renderWeeklyReview() {
@@ -13790,7 +14238,15 @@ window.addEventListener("error", function (event) {
     if (!box) return;
     var r = weeklyReviewData();
     if (!r) { box.innerHTML = ""; return; }
-    var html = '<div class="wr-title">本周复盘速览</div>';
+    var cardDone = "完成 " + r.doneCount + " 件小事" + (r.restCount > 0 ? "，休息 " + r.restCount + " 件" : "");
+    var cardNext = r.nextFocus || "手头这一件，慢慢推进";
+    var cardMood = (r.moodDays > 0 && r.moodTop) ? (r.moodTop + (r.moodList[0] ? " · " + r.moodList[0].count + " 天" : "")) : "还没记心情，想记就点一颗";
+    var html = '<div class="wr-card" aria-label="复盘卡">';
+    html += '<div class="rc-row"><div class="rc-txt"><span class="rc-lab">本周完成</span><span class="rc-main">' + cardDone + '</span></div>' + pfIcon("pf-flower-04", "rc-deco") + '</div>';
+    html += '<div class="rc-row">' + pfIcon("pf-flower-01", "rc-ico") + '<div class="rc-txt"><span class="rc-lab">继续推进</span><span class="rc-main">' + shEsc(cardNext) + '</span></div><span class="rc-side">下计划</span></div>';
+    html += '<div class="rc-row">' + pfIcon("pf-leaf-01", "rc-ico") + '<div class="rc-txt"><span class="rc-lab">一点心情</span><span class="rc-main">' + shEsc(cardMood) + '</span></div></div>';
+    html += '</div>';
+    html += '<div class="wr-title">本周复盘速览</div>';
     html += '<div class="wr-grid">';
     html += '<div class="wr-stat"><b>' + r.doneCount + '</b><span>本周完成 · 件</span></div>';
     html += '<div class="wr-stat"><b>' + r.activeDays + '/7</b><span>有记录的天</span></div>';
@@ -13848,7 +14304,7 @@ window.addEventListener("error", function (event) {
     var rv = weeklyReviewData();
     $("weeklyHint").textContent = label + " · 完成 " + (rv ? rv.doneCount : weeklyData.done) + " 件 · 有记录 " +
       (rv ? rv.activeDays : weeklyData.dayCounts.filter(function (c) { return c > 0; }).length) + " 天 · 休息/充电 " +
-      (rv ? rv.restCount : 0) + " 件 · 图片可切手账体 / 数据版；下方复盘速览，可输入遮挡词后保存图片";
+      (rv ? rv.restCount : 0) + " 件 · 图片可切导出分享卡 / 手账体 / 数据版；下方复盘速览，可输入遮挡词后保存图片";
     syncWeeklyModeUI();
     drawWeekly();
     renderWeeklyReview();
@@ -13981,17 +14437,24 @@ window.addEventListener("error", function (event) {
   function weeklyDownloadConfirm() {
     if (!weeklyData || !weeklyRaw) return;
     var mask = $("weeklyMask").value.trim();
+    var styleName = weeklyStyleName(weeklyMode);
+    var included = weeklyMode === "story"
+      ? "完成数、节奏、休息/假条、复盘摘录（如有）、你写的理由（如有）"
+      : (weeklyMode === "summary" ? "本周主题关键词、完成/休息件数、你写的理由（如有）" : "完成数、7 日节奏、关键词、复盘摘录（如有）");
+    var riskText = weeklyMode === "summary"
+      ? "摘要卡会展示主题关键词、完成/休息件数与（如填写）理由：请确认遮挡词已经覆盖不想露出的名字 / 公司 / 学校等；不含任务标题与复盘原文。"
+      : "复盘摘录或你写的理由可能写进图片：请确认遮挡词已经覆盖不想露出的名字 / 公司 / 学校等；系统不会自动识别照片或背景。";
     openExportConfirm({
       title: "导出周报图片前，再确认一次",
       lead: "先把要带出去的内容看一遍；这张图片会保存到本地，不会上传服务器。",
       items: [
-        "图片：" + weeklyData.dates[0] + " ～ " + weeklyData.dates[6] + " · 720×960 · " + (weeklyMode === "story" ? "手账体（叙事）" : "数据版"),
-        "包含：" + (weeklyMode === "story" ? "完成数、节奏、休息/假条、复盘摘录（如有）、你写的理由（如有）" : "完成数、7 日节奏、关键词、复盘摘录（如有）"),
+        "图片：" + weeklyData.dates[0] + " ～ " + weeklyData.dates[6] + " · 720×960 · " + styleName,
+        "包含：" + included,
         "不含：任务标题明细、账号名、定位、照片附件",
         "遮挡词：" + (mask ? "已填「" + mask + "」" : "未填（如需遮挡请先填写）")
       ],
       risks: [
-        "复盘摘录或你写的理由可能写进图片：请确认遮挡词已经覆盖不想露出的名字 / 公司 / 学校等；系统不会自动识别照片或背景。",
+        riskText,
         "图片保存后可被转发，发出去后无法撤回。"
       ],
       agreeText: "我看过周报内容，确认遮挡已足够、没有不想公开的信息",
@@ -14018,18 +14481,28 @@ window.addEventListener("error", function (event) {
     var n = Number($("weeklyBatchN").value) || 4;
     var safe = $("weeklyBatchSafe").checked;
     var mask = $("weeklyMask").value.trim();
+    var styleName = weeklyStyleName(weeklyMode);
+    var contentLine = weeklyMode === "summary"
+      ? ("内容：本周主题关键词、完成/休息件数与节奏" + (safe ? "；已选择「批量不含复盘原文」（更安全），理由不会带上" : "；如填写理由会一并带上；当前遮挡词：" + (mask || "未填")))
+      : ("复盘摘录：" + (safe ? "已选择「批量不含复盘原文」（更安全）" : "会包含复盘摘录；当前遮挡词：" + (mask || "未填")) + (weeklyMode === "story" && !safe ? "；手账体里的理由也会一并带上" : ""));
+    var safeRisk = weeklyMode === "summary"
+      ? ["批量导出为简化版，仅保留主题关键词、统计与节奏；仍建议核对关键词没有暴露不想公开的信息。"]
+      : ["批量导出为简化版，仅保留手账体叙述/统计、节奏与关键词；仍建议核对关键词与叙述没有暴露不想公开的信息。"];
+    var fullRisk = weeklyMode === "summary"
+      ? ["主题关键词与（如填写）理由会写进每张图片；请确认遮挡词足够，或勾选「批量不含复盘原文」。", "ZIP 里的图片可被转发，发出去后无法撤回。"]
+      : (weeklyMode === "story"
+        ? ["复盘摘录（以及手账体里的理由）会写进每张图片；请确认遮挡词足够，或勾选「批量不含复盘原文」。", "ZIP 里的图片可被转发，发出去后无法撤回。"]
+        : ["复盘摘录会写进每张图片；请确认遮挡词足够，或勾选「批量不含复盘原文」。", "ZIP 里的图片可被转发，发出去后无法撤回。"]);
     openExportConfirm({
       title: "批量导出 " + n + " 张周报前，再确认一次",
       lead: "会逐周生成 " + n + " 张干净的周报图片，打包成一个 ZIP 下载（不上传服务器）。",
       items: [
         "范围：最近 " + n + " 周（含本周，每周一张）",
-        "尺寸与样式：720×960 PNG · " + (weeklyMode === "story" ? "手账体（叙事）" : "数据版") + " · 不含任务标题、账号名、定位、照片附件",
-        "复盘摘录：" + (safe ? "已选择「批量不含复盘原文」（更安全）" : "会包含复盘摘录；当前遮挡词：" + (mask || "未填")) + (weeklyMode === "story" && !safe ? "；手账体里的理由也会一并带上" : ""),
+        "尺寸与样式：720×960 PNG · " + styleName + " · 不含任务标题、账号名、定位、照片附件",
+        contentLine,
         "打包：ZIP 下载到本机"
       ],
-      risks: safe
-        ? ["批量导出为简化版，仅保留手账体叙述/统计、节奏与关键词；仍建议核对关键词与叙述没有暴露不想公开的信息。"]
-        : ["复盘摘录（以及手账体里的理由）会写进每张图片；请确认遮挡词足够，或勾选「批量不含复盘原文」。", "ZIP 里的图片可被转发，发出去后无法撤回。"],
+      risks: safe ? safeRisk : fullRisk,
       agreeText: "我确认这 " + n + " 张周报可以导出",
       goText: "确认导出 ZIP"
     }, function () {
