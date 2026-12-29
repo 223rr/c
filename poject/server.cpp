@@ -1173,7 +1173,7 @@ std::string memoJson(const MemoItem& item) {
            "\",\"mood\":\"" + jsonEscape(item.mood) + "\",\"text\":\"" + jsonEscape(item.text) + "\"}";
 }
 
-// prefs.txt: key=value；目前只有 privacy=private|buddies|public
+// prefs.txt: key=value；privacy=private|buddies（旧的 public 读取时归一为 buddies）
 std::map<std::string, std::string> loadPrefs(const std::string& dataPath) {
     std::map<std::string, std::string> prefs;
     std::ifstream in(prefsFile(dataPath));
@@ -1197,7 +1197,35 @@ std::string privacyOf(const std::string& baseDir, const std::string& name) {
         loadPrefs(userDataDir(baseDir, sanitizeUser(name)) + TJ_SEP + "tasks.txt");
     const std::map<std::string, std::string>::const_iterator it = prefs.find("privacy");
     if (it == prefs.end() || it->second.empty()) return "buddies";
-    return it->second;
+    // 只保留两档：private / buddies；旧的 public 实际=仅搭子，统一归一
+    return it->second == "private" ? "private" : "buddies";
+}
+
+// leaves.txt：每行一个 YYYY-MM-DD，提前预约的休息日（只能预约未来日期，不能事后补）。
+// 它是连续节奏的“桥”：休息日不增加完成天数，但不断开连续；不属于任务，也不对外展示。
+std::string leavesFile(const std::string& dataPath) { return dirOf(dataPath) + TJ_SEP + "leaves.txt"; }
+
+std::vector<std::string> loadLeaveDays(const std::string& dataPath) {
+    std::vector<std::string> leaves;
+    std::ifstream in(leavesFile(dataPath));
+    std::string line;
+    const std::string keepFrom = localDateString(-1300);
+    while (std::getline(in, line)) {
+        line = trim(line);
+        if (!isValidDate(line) || line < keepFrom) continue;
+        leaves.push_back(line);
+    }
+    std::sort(leaves.begin(), leaves.end());
+    leaves.erase(std::unique(leaves.begin(), leaves.end()), leaves.end());
+    return leaves;
+}
+
+bool saveLeaveDays(const std::string& dataPath, const std::vector<std::string>& leaves) {
+    ScopedFileLock lock(leavesFile(dataPath));
+    std::ofstream out(leavesFile(dataPath));
+    if (!out) return false;
+    for (const std::string& day : leaves) out << day << "\n";
+    return static_cast<bool>(out);
 }
 
 // letters.txt 每行：from\tyyyy-mm-dd\tstyle\ttext（text 里的换行用 \n 转义）
@@ -1729,7 +1757,8 @@ int main(int argc, char* argv[]) {
                 "/api/sticker",   "/api/tagadd", "/api/tagremove", "/api/review", "/api/restore", "/api/trash/purge",
                 "/api/undo",      "/api/clear-done", "/api/decor/update", "/api/decor/remove",
                 "/api/logout",    "/api/account/delete", "/api/buddy/add", "/api/buddy/remove", "/api/buddy/stamp", "/api/prefs", "/api/letter/send",
-                "/api/password", "/api/email/set", "/api/logout-all", "/api/reorder", "/api/shared/remind"};
+"/api/password", "/api/email/set", "/api/logout-all", "/api/reorder", "/api/shared/remind",
+"/api/leave/add", "/api/leave/cancel"};
             for (const char* writePath : kWritePaths) {
                 if (path == writePath) {
                     respond(client, 405, "Method Not Allowed", "application/json",
@@ -1918,12 +1947,13 @@ a{color:#9e4232}
 code{background:#F5EEDC;padding:1px 5px;border-radius:4px;font-size:12.5px}
 </style></head><body><div class="card">
 <h1>隐私与数据说明</h1>
-<p class="updated">更新日期：2026-12-28 · 任务手账（反焦虑的轻手账）</p>
+<p class="updated">更新日期：2026-12-29 · 任务手账（反焦虑的轻手账）</p>
 <div class="note">先说结论：这是<b>私有手账</b>。默认只有你自己能看到；我们<b>不接广告、不卖数据、不接第三方统计/画像 SDK</b>。只有你主动分享（寄给搭子、共写清单、派活、分享卡片、生成临时链接）时，对应内容才会被相关的人看到。</div>
 
 <h2>一、数据存在哪里</h2>
 <ul>
-<li>你的账号、任务（含子任务/备注/标签/优先级/截止与周期）、每日复盘与心情、随手记（碎碎念）、偏好设置、搭子与信件、共写清单、附件与贴纸，保存在<b>本站自己的云服务器</b>（单区域部署，不经过第三方云笔记/待办服务）。</li>
+<li>你的账号、任务（含子任务/备注/标签/优先级/截止与周期）、每日复盘与心情、随手记（碎碎念）、假条（提前预约的休息日）、偏好设置、搭子与信件、共写清单、附件与贴纸，保存在<b>本站自己的云服务器</b>（单区域部署，不经过第三方云笔记/待办服务）。</li>
+<li><b>假条（休息日）</b>：仅保存你提前预约的未来日期（独立文件 <code>leaves.txt</code>，每行一个日期）。每月最多 2 天，只能提前预约，不能当天补或事后补；休息日只用于连续节奏衔接，不增加完成天数，也不展示给搭子。到期前可撤回，到期后不能撤回；删除账号时一并删除。</li>
 <li>每个账号在自己的独立目录里；程序按登录账号隔离读取。</li>
 <li><b>自动快照</b>：每次保存前，服务器会把当时的任务文件存一份到同目录的 <code>backups.txt</code>，同一天只存一次，最多保留最近 14 份。快照和你的数据在<b>同一台服务器</b>，只能防误操作/短时回看，<b>不能替代你导出的离线备份</b>。</li>
 <li><b>本机离线快照</b>：浏览器 localStorage 里会留一份最近同步的任务，用于断网时只读查看；不上传到别处。</li>
@@ -1934,7 +1964,7 @@ code{background:#F5EEDC;padding:1px 5px;border-radius:4px;font-size:12.5px}
 <h3>只在你操作时保存</h3>
 <ul>
 <li>账号与登录：账号名、密码加盐哈希（不保存明文）、密保问题与答案哈希、邮箱（你绑定才存）、登录会话 Cookie（HttpOnly 会话 + CSRF 令牌）。</li>
-<li>你写下的内容：任务、备注、复盘、随手记、标签、图片/附件、搭子名片、信件、共写内容、偏好设置。</li>
+<li>你写下的内容：任务、备注、复盘、随手记、标签、图片/附件、假条（预约休息日）、搭子名片、信件、共写内容、偏好设置。</li>
 <li>防滥用：登录/注册/找回的短时尝试计数；分享链接的查看次数。</li>
 </ul>
 <h3>不会主动采集</h3>
@@ -1952,7 +1982,7 @@ code{background:#F5EEDC;padding:1px 5px;border-radius:4px;font-size:12.5px}
 <h2>三、保存多久</h2>
 <ul>
 <li>任务、复盘、随手记、信件、共写清单、偏好、附件等：<b>保留到你主动删除</b>（单条删除/清空回收站/删除账号）。</li>
-<li>删除账号：会清理你的账号目录及任务、附件、信件、搭子关系、每日快照、随手记、偏好等数据；同时登出所有会话。<b>删除后无法恢复</b>，请先导出备份。共写清单里由你写入的条目可能仍留在其他成员的清单中（需你主动删除）。</li>
+<li>删除账号：会清理你的账号目录及任务、附件、信件、搭子关系、每日快照、随手记、假条、偏好等数据；同时登出所有会话。<b>删除后无法恢复</b>，请先导出备份。共写清单里由你写入的条目可能仍留在其他成员的清单中（需你主动删除）。</li>
 <li>自动每日快照：最多最近 14 份，随账号删除；每日快照下载文件（.txt）只包含最近 14 份快照历史。</li>
 <li>登录会话：长期不活跃自动失效；退出所有设备会立即使其它会话失效。</li>
 <li>临时分享图：到期或撤回即删除；过期链接会返回「已过期」，不再显示图片。</li>
@@ -1962,7 +1992,7 @@ code{background:#F5EEDC;padding:1px 5px;border-radius:4px;font-size:12.5px}
 <h2>四、哪些内容会被别人看到</h2>
 <ul>
 <li><b>完全私密</b>（新账号默认）：只有你自己能看到；搭子也看不到打卡。</li>
-<li><b>仅搭子</b>：搭子可以看到你今天完成几项、连续几天；看不到具体任务。当前「公开」选项与「仅搭子」实际效果相同（没有公开主页/公开发现页）。</li>
+<li><b>仅搭子</b>：搭子可以看到你今天完成几项、是否在写，以及今日收到的印章数；<b>看不到具体任务和连续天数</b>（已不再向搭子展示）。没有公开主页、公开排行或公开打卡墙。</li>
 <li><b>共写清单</b>：对清单成员可见；<b>派活</b>：任务会出现在对方手账里；<b>信件/明信片</b>：只有收件人可见；<b>同目标搭子名片</b>：你开启后，同目标的人能看到昵称、目标、一句话和是否在写；<b>「在写」</b>：非完全私密且有搭子时可被搭子看到。</li>
 <li><b>分享手账/临时链接</b>：由你主动导出或上传；图片/文案一旦发出，对方可保存和转发，图片不能撤回或过期；临时链接在有效期内可被持链接者查看，到期或撤回即失效。导出前会列出包含内容和风险并要你确认；公开版会尝试对手机号/校名/门牌等自动打码，但不会识别照片背景，请自己再看一眼。</li>
 </ul>
@@ -2519,15 +2549,34 @@ code{background:#F5EEDC;padding:1px 5px;border-radius:4px;font-size:12.5px}
                     if (day.first == task.doneAt) { ++day.second; break; }
                 }
             }
-            // 最佳连续：按完成日统计历史最长连续天数
+            // 假条（提前预约的休息日）：只衔接连续，不增加完成天数；旧日期在 loadLeaveDays 中已裁剪
+            const std::vector<std::string> leaves = loadLeaveDays(dataPath);
+            const std::set<std::string> leaveDates(leaves.begin(), leaves.end());
+
+            // 最佳连续：按完成日统计历史最长连续；预约的休息日视为衔接（不计数、不清零）
             std::size_t bestStreak = 0;
             std::size_t run = 0;
-            for (int offset = 0; offset < 1200; ++offset) {
-                if (doneDates.count(localDateString(-offset + dayShift))) {
+            for (int offset = 1199; offset >= 0; --offset) {
+                const std::string day = localDateString(-offset + dayShift);
+                if (doneDates.count(day)) {
                     ++run;
                     if (run > bestStreak) bestStreak = run;
-                } else {
+                } else if (!leaveDates.count(day)) {
                     run = 0;
+                }
+            }
+            // 连着写：从今天往回数；今天还没写不算断；休息日跳过但不计数
+            std::size_t streak = 0;
+            for (int offset = 0; offset < 1200; ++offset) {
+                const std::string day = localDateString(-offset + dayShift);
+                if (doneDates.count(day)) {
+                    ++streak;
+                } else if (leaveDates.count(day)) {
+                    continue;
+                } else if (offset == 0) {
+                    continue;
+                } else {
+                    break;
                 }
             }
             std::size_t done12w = 0;
@@ -2540,12 +2589,67 @@ code{background:#F5EEDC;padding:1px 5px;border-radius:4px;font-size:12.5px}
                 << ",\"total\":" << total << ",\"focus\":" << (focusSeconds / 60)
                 << ",\"todayDone\":" << todayDone << ",\"todayTotal\":" << todayTotal
                 << ",\"done12w\":" << done12w << ",\"bestStreak\":" << bestStreak
+                << ",\"streak\":" << streak << ",\"leaves\":[";
+            for (std::size_t i = 0; i < leaves.size(); ++i) {
+                if (i) out << ',';
+                out << "\"" << jsonEscape(leaves[i]) << "\"";
+            }
+            out << "]"
                 << ",\"days\":[";            for (std::size_t i = 0; i < days.size(); ++i) {
                 if (i) out << ',';
                 out << "{\"date\":\"" << days[i].first << "\",\"count\":" << days[i].second << "}";
             }
             out << "]}";
             respond(client, 200, "OK", "application/json", out.str());
+        } else if (path == "/api/leave/add" || path == "/api/leave/cancel") {
+            // 假条：只能提前预约未来的休息日（不能当天补/事后补），每个自然月最多 2 天；未来日期可撤回
+            const std::string date = trim(queryValue(query, "date"));
+            std::string todayRef = trim(queryValue(query, "today"));
+            if (!isValidDate(todayRef)) todayRef = localDateString();
+            if (!isValidDate(date)) {
+                respond(client, 400, "Bad Request", "application/json", errorJson("日期格式不对"));
+            } else if (date <= todayRef) {
+                respond(client, 400, "Bad Request", "application/json",
+                        errorJson(path == "/api/leave/add"
+                                      ? "假条只能提前贴给未来的休息日；当天和过去不能补"
+                                      : "已经到期的假条不能撤回"));
+            } else {
+                std::vector<std::string> leaves = loadLeaveDays(dataPath);
+                if (path == "/api/leave/add") {
+                    if (std::find(leaves.begin(), leaves.end(), date) != leaves.end()) {
+                        respond(client, 400, "Bad Request", "application/json", errorJson("这一天已经贴过假条了"));
+                    } else {
+                        const std::string month = date.substr(0, 7);
+                        int sameMonth = 0;
+                        for (const std::string& day : leaves) {
+                            if (day.substr(0, 7) == month) ++sameMonth;
+                        }
+                        if (sameMonth >= 2) {
+                            respond(client, 400, "Bad Request", "application/json", errorJson("这个月的 2 张假条已经用完了"));
+                        } else {
+                            leaves.push_back(date);
+                            std::sort(leaves.begin(), leaves.end());
+                            if (!saveLeaveDays(dataPath, leaves)) {
+                                respond(client, 500, "Internal Server Error", "application/json", errorJson("保存假条失败"));
+                            } else {
+                                respond(client, 200, "OK", "application/json", "{\"ok\":true}");
+                            }
+                        }
+                    }
+                } else {
+                    auto it = std::find(leaves.begin(), leaves.end(), date);
+                    if (it == leaves.end()) {
+                        respond(client, 404, "Not Found", "application/json", errorJson("没有找到这一天的假条"));
+                    } else {
+                        leaves.erase(it);
+                        if (!saveLeaveDays(dataPath, leaves)) {
+                            respond(client, 500, "Internal Server Error", "application/json", errorJson("保存假条失败"));
+                        } else {
+                            respond(client, 200, "OK", "application/json", "{\"ok\":true}");
+                        }
+                    }
+                }
+            }
         } else if (path == "/api/reviews") {
             std::vector<Review> items = loadReviews(reviewsPath(dataPath));
             std::sort(items.begin(), items.end(),
@@ -2750,7 +2854,6 @@ code{background:#F5EEDC;padding:1px 5px;border-radius:4px;font-size:12.5px}
                 firstItem = false;
                 items << "{\"name\":\"" << jsonEscape(name) << "\""
                       << ",\"today\":" << state.today
-                      << ",\"streak\":" << state.streak
                       << ",\"desk\":" << (atDesk ? "true" : "false");
                 // 我有没有给 TA 盖过章、TA 今天收到几枚
                 std::string myStamp;
@@ -2912,7 +3015,8 @@ code{background:#F5EEDC;padding:1px 5px;border-radius:4px;font-size:12.5px}
                     closesocket(client);
                     return;
                 }
-                prefs["privacy"] = wanted;
+                // 旧的 public 实际效果=仅搭子；统一存为 buddies，前端只展示两档
+                prefs["privacy"] = wanted == "public" ? "buddies" : wanted;
                 savePrefs(dataPath, prefs);
             }
             // 自定义标签列表（标签抽屉里新建、删除时维护；逗号或空格分隔）
@@ -3046,7 +3150,7 @@ code{background:#F5EEDC;padding:1px 5px;border-radius:4px;font-size:12.5px}
                 }
             }
             std::string privacy = "buddies";
-            if (prefs.count("privacy") && !prefs["privacy"].empty()) privacy = prefs["privacy"];
+            if (prefs.count("privacy") && !prefs["privacy"].empty()) privacy = prefs["privacy"] == "private" ? "private" : "buddies";
             std::string email;
             if (prefs.count("email")) email = prefs["email"];
             std::string tagList;

@@ -3017,6 +3017,30 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .foot-stat .v { font-size: 26px; font-weight: 700; color: var(--red); line-height: 1.15; }
   .foot-stat .k { font-size: 12.5px; color: #4a4438; margin-top: 2px; }
   .foot-stat .sub { font-size: 10.5px; color: #8a7d63; margin-top: 1px; }
+  .foot-stat.stat-soft { background: linear-gradient(180deg, #fbf7ea, #f3ecd7); }
+  .foot-stat.stat-soft .v { font-size: 22px; color: #7a5b46; }
+  .stats-secondary { text-align: center; font-size: 11.5px; color: var(--ink-muted); margin: -5px 0 12px; line-height: 1.6; }
+  .stats-secondary b { color: var(--ink-soft); }
+  .leave-card { background: #F7F8EC; border: 1px dashed #CBD3B8; border-radius: 10px; padding: 11px 12px; margin-bottom: 12px; }
+  .leave-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .leave-title { font-size: 13px; font-weight: 700; color: #4f603d; }
+  .leave-quota { font-size: 11.5px; font-weight: 700; color: #5f6b4d; background: #EEF2E2; border-radius: 999px; padding: 2px 10px; }
+  .leave-hint { font-size: 11.5px; color: #6b735a; line-height: 1.7; margin: 5px 0 8px; }
+  .leave-form { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+  .leave-form input[type=date] { font: inherit; font-size: 12.5px; color: #4a4438; background: #FFFDF7; border: 1px solid #C9D2B4; border-radius: 8px; padding: 6px 8px; }
+  .leave-form .tape-btn { font-size: 12px; padding: 6px 14px; background: #6C7D52; border-color: #55643F; color: #fff; }
+  .leave-form .tape-btn:hover { filter: brightness(1.05); }
+  .leave-date-hint { font-size: 11px; color: #7a8166; margin-top: 5px; }
+  .leave-date-hint:empty { display: none; }
+  .leave-list { margin-top: 7px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .leave-item { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #4f603d; background: #FFFDF7; border: 1px solid #CBD3B8; border-radius: 999px; padding: 3px 4px 3px 10px; }
+  .leave-item.today { background: #EEF2E2; }
+  .leave-item em { font-style: normal; color: #7a8166; font-size: 11px; }
+  .leave-item button { font: inherit; font-size: 11px; color: #6b5a3e; background: #F7F0E3; border: 0; border-radius: 999px; padding: 2px 8px; cursor: pointer; }
+  .leave-item button:hover { color: var(--red); }
+  .leave-empty { font-size: 11.5px; color: #7a8166; }
+  .leave-msg { margin-top: 7px; font-size: 11.5px; line-height: 1.65; color: #7a4a36; background: #FBF1EC; border: 1px dashed #E8C9B8; border-radius: 7px; padding: 5px 8px; }
+  .leave-msg[hidden] { display: none; }
   .heat-card { background: #fffdf4; border: 1px solid #e6dcc2; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; box-shadow: var(--shadow-1); }
   .hc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
   .hc-title { font-size: 13.5px; font-weight: 700; color: var(--ink); }
@@ -3849,8 +3873,8 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
 
   /* 情绪安全开关 */
   body.gentle-hide-stats #railStreak { display: none; }
-  body.gentle-hide-stats .foot-stat:nth-child(2), body.gentle-hide-stats .foot-stat:nth-child(4) { display: none !important; }
-  body.gentle-hide-stats .foot-stats { grid-template-columns: repeat(2, 1fr); }
+  body.gentle-hide-stats .foot-stat.stat-soft, body.gentle-hide-stats .stats-secondary { display: none !important; }
+  body.gentle-hide-stats .foot-stats { grid-template-columns: repeat(3, 1fr); }
   body.gentle-hide-stats .rate-wrap { display: none; }
   body.gentle-hide-stats .milestone { display: none; }
   body.gentle-hide-stats #statTodaySub { color: var(--ink-muted); }
@@ -4024,12 +4048,17 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .wd-cell.future { opacity: .62; cursor: pointer; border-style: dashed; }
   .wd-cell.future:hover { transform: translateY(-2px); box-shadow: 0 6px 12px rgba(120, 92, 50, .12); }
   .wd-cell .wd-count.plan { color: #9a7a3e; }
+  .wd-cell.rest { background: #EEF3E3; border-color: #C9D5B4; border-style: dashed; }
+  .wd-cell.rest .wd-date, .wd-cell.rest .wd-dow, .wd-cell.rest .wd-count { color: #55643F; }
+  .wd-cell.future.rest { opacity: .92; }
   .wd-cell.sel.future { opacity: 1; border-style: solid; }
   /* 年视图：未来周 & 已安排截止任务的小金点 */
   .yw-cell.future { background: #FBF7EE; border: 1px dashed #D8CBB0; opacity: .9; }
   .yw-cell.future:hover { transform: scale(1.1); box-shadow: none; }
   .yw-cell.has-plan { position: relative; }
   .yw-cell.has-plan::after { content: ""; position: absolute; right: -3px; bottom: -3px; width: 7px; height: 7px; border-radius: 50%; background: #C9A65A; border: 1.5px solid #fffdf4; }
+  .yw-cell.has-leave { position: relative; }
+  .yw-cell.has-leave::before { content: ""; position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: #7d9460; border: 1.5px solid #fffdf4; }
   .yw-cell.future.sel { background: #F4EBD8; }
   .yw-lab { width: 46px; }
   .heat-plan-note { margin: 8px 2px 0; font-size: 12px; color: #7c6c52; text-align: center; line-height: 1.6; }
@@ -4398,6 +4427,10 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .weekly-review .wr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; padding-top: 7px; border-top: 1px dashed #E6DAC2; }
   .weekly-review .wr-actions .bc-link { font-size: 12px; }
   .weekly-review .wr-action-tip { font-size: 11px; color: var(--ink-muted); line-height: 1.6; }
+  .weekly-review .wr-moods { margin-top: 6px; font-size: 11.5px; color: #6d5b43; line-height: 1.7; }
+  .weekly-mode { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 2px 0 8px; }
+  .weekly-mode button { font: inherit; font-size: 12px; color: #6d6656; background: #FBF5E7; border: 1px solid #E3D5B8; border-radius: 999px; padding: 4px 14px; cursor: pointer; }
+  .weekly-mode button.on { background: var(--red); color: #FFF7EC; border-color: var(--red); font-weight: 700; }
   @media (max-width: 640px) {
     .weekly-review .wr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .weekly-review { padding: 9px 9px; }
@@ -4516,7 +4549,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       <div class="rail-title">今日概览</div>
       <div class="rail-num" id="railDone">0</div>
       <div class="rail-label">今天完成</div>
-      <div class="rail-sub" id="railStreak">连续 0 天</div>
+      <div class="rail-sub" id="railStreak">这周写了 0 天</div>
       <div class="rail-sub" id="railTotal">一共 0 条</div>
     </div>
     <div class="rail-card rail-lite">
@@ -5106,10 +5139,10 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     <p class="hint lite-hint">关掉手绘装饰、彩纸动效和后台轮询，留一张安静的白纸；电量低或想专注时很好用。</p>
 
     <div class="set-row">
-      <span class="set-label">隐藏连续天数与完成率</span>
+      <span class="set-label">隐藏连续与完成率</span>
       <label class="toggle"><input type="checkbox" id="hideStatsOn"><span></span></label>
     </div>
-    <p class="hint lite-hint">不想被数字催着走时打开：足迹里的连续/最佳与完成率会收起来，只留下“今天做了几件”。</p>
+    <p class="hint lite-hint">不想被数字催着走时打开：足迹里的「连着写」、最佳连续与完成率会收起来，只留下近 12 周的完成/记录天数和今天做了几件。</p>
     <div class="set-row">
       <span class="set-label">关闭到期提醒</span>
       <label class="toggle"><input type="checkbox" id="hideDueOn"><span></span></label>
@@ -5259,11 +5292,11 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       <button type="button" data-mood="✨" aria-pressed="false"><span class="mood-ico">✨</span><span class="mood-txt">小确幸</span></button>
     </div>
     <div class="review-reply" id="reviewReply" hidden></div>
-    <div class="review-label">写一句就好（选填）</div>
+    <div class="review-label">写一句就好（选填）· 不知道写什么？点一句就成文，也可以改</div>
     <div class="review-prompts" id="reviewPrompts">
-      <button type="button" data-prompt="今天最想完成、却没做成的是：">最想完成却没做的是…</button>
-      <button type="button" data-prompt="明天只做一件小事：">明天只做一件小事：</button>
-      <button type="button" data-prompt="今天有一件小事，值得记下来：">今天值得记下的一件小事：</button>
+      <button type="button" data-prompt="今天有一件小事，值得记下来。">今天有一件小事，值得记下来</button>
+      <button type="button" data-prompt="今天没能全部完成，但我做到这里已经够了。">做到这里，已经够了</button>
+      <button type="button" data-prompt="明天只做一件最小的事，不贪多。">明天先做一件最小的事</button>
     </div>
     <div class="review-label">不知道写什么？套一个复盘模板</div>
     <div class="review-tpls" id="reviewTplChips">
@@ -5295,11 +5328,12 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       <p class="stats-summary" id="statsHint"></p>
 
       <div class="foot-stats">
+        <div class="foot-stat"><span class="foot-tape"></span><div class="v" id="statTotal">0</div><div class="k">近 12 周完成</div><div class="sub">件件都算数</div></div>
+        <div class="foot-stat"><span class="foot-tape"></span><div class="v" id="statActive">0</div><div class="k">有记录的天</div><div class="sub">近 12 周</div></div>
         <div class="foot-stat"><span class="foot-tape"></span><div class="v" id="statToday">0</div><div class="k">今日完成</div><div class="sub" id="statTodaySub">共 0 项</div></div>
-        <div class="foot-stat"><span class="foot-tape"></span><div class="v" id="statStreak">0</div><div class="k">连续天数</div><div class="sub">按完成日计</div></div>
-        <div class="foot-stat"><span class="foot-tape"></span><div class="v" id="statTotal">0</div><div class="k">累计完成</div><div class="sub">近 12 周</div></div>
-        <div class="foot-stat"><span class="foot-tape"></span><div class="v" id="statBest">0</div><div class="k">最佳连续</div><div class="sub">历史最高</div></div>
+        <div class="foot-stat stat-soft"><span class="foot-tape"></span><div class="v" id="statStreak">0</div><div class="k">连着写</div><div class="sub" id="statStreakSub">断了也没关系</div></div>
       </div>
+      <div class="stats-secondary" id="statsSecondary">最佳连续 <b id="statBest">0</b> 天 · 假条会帮忙衔接，不用硬撑</div>
 
       <div class="heat-card">
         <div class="hc-head">
@@ -5346,6 +5380,21 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
           </div>
         </div>
         <div class="swipe-hint" id="heatSwipeHint">← 左右滑动切换：1 周 / 6 月 / 1 年 →</div>
+      </div>
+
+      <div class="leave-card" id="leaveCard">
+        <div class="leave-head">
+          <div class="leave-title">🌿 假条 · 提前计划休息日</div>
+          <div class="leave-quota" id="leaveQuota">本月还有 2 张</div>
+        </div>
+        <p class="leave-hint">每月 2 张。只能提前贴给未来的某一天：休息日当天不用完成，也不算断签；过了那天就不能补，也不能当天补。</p>
+        <div class="leave-form">
+          <input type="date" id="leaveDate" aria-label="选择休息日">
+          <button type="button" class="tape-btn" id="leaveAdd">贴一张假条</button>
+        </div>
+        <div class="leave-date-hint" id="leaveDateHint"></div>
+        <div class="leave-list" id="leaveList"></div>
+        <div class="leave-msg" id="leaveMsg" hidden></div>
       </div>
 
       <div class="foot-marks">
@@ -5429,9 +5478,16 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
       <button type="button" id="weeklyNext">下一周 ›</button>
     </div>
     <div class="swipe-hint">← 左右滑动切换上一周 / 下一周 →</div>
+    <div class="weekly-mode" id="weeklyMode" role="group" aria-label="周报图片样式">
+      <button type="button" data-wmode="story" class="on" aria-pressed="true">手账体 · 叙事</button>
+      <button type="button" data-wmode="data" aria-pressed="false">数据版</button>
+    </div>
     <div class="weekly-preview"><canvas id="weeklyCanvas" width="720" height="960" aria-label="本周周报卡片预览"></canvas></div>
     <div class="weekly-review" id="weeklyReview"></div>
     <div class="weekly-tools">
+      <label>这周我想留下的理由（选填，会出现在手账体图片里；本机记住）
+        <input type="text" id="weeklyReason" maxlength="60" placeholder="例如：这周虽然只做了几件，但睡得更好了">
+      </label>
       <label>遮挡词（空格分隔，含这些词的行会被涂黑）
         <input type="text" id="weeklyMask" placeholder="例如：公司名 客户名">
       </label>
@@ -7763,7 +7819,7 @@ window.addEventListener("error", function (event) {
         info.appendChild(nameRow);
         info.appendChild(el("div", "bc-meta", hidden
           ? "对方拉上了窗帘，看不到今天的打卡"
-          : ("今天完成 " + item.today + " 项 · 连续 " + item.streak + " 天" +
+          : ("今天完成 " + item.today + " 项" +
              (item.stamps ? " · 今日收到 " + item.stamps + " 枚印章" : ""))));
         if (!hidden && (item.goal || item.bio)) {
           var gb = el("div", "bc-goal");
@@ -7776,7 +7832,7 @@ window.addEventListener("error", function (event) {
 
         var stats = el("div", "bc-stats");
         [["今日完成", hidden ? "—" : item.today],
-         ["连续天数", hidden ? "—" : item.streak],
+         ["今日印章", hidden ? "—" : (item.stamps || 0)],
          ["累计印章", hidden ? "—" : (item.totalStamps || 0)]].forEach(function (pair) {
           var cell = el("div", "bc-stat");
           cell.appendChild(el("b", "", String(pair[1])));
@@ -7853,7 +7909,7 @@ window.addEventListener("error", function (event) {
   }
   // 拉窗帘：一键把自己切成完全私密
   function syncCurtain(privacy) {
-    var key = privacy === "public" ? "public" : (privacy === "private" ? "private" : "buddies");
+    var key = privacy === "private" ? "private" : "buddies";
     var btn = $("curtainBtn");
     if (btn) {
       var on = key === "private";
@@ -7869,9 +7925,7 @@ window.addEventListener("error", function (event) {
     if (state) {
       state.textContent = key === "private"
         ? "🔒 只有你能看到你的打卡，随时可以改。"
-        : key === "public"
-          ? "🌿 公开：目前与「仅搭子」相同——只有搭子能看到你今天的完成数和连续天数（没有公开主页）。"
-          : "👀 仅搭子可见：搭子能看到你今天完成几项、连续几天，看不到具体任务。";
+        : "👀 仅搭子可见：搭子能看到你今天完成几项、是否在写，看不到具体任务和连续天数。";
     }
   }
   if ($("curtainBtn")) {
@@ -7893,7 +7947,7 @@ window.addEventListener("error", function (event) {
       api("/api/prefs?privacy=" + next).then(function () {
         if (next === "private") playCurtain(true);
         syncCurtain(next);
-        toast(next === "private" ? "已拉上窗帘，别人只能看到你来过" : (next === "public" ? "已设为公开" : "已设为仅搭子可见"), "ok");
+        toast(next === "private" ? "已拉上窗帘，别人只能看到你来过" : "已设为仅搭子可见", "ok");
       }).catch(function (err) { setStatus(err.message, "err"); });
     });
   }
@@ -8189,12 +8243,14 @@ window.addEventListener("error", function (event) {
     var dim = new Date(y, m, 0).getDate();
     var daysMap = {};
     (stats.days || []).forEach(function (d) { if (d.date && d.date.slice(0, 7) === mk) daysMap[d.date] = d.count || 0; });
+    var leaveSet = leaveSetOf(stats);
     var counts = [], activeDays = 0, totalDone = 0, best = 0, cur = 0;
     for (var d = 1; d <= dim; d++) {
       var iso = mk + "-" + String(d).padStart(2, "0");
       var c = daysMap[iso] || 0;
       counts.push({ date: iso, day: d, count: c });
-      if (c > 0) { activeDays++; totalDone += c; cur++; if (cur > best) best = cur; } else cur = 0;
+      if (c > 0) { activeDays++; totalDone += c; cur++; if (cur > best) best = cur; }
+      else if (!leaveSet[iso]) cur = 0;
     }
     var monthReviews = (reviews || []).filter(function (r) { return r.date && r.date.slice(0, 7) === mk; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
     var moodCounts = {}, moodByDay = {};
@@ -8297,7 +8353,7 @@ window.addEventListener("error", function (event) {
       '<div class="report-stat"><b>' + r.activeDays + '</b><span>有记录的天数</span></div>' +
       '<div class="report-stat"><b>' + r.reviewDays + '</b><span>写下的小记</span></div>';
     if (gentleStats) statsHtml += '<div class="report-stat"><b>' + r.moodDays + '</b><span>记下心情的天</span></div>';
-    else statsHtml += '<div class="report-stat"><b>' + r.bestStreak + '</b><span>本月最长连续</span></div>';
+    else statsHtml += '<div class="report-stat"><b>' + r.bestStreak + '</b><span>本月最长连着写</span></div>';
     $("reportStats").innerHTML = statsHtml;
 
     var moodBox = $("reportMood");
@@ -8367,7 +8423,7 @@ window.addEventListener("error", function (event) {
     var lines = [];
     lines.push("任务手账 · 月报文字版");
     lines.push(r.dateLabel);
-    lines.push("本月完成 " + r.totalDone + " 件小事 · " + r.activeDays + " 天有记录 · 写下小记 " + r.reviewDays + " 天" + (gentleStats ? "" : (" · 本月最长连续 " + r.bestStreak + " 天")));
+    lines.push("本月完成 " + r.totalDone + " 件小事 · " + r.activeDays + " 天有记录 · 写下小记 " + r.reviewDays + " 天" + (gentleStats ? "" : (" · 本月最长连着写 " + r.bestStreak + " 天")));
     lines.push("");
     if (r.moodDays) {
       var moods = Object.keys(r.moodCounts).sort(function (a, b) { return r.moodCounts[b] - r.moodCounts[a]; });
@@ -8846,7 +8902,18 @@ window.addEventListener("error", function (event) {
       var gap = Math.round((new Date(today + "T00:00:00").getTime() - new Date(last + "T00:00:00").getTime()) / 86400000);
       if (gap >= 3) {
         try { localStorage.setItem("tj_back_seen", today); } catch (err) {}
-        showTip({ key: "back", title: "几天没来，也没关系", text: "不用补卡，也不用解释。今天想从哪件最小的事开始？", actions: [["先写一件", function () { if ($("title")) { $("title").focus(); window.scrollTo({ top: 0, behavior: "smooth" }); } }], ["随便看看", null]] });
+        var leaveSet = leaveSetOf(stats);
+        var gapLeaves = 0;
+        for (var g = 1; g < gap; g++) {
+          var ds = addDays(-g);
+          if (ds > last && leaveSet[ds]) gapLeaves += 1;
+        }
+        var weekDone = recentDoneCount(stats, 7);
+        var backTitle = gapLeaves > 0 ? "休息好啦，欢迎回来" : ("歇了 " + gap + " 天，又回来啦");
+        var backText = (gapLeaves > 0 ? ("提前留的 " + gapLeaves + " 天休息日已经歇完啦。") : "") +
+          (weekDone > 0 ? ("这周还是完成了 " + weekDone + " 件小事。") : "这周还没开始也没关系。") +
+          "不用补卡，也不用解释，今天想从哪件最小的事开始？";
+        showTip({ key: "back", title: backTitle, text: backText, actions: [["先写一件", function () { if ($("title")) { $("title").focus(); window.scrollTo({ top: 0, behavior: "smooth" }); } }], ["随便看看", null]] });
         return;
       }
     }
@@ -8946,7 +9013,7 @@ window.addEventListener("error", function (event) {
       $("planModal").classList.remove("show");
       toast("已清除考试倒计时", "ok");
     });
-    if ($("hideStatsOn")) $("hideStatsOn").addEventListener("change", function () { applyGentle(this.checked, gentleDue); toast(this.checked ? "已隐藏连续天数与完成率" : "已恢复显示连续天数与完成率", "ok"); });
+    if ($("hideStatsOn")) $("hideStatsOn").addEventListener("change", function () { applyGentle(this.checked, gentleDue); toast(this.checked ? "已隐藏连续与完成率" : "已恢复显示连续与完成率", "ok"); });
     if ($("hideDueOn")) $("hideDueOn").addEventListener("change", function () { applyGentle(gentleStats, this.checked); toast(this.checked ? "已关闭到期提醒，慢慢来" : "已恢复到期提醒", "ok"); });
     if ($("copyInvite")) $("copyInvite").addEventListener("click", function () {
       if (!myAccountName) { toast("账号信息还没加载好，稍等一下", "ok"); return; }
@@ -9034,10 +9101,7 @@ window.addEventListener("error", function (event) {
     }
     var reviewDays = reviews.filter(function (r) { return weekDates.indexOf(r.date) >= 0; }).length;
     var doneWeek = tasks.filter(function (t) { return t.doneAt && weekDates.indexOf(t.doneAt) >= 0; });
-    var streak = 0;
-    for (var k = (stats.days || []).length - 1; k >= 0; k--) {
-      if (stats.days[k].count > 0) streak += 1; else break;
-    }
+    var streak = streakInfoOfStats(stats).streak;
     var lastReview = "";
     for (var r = 0; r < reviews.length; r++) {
       if ((reviews[r].text || "").trim()) { lastReview = reviews[r].text.trim(); break; }
@@ -9090,7 +9154,7 @@ window.addEventListener("error", function (event) {
         title: "普通但开心的一周", hand: "这周完成了 " + w.weekDone + " 件小事",
         hl: w.doneTitles.length ? "这周完成了" + w.doneTitles.slice(0, 3).join("、") + "。" : "本周还没有完成记录，等你想记的时候，手账还在。",
         quote: quote,
-        stats: gentleStats ? [{ v: String(w.weekDone), k: "本周完成" }, { v: String(w.reviewDays), k: "本周复盘" }, { v: String(t.todayDone), k: "今日完成" }] : [{ v: String(w.weekDone), k: "本周完成" }, { v: String(w.streak), k: "连续打卡" }, { v: String(w.reviewDays), k: "本周复盘" }],
+        stats: gentleStats ? [{ v: String(w.weekDone), k: "本周完成" }, { v: String(w.reviewDays), k: "本周复盘" }, { v: String(t.todayDone), k: "今日完成" }] : [{ v: String(w.weekDone), k: "本周完成" }, { v: String(w.streak), k: "连着写" }, { v: String(w.reviewDays), k: "本周复盘" }],
         tagLabel: "本周周报", accent: "#a83a2a", date: "本周 · " + w.dateRange,
         wm: shState.anon ? "普通的一天 · 任务手账" : (((shState.edits || {}).nick || "").trim() || "普通的一天") + " · 任务手账",
         hook: "普通但开心|的一周", bars: w.bars, openTitles: t.openTitles, kind: "week"
@@ -9101,7 +9165,7 @@ window.addEventListener("error", function (event) {
         hand: t.doneTitles.length ? "今天完成了 " + t.todayDone + " 件小事" : "哪怕写一句话也行",
         hl: t.doneTitles.length ? ("今天完成了" + t.doneTitles.join("、") + "。") : "今天还没有完成记录，不用补卡，也不用自责；先写一件最小的事就好。",
         quote: quote,
-        stats: gentleStats ? [{ v: String(t.todayDone), k: "今日完成" }, { v: String(t.weekDone), k: "本周完成" }, { v: String(w.reviewDays), k: "本周复盘" }] : [{ v: String(t.todayDone), k: "今日完成" }, { v: String(t.streak), k: "连续天数" }, { v: String(t.weekDone), k: "本周完成" }],
+        stats: gentleStats ? [{ v: String(t.todayDone), k: "今日完成" }, { v: String(t.weekDone), k: "本周完成" }, { v: String(w.reviewDays), k: "本周复盘" }] : [{ v: String(t.todayDone), k: "今日完成" }, { v: String(t.streak), k: "连着写" }, { v: String(t.weekDone), k: "本周完成" }],
         tagLabel: tag.label, accent: tag.accent, date: t.dateStr + " · 今日",
         wm: shState.anon ? "普通的一天 · 任务手账" : (((shState.edits || {}).nick || "").trim() || "普通的一天") + " · 任务手账",
         hook: t.doneTitles.length ? ("今天完成了|" + t.doneTitles[0]) : "今天还没记|先写一句也行",
@@ -10359,7 +10423,7 @@ window.addEventListener("error", function (event) {
     var chips = el("div", "dc-chips");
     if (item.desk) chips.appendChild(el("span", "dc-chip on", "在桌前"));
     chips.appendChild(el("span", "dc-chip", "今日 " + item.today + " 项"));
-    chips.appendChild(el("span", "dc-chip", "连续 " + item.streak + " 天"));
+    chips.appendChild(el("span", "dc-chip", "今日印章 " + (item.stamps || 0)));
     card.appendChild(chips);
     if (!item.desk) return card;
     var actions = el("div", "dc-actions");
@@ -11304,6 +11368,45 @@ window.addEventListener("error", function (event) {
   function weekLevel(sum) { return sum <= 0 ? 0 : sum <= 4 ? 1 : sum <= 9 ? 2 : sum <= 16 ? 3 : 4; }
   function shortDate(d) { return (d.getMonth() + 1) + "月" + d.getDate() + "日"; }
   function dowCN(d) { return ["日", "一", "二", "三", "四", "五", "六"][d.getDay()]; }
+  /* ---------- 软坚持：假条与连续计算（有完成才计数；假条日只衔接、不断开、不计数） ---------- */
+  function leaveSetOf(stats) {
+    var set = {};
+    ((stats && stats.leaves) || []).forEach(function (d) { set[d] = true; });
+    return set;
+  }
+  function streakInfoOfStats(stats) {
+    var days = (stats && stats.days) || [];
+    var leaveSet = leaveSetOf(stats);
+    var streak = 0, leavesUsed = 0;
+    for (var i = days.length - 1; i >= 0; i--) {
+      var d = days[i];
+      if (d.count > 0) {
+        streak += 1;
+      } else if (leaveSet[d.date]) {
+        leavesUsed += 1;
+      } else if (i === days.length - 1) {
+        continue; // 今天还没写，不算断
+      } else {
+        break;
+      }
+    }
+    return { streak: streak, leavesUsed: leavesUsed };
+  }
+  function recentActiveDays(stats, n) {
+    var days = (stats && stats.days) || [];
+    var active = 0;
+    for (var i = Math.max(0, days.length - n); i < days.length; i++) {
+      if ((days[i].count || 0) > 0) active += 1;
+    }
+    return active;
+  }
+  function recentDoneCount(stats, n) {
+    var days = (stats && stats.days) || [];
+    var total = 0;
+    for (var i = Math.max(0, days.length - n); i < days.length; i++) total += (days[i].count || 0);
+    return total;
+  }
+
   function statsCountMap(stats) {
     var map = {};
     (stats.days || []).forEach(function (day) { map[day.date] = day.count; });
@@ -11318,17 +11421,19 @@ window.addEventListener("error", function (event) {
   }
   function dueCountBetween(startIso, endIso) { return tasksDueBetween(startIso, endIso).length; }
 
-  function showDayDetail(dateStr, count, future, planCount) {
+  function showDayDetail(dateStr, count, future, planCount, isLeave) {
     var box = $("dayDetail"), text = $("ddText");
     if (!box || !text) return;
     var d = dateFromISO(dateStr);
     var plan = Number(planCount || 0);
     if (future) {
       text.innerHTML = "<b>" + shortDate(d) + " 周" + dowCN(d) + "</b> · 还没到" +
+        (isLeave ? " · 已预约休息日" : "") +
         (plan > 0 ? " · 已安排 " + plan + " 项截止" : " · 可以提前安排");
     } else {
       text.innerHTML = "<b>" + shortDate(d) + " 周" + dowCN(d) + "</b> · " +
-        (count > 0 ? "完成 " + count + " 项" : "这天留白了，也没关系") +
+        (count > 0 ? "完成 " + count + " 项" : (isLeave ? "提前预约的休息日，不算断签" : "这天留白了，也没关系")) +
+        (count > 0 && isLeave ? " · 也贴了 1 张假条" : "") +
         (plan > 0 ? " · 已安排 " + plan + " 项截止" : "");
     }
     box.classList.add("show");
@@ -11337,16 +11442,19 @@ window.addEventListener("error", function (event) {
   }
 
   // 按周复盘：完成几项、活跃几天，以及这周已安排了多少件截止任务（未来周也能提前看）
-  function showWeekDetail(weekIndex, start, end, sum, active, planCount, isFuture) {
+  function showWeekDetail(weekIndex, start, end, sum, active, planCount, isFuture, leaveCount) {
     var box = $("dayDetail"), text = $("ddText");
     if (!box || !text) return;
     var plan = Number(planCount || 0);
+    var leaveN = Number(leaveCount || 0);
     if (isFuture) {
       text.innerHTML = "<b>第 " + weekIndex + " 周 · " + shortDate(start) + "–" + shortDate(end) + "</b> · 还没到" +
+        (leaveN > 0 ? " · 含 " + leaveN + " 天休息日" : "") +
         (plan > 0 ? " · 已安排 " + plan + " 项截止" : " · 可以提前安排");
     } else {
       text.innerHTML = "<b>第 " + weekIndex + " 周 · " + shortDate(start) + "–" + shortDate(end) + "</b> · 完成 " +
         sum + " 项 · 活跃 " + active + " 天" +
+        (leaveN > 0 ? " · 含 " + leaveN + " 天休息日" : "") +
         (plan > 0 ? " · 已安排 " + plan + " 项截止" : "");
     }
     box.classList.add("show");
@@ -11360,6 +11468,7 @@ window.addEventListener("error", function (event) {
     if (!wrap) return;
     wrap.innerHTML = "";
     var counts = statsCountMap(stats);
+    var leaveSet = leaveSetOf(stats);
     var today = new Date();
     today.setHours(0, 0, 0, 0);
     var monday = new Date(today.getTime() - ((today.getDay() + 6) % 7) * 86400000);
@@ -11370,28 +11479,33 @@ window.addEventListener("error", function (event) {
       var future = iso > todayStr;
       var count = future ? 0 : (counts[iso] || 0);
       var planCount = dueCountBetween(iso, iso);
+      var isLeave = !!leaveSet[iso];
+      var restDay = isLeave && count === 0;
       var cell = document.createElement("button");
       cell.type = "button";
-      cell.className = "wd-cell l" + (future ? 0 : dayLevel(count)) + (future ? " future" : "") + (iso === todayStr ? " today" : "");
+      cell.className = "wd-cell l" + (future ? 0 : dayLevel(count)) + (future ? " future" : "") +
+        (iso === todayStr ? " today" : "") + (restDay ? " rest" : "") + (isLeave ? " leave" : "");
       cell.dataset.iso = iso;
       cell.dataset.count = String(count);
       cell.dataset.plan = String(planCount);
-      var countTxt = future ? (planCount > 0 ? "安排 " + planCount + " 项" : "未到")
-        : (count > 0 ? "完成 " + count + " 项" : "留白");
+      cell.dataset.leave = isLeave ? "1" : "0";
+      var countTxt = future ? (restDay ? "休息日" : (planCount > 0 ? "安排 " + planCount + " 项" : "未到"))
+        : (count > 0 ? "完成 " + count + " 项" : (restDay ? "休息日" : "留白"));
       cell.innerHTML = '<span class="wd-dow">周' + dowCN(dt) + '</span>' +
         '<span class="wd-date">' + dt.getDate() + '</span>' +
         '<span class="wd-count' + (future && planCount > 0 ? " plan" : "") + '">' + countTxt + '</span>';
       cell.setAttribute("aria-label", "周" + dowCN(dt) + " " + shortDate(dt) +
         (future ? (planCount > 0 ? " 已安排 " + planCount + " 项截止" : " 未到") : " 完成 " + count + " 项") +
+        (isLeave ? "，已预约休息日" : "") +
         (!future && planCount > 0 ? "，已安排 " + planCount + " 项截止" : ""));
       cell.addEventListener("click", function () {
         Array.prototype.forEach.call(wrap.querySelectorAll(".wd-cell"), function (c) { c.classList.remove("sel"); });
         this.classList.add("sel");
-        showDayDetail(this.dataset.iso, Number(this.dataset.count), this.classList.contains("future"), Number(this.dataset.plan));
+        showDayDetail(this.dataset.iso, Number(this.dataset.count), this.classList.contains("future"), Number(this.dataset.plan), this.dataset.leave === "1");
       });
       if (iso === todayStr) {
         cell.classList.add("sel");
-        showDayDetail(todayStr, count, false, planCount);
+        showDayDetail(todayStr, count, false, planCount, isLeave);
       }
       wrap.appendChild(cell);
     }
@@ -11404,23 +11518,25 @@ window.addEventListener("error", function (event) {
     if (!wrap) return;
     wrap.innerHTML = "";
     var counts = statsCountMap(stats);
+    var leaveSet = leaveSetOf(stats);
     var today = new Date();
     today.setHours(0, 0, 0, 0);
     var todayStr = isoDate(today);
     var thisMonday = new Date(today.getTime() - ((today.getDay() + 6) % 7) * 86400000);
     var weeks = [];
     function weekInfo(start, end) {
-      var sum = 0, active = 0;
+      var sum = 0, active = 0, leaveDays = 0;
       for (var d = 0; d < 7; d++) {
         var dt = new Date(start.getTime() + d * 86400000);
         var iso = isoDate(dt);
-        if (iso > todayStr) continue;
         if (weeksTotal === 52 && dt.getFullYear() !== today.getFullYear()) continue; // 年视图只统计今年
+        if (leaveSet[iso]) leaveDays += 1;
+        if (iso > todayStr) continue;
         var c = counts[iso] || 0;
         sum += c;
         if (c > 0) active += 1;
       }
-      return { sum: sum, active: active };
+      return { sum: sum, active: active, leave: leaveDays };
     }
     if (weeksTotal === 52) {
       // 今年的所有周：从包含 1 月 1 日的那周一到包含 12 月 31 日的那周一
@@ -11437,7 +11553,7 @@ window.addEventListener("error", function (event) {
         var toIso = isoDate(e) > isoDate(dec31) ? isoDate(dec31) : isoDate(e);
         var plan = dueCountBetween(fromIso, toIso);
         weeks.push({
-          start: s, end: e, sum: info.sum, active: info.active, plan: plan, index: idx,
+          start: s, end: e, sum: info.sum, active: info.active, leave: info.leave, plan: plan, index: idx,
           isFuture: isoDate(s) > todayStr,
           isCurrent: s.getTime() <= today.getTime() && e.getTime() >= today.getTime()
         });
@@ -11448,7 +11564,7 @@ window.addEventListener("error", function (event) {
         var end = new Date(start.getTime() + 6 * 86400000);
         var info = weekInfo(start, end);
         weeks.push({
-          start: start, end: end, sum: info.sum, active: info.active,
+          start: start, end: end, sum: info.sum, active: info.active, leave: info.leave,
           plan: dueCountBetween(isoDate(start), isoDate(end)), index: w + 1,
           isFuture: false,
           isCurrent: w === weeksTotal - 1
@@ -11476,8 +11592,10 @@ window.addEventListener("error", function (event) {
         b.type = "button";
         b.className = "yw-cell l" + (wk.isFuture ? 0 : weekLevel(wk.sum)) +
           (wk.isFuture ? " future" : "") + (wk.plan > 0 ? " has-plan" : "") +
+          (wk.leave > 0 ? " has-leave" : "") +
           (wk.isCurrent ? " today" : "");
         var label = "第" + wk.index + "周 " + shortDate(wk.start) + "–" + shortDate(wk.end) +
+          (wk.leave > 0 ? " · 含 " + wk.leave + " 天休息日" : "") +
           (wk.isFuture
             ? " · 还没到" + (wk.plan > 0 ? " · 已安排 " + wk.plan + " 项截止" : "")
             : " · 完成 " + wk.sum + " 项 · 活跃 " + wk.active + " 天" + (wk.plan > 0 ? " · 已安排 " + wk.plan + " 项截止" : ""));
@@ -11487,12 +11605,12 @@ window.addEventListener("error", function (event) {
         b.addEventListener("click", function () {
           Array.prototype.forEach.call(wrap.querySelectorAll(".yw-cell"), function (c) { c.classList.remove("sel"); });
           b.classList.add("sel");
-          showWeekDetail(wk.index, wk.start, wk.end, wk.sum, wk.active, wk.plan, wk.isFuture);
+          showWeekDetail(wk.index, wk.start, wk.end, wk.sum, wk.active, wk.plan, wk.isFuture, wk.leave);
         });
         cells.appendChild(b);
         if (wk.isCurrent) {
           b.classList.add("sel");
-          showWeekDetail(wk.index, wk.start, wk.end, wk.sum, wk.active, wk.plan, false);
+          showWeekDetail(wk.index, wk.start, wk.end, wk.sum, wk.active, wk.plan, false, wk.leave);
         }
       });
       row.appendChild(cells);
@@ -11582,6 +11700,90 @@ window.addEventListener("error", function (event) {
       }
     }
   }
+  /* ---------- 假条：提前预约休息日（每月 2 张；只能未来；可撤回未来） ---------- */
+  function leaveDateText(iso, today) {
+    var d = dateFromISO(iso);
+    var base = (d.getMonth() + 1) + "月" + d.getDate() + "日 周" + dowCN(d);
+    var diff = Math.round((new Date(iso + "T00:00:00").getTime() - new Date(today + "T00:00:00").getTime()) / 86400000);
+    if (diff === 0) return base + " · 今天";
+    if (diff === 1) return base + " · 明天";
+    return base + " · 还有 " + diff + " 天";
+  }
+  function updateLeaveDateHint() {
+    var hint = $("leaveDateHint");
+    if (!hint) return;
+    var input = $("leaveDate");
+    var val = input && input.value ? input.value : "";
+    var today = localTodayISO();
+    if (!val) { hint.textContent = "先选一个未来的日期；今天和过去的日期都不行。"; return; }
+    if (val <= today) { hint.textContent = "只能预约未来的休息日；当天和过去不能补。"; return; }
+    var leaves = (lastStats && lastStats.leaves) || [];
+    var used = leaves.filter(function (d) { return d.slice(0, 7) === val.slice(0, 7); }).length;
+    hint.textContent = "所选 " + (Number(val.slice(5, 7))) + " 月已安排 " + used + " 天，还能贴 " + Math.max(0, 2 - used) + " 张。";
+  }
+  function renderLeaves(stats) {
+    if (!$("leaveCard")) return;
+    var today = localTodayISO();
+    var leaves = (stats && stats.leaves) || [];
+    var used = leaves.filter(function (d) { return d.slice(0, 7) === today.slice(0, 7); }).length;
+    var left = Math.max(0, 2 - used);
+    if ($("leaveQuota")) $("leaveQuota").textContent = left > 0 ? ("本月还有 " + left + " 张") : "本月 2 张已用完";
+    var input = $("leaveDate");
+    if (input) {
+      input.min = addDays(1);
+      input.max = addDays(365);
+      if (input.value && (input.value <= today || leaves.indexOf(input.value) >= 0)) input.value = "";
+    }
+    var msg = $("leaveMsg");
+    if (msg) { msg.hidden = true; msg.textContent = ""; }
+    var list = $("leaveList");
+    if (list) {
+      list.innerHTML = "";
+      var upcoming = leaves.filter(function (d) { return d >= today; });
+      if (!upcoming.length) {
+        list.appendChild(el("span", "leave-empty", "还没有预定的休息日；想歇的那天，提前给它贴一张。"));
+      } else {
+        upcoming.forEach(function (iso) {
+          var row = el("span", "leave-item" + (iso === today ? " today" : ""));
+          row.appendChild(el("span", "", "🌿 " + leaveDateText(iso, today)));
+          if (iso === today) {
+            row.appendChild(el("em", "", "今天安心歇"));
+          } else {
+            var cancel = el("button", "", "取消");
+            cancel.type = "button";
+            cancel.dataset.leaveCancel = iso;
+            cancel.title = "撤回 " + iso + " 的假条";
+            row.appendChild(cancel);
+          }
+          list.appendChild(row);
+        });
+      }
+    }
+    updateLeaveDateHint();
+  }
+  function submitLeave() {
+    var input = $("leaveDate");
+    var day = input ? input.value : "";
+    var today = localTodayISO();
+    var msg = $("leaveMsg");
+    function fail(text) { if (msg) { msg.hidden = false; msg.textContent = text; } }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) { fail("先选一个想休息的日期。"); return; }
+    if (day <= today) { fail("假条只能提前贴给未来的休息日；当天和过去不能补。"); return; }
+    var used = ((lastStats && lastStats.leaves) || []).filter(function (d) { return d.slice(0, 7) === day.slice(0, 7); }).length;
+    if (used >= 2) { fail("这个月的 2 张假条已经用完了。"); return; }
+    var btn = $("leaveAdd");
+    if (btn && btn.disabled) return;
+    if (btn) { btn.disabled = true; btn.textContent = "正在贴…"; }
+    api("/api/leave/add?date=" + encodeURIComponent(day) + "&today=" + encodeURIComponent(today)).then(function () {
+      toast("假条贴好了 · 那一天可以安心休息 🌿", "ok");
+      return openStats();
+    }).catch(function (err) {
+      fail((err && err.message) || "假条没贴上，请稍后再试");
+    }).then(function () {
+      if (btn) { btn.disabled = false; btn.textContent = "贴一张假条"; }
+    });
+  }
+
   function openStats() {
     var statsBtn = $("openStats");
     if (statsBtn && statsBtn.getAttribute("aria-disabled") === "true") {
@@ -11603,10 +11805,9 @@ window.addEventListener("error", function (event) {
       var todayCount = stats.todayDone || 0;
       var todayTotal = stats.todayTotal || 0;
       var ratio = todayTotal ? Math.round((todayCount / todayTotal) * 100) : 0;
-      var streak = 0;
-      for (var k = days.length - 1; k >= 0; k--) {
-        if (days[k].count > 0) streak += 1; else break;
-      }
+      var si = streakInfoOfStats(stats);
+      var streak = si.streak;
+      var active12 = recentActiveDays(stats, 84);
       $("markConfirmMask").classList.remove("show");
 
       if (todayTotal === 0) {
@@ -11620,17 +11821,20 @@ window.addEventListener("error", function (event) {
       animateNumber($("statToday"), todayCount, "", 520);
       animateNumber($("statStreak"), streak, "", 620);
       animateNumber($("statTotal"), stats.done12w || 0, "", 660);
+      animateNumber($("statActive"), active12, "", 600);
       animateNumber($("statBest"), stats.bestStreak || 0, "", 720);
       $("statTodaySub").textContent = "共 " + todayTotal + " 项";
+      if ($("statStreakSub")) $("statStreakSub").textContent = si.leavesUsed > 0 ? ("含 " + si.leavesUsed + " 张假条衔接") : "断了也没关系";
+      renderLeaves(stats);
       renderStatsHeat(stats, statsRange);
       loadMoodTrend();
 
-      // 连续 7 / 30 天，盖一枚金色纪念印并撒纸屑
+      // 连着写 7 / 30 天，盖一枚金色纪念印并撒纸屑
       var badge = $("milestone");
       if (badge) {
         var milestoneDays = streak >= 30 ? 30 : streak >= 7 ? 7 : 0;
         if (milestoneDays) {
-          badge.innerHTML = "<div><b>连续 " + streak + " 天</b>好习惯纪念印</div>";
+          badge.innerHTML = "<div><b>连着写 " + streak + " 天</b>好习惯纪念印</div>";
           badge.classList.add("show");
           var celebrateKey = "tj_celebrated_" + milestoneDays;
           var stampDay = new Date().toDateString();
@@ -11671,6 +11875,20 @@ window.addEventListener("error", function (event) {
       if (!footRangeValid(statsRange)) statsRange = 1;
       saveFootRange(statsRange); // 记住偏好：下次打开/换设备仍停在这个视图
       renderStatsHeat(heatStatsCache, statsRange);
+    });
+  }
+  if ($("leaveAdd")) $("leaveAdd").addEventListener("click", submitLeave);
+  if ($("leaveDate")) $("leaveDate").addEventListener("change", updateLeaveDateHint);
+  if ($("leaveList")) {
+    $("leaveList").addEventListener("click", function (event) {
+      var btn = event.target.closest("button[data-leave-cancel]");
+      if (!btn) return;
+      var day = btn.dataset.leaveCancel;
+      if (!window.confirm("撤回 " + day.slice(5) + " 这一天的假条？撤回后如果那天没有完成，就不再帮忙衔接连续。")) return;
+      api("/api/leave/cancel?date=" + encodeURIComponent(day) + "&today=" + encodeURIComponent(localTodayISO())).then(function () {
+        toast("已撤回假条", "ok");
+        return openStats();
+      }).catch(function (err) { setStatus((err && err.message) || "撤回失败，请稍后再试", "err"); });
     });
   }
   if ($("statsSave")) {
@@ -12788,11 +13006,7 @@ window.addEventListener("error", function (event) {
     if (stats) {
       var today = stats.days && stats.days.length ? stats.days[stats.days.length - 1].count : 0;
       $("railDone").textContent = String(today);
-      var streak = 0;
-      for (var i = stats.days.length - 1; i >= 0; i--) {
-        if (stats.days[i].count > 0) streak++; else break;
-      }
-      $("railStreak").textContent = "连续 " + streak + " 天";
+      $("railStreak").textContent = "这周写了 " + recentActiveDays(stats, 7) + " 天";
       $("railTotal").textContent = "一共 " + stats.total + " 条 · 完成 " + stats.done;
     }
     if (tasks) {
@@ -12851,12 +13065,13 @@ window.addEventListener("error", function (event) {
     $("buddyProfileName").textContent = item.name;
     $("buddyProfileMeta").textContent = hidden
       ? "对方拉上了窗帘，今天只露出「来过」"
-      : ("今天完成 " + item.today + " 项 · 连续 " + item.streak + " 天" + (item.goal ? " · 🎯 " + item.goal : "") + (item.bio ? " · " + item.bio : ""));
+      : ("今天完成 " + item.today + " 项" + (item.stamps ? " · 今日收到 " + item.stamps + " 枚印章" : "") +
+        (item.goal ? " · 🎯 " + item.goal : "") + (item.bio ? " · " + item.bio : ""));
     var stats = $("buddyProfileStats");
     stats.innerHTML = "";
     [["今天完成", hidden ? "—" : item.today + " 项"],
-     ["连续天数", hidden ? "—" : item.streak + " 天"],
-     ["今日印章", hidden ? "—" : (item.stamps || 0) + " 枚"]].forEach(function (pair) {
+     ["今日印章", hidden ? "—" : (item.stamps || 0) + " 枚"],
+     ["累计印章", hidden ? "—" : (item.totalStamps || 0) + " 枚"]].forEach(function (pair) {
       var cell = el("div", "bp-stat");
       cell.appendChild(el("b", "", pair[1]));
       cell.appendChild(el("span", "", pair[0]));
@@ -12952,11 +13167,7 @@ window.addEventListener("error", function (event) {
     });
     var dayCounts = dates.map(function (d) { return doneByDate[d] || 0; });
     var weekDone = dayCounts.reduce(function (a, b) { return a + b; }, 0);
-    var streak = 0;
-    for (var i = data.stats.days.length - 1; i >= 0; i--) {
-      if (data.stats.days[i].count > 0) streak++;
-      else break;
-    }
+    var streak = streakInfoOfStats(data.stats).streak;
     var weekReviews = data.reviews.filter(function (item) { return dates.indexOf(item.date) >= 0; });
     var texts = weekReviews
       .filter(function (item) { return (item.text || "").trim(); })
@@ -12998,7 +13209,153 @@ window.addEventListener("error", function (event) {
     return y;
   }
 
+  var weeklyMode = "story";
+  try { if (localStorage.getItem("tj_weekly_mode") === "data") weeklyMode = "data"; } catch (err) {}
+  function weeklyReasonKey(start) { return "tj_weekly_reason_" + start; }
+  function weeklyReasonFor(start) {
+    try { return localStorage.getItem(weeklyReasonKey(start)) || ""; } catch (err) { return ""; }
+  }
+  function weeklyStoryFor(w, data) {
+    var dates = w.dates;
+    var tasks = (data && data.tasks) || [];
+    var doneTasks = tasks.filter(function (t) { return t.doneAt && dates.indexOf(t.doneAt) >= 0; });
+    var doneCount = doneTasks.length;
+    var activeDays = w.dayCounts.filter(function (c) { return c > 0; }).length;
+    var lines = [];
+    if (doneCount === 0) {
+      lines.push("这周没有完成记录，也没关系。");
+      lines.push("手账还在这里，想写的时候，从一件最小的开始。");
+    } else {
+      lines.push("这周你写下了 " + doneCount + " 件小事，分布在 " + activeDays + " 天里。");
+      if (w.bestDay) {
+        var bd = new Date(w.bestDay + "T00:00:00");
+        lines.push("最投入的一天是" + (bd.getMonth() + 1) + "月" + bd.getDate() + "日，完成了 " + Math.max.apply(null, w.dayCounts) + " 件。");
+      }
+      var restN = w.restCount || 0;
+      var leaves = (data && data.stats && data.stats.leaves) || [];
+      var today = localTodayISO();
+      var leavesInWeek = leaves.filter(function (d) { return dates.indexOf(d) >= 0 && d <= today; }).length;
+      if (restN > 0 && leavesInWeek > 0) lines.push("有 " + restN + " 件是休息和充电，还提前贴了 " + leavesInWeek + " 张假条——休息也算数。");
+      else if (restN > 0) lines.push("有 " + restN + " 件是休息和充电——休息也算数。");
+      else if (leavesInWeek > 0) lines.push("这周提前贴了 " + leavesInWeek + " 张假条，给自己留了休息日。");
+      var focusSec = 0;
+      doneTasks.forEach(function (t) { focusSec += Number(t.spent) || 0; });
+      if (focusSec > 0) lines.push("专注了 " + focusMinText(focusSec) + "，一点一点也算积累。");
+      var mood = weeklyMoodSummary(data, dates);
+      var reviewDays = ((data && data.reviews) || []).filter(function (r) { return r.date && dates.indexOf(r.date) >= 0; }).length;
+      if (reviewDays > 0) lines.push("写了 " + reviewDays + " 天小记" + (mood.top ? ("，心情里出现最多的是 " + mood.top) : "") + "。");
+      else if (mood.top) lines.push("心情里出现最多的是 " + mood.top + "。");
+    }
+    if (lines.length > 5) lines = lines.slice(0, 5);
+    var weekReviews = ((data && data.reviews) || []).filter(function (r) { return r.date && dates.indexOf(r.date) >= 0 && (r.text || "").trim(); });
+    weekReviews.sort(function (a, b) { return a.date < b.date ? 1 : (a.date > b.date ? -1 : 0); });
+    return {
+      lines: lines,
+      quote: weekReviews.length ? weekReviews[0].text.trim() : "",
+      foot: doneCount === 0
+        ? "这周没有完成记录 · 手账还在这里"
+        : ("本周完成 " + doneCount + " 件 · 有记录 " + activeDays + " 天 · 休息/充电 " + (w.restCount || 0) + " 件")
+    };
+  }
+  function syncWeeklyModeUI() {
+    Array.prototype.forEach.call(document.querySelectorAll("#weeklyMode button[data-wmode]"), function (btn) {
+      var on = btn.dataset.wmode === weeklyMode;
+      btn.classList.toggle("on", on);
+      btn.setAttribute("aria-pressed", String(on));
+    });
+  }
+  function setWeeklyMode(mode) {
+    weeklyMode = mode === "data" ? "data" : "story";
+    try { localStorage.setItem("tj_weekly_mode", weeklyMode); } catch (err) {}
+    syncWeeklyModeUI();
+    drawWeekly();
+  }
+  function drawWeeklyStory() {
+    var cv = $("weeklyCanvas");
+    if (!cv || !weeklyData) return;
+    var ctx = cv.getContext("2d");
+    var W = cv.width, H = cv.height;
+    var w = weeklyData;
+    var maskWords = ($("weeklyMask") && $("weeklyMask").value || "").trim().split(/\s+/).filter(Boolean);
+    function masked(text) {
+      for (var i = 0; i < maskWords.length; i++) if (String(text).indexOf(maskWords[i]) >= 0) return true;
+      return false;
+    }
+    var SERIF = '"KaiTi","STKaiti","楷体",serif';
+    ctx.fillStyle = "#fffdf4"; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = "#e3d8bd"; ctx.lineWidth = 4; ctx.strokeRect(10, 10, W - 20, H - 20);
+    ctx.save(); ctx.translate(W / 2, 30); ctx.rotate(-0.03);
+    ctx.fillStyle = "rgba(238,219,148,.85)"; ctx.fillRect(-92, -15, 184, 30); ctx.restore();
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#2b2a26"; ctx.font = "700 44px " + SERIF;
+    ctx.fillText("任务手账 · 这一周", 56, 118);
+    ctx.font = "22px " + SERIF; ctx.fillStyle = "#6d6656";
+    ctx.fillText(w.dates[0] + " ～ " + w.dates[6], 58, 158);
+    ctx.textAlign = "right"; ctx.font = "19px " + SERIF; ctx.fillStyle = "#a2977c";
+    ctx.fillText("手账体 · 只记普通日子", W - 58, 158);
+    ctx.textAlign = "left";
+    var story = weeklyStoryFor(w, weeklyRaw || {});
+    var lines = story.lines.filter(function (line) { return !masked(line); });
+    var x0 = 58, maxW = W - 116;
+    function wrapLines(text, font, width) {
+      ctx.font = font;
+      var out = [], line = "";
+      for (var i = 0; i < text.length; i++) {
+        var probe = line + text[i];
+        if (ctx.measureText(probe).width > width && line) { out.push(line); line = text[i]; }
+        else line = probe;
+      }
+      if (line) out.push(line);
+      return out;
+    }
+    var narrativeFont = "27px " + SERIF;
+    var wrapped = [];
+    lines.forEach(function (ln) {
+      wrapLines(ln, narrativeFont, maxW).forEach(function (x) { wrapped.push(x); });
+    });
+    if (wrapped.length > 8) wrapped = wrapped.slice(0, 8);
+    var y = 226;
+    ctx.fillStyle = "#3f372d"; ctx.font = narrativeFont;
+    wrapped.forEach(function (ln) { ctx.fillText(ln, x0, y); y += 43; });
+    y += 8;
+    var quote = story.quote;
+    if (quote && !weeklySkipReview && !masked(quote)) {
+      var qLines = wrapLines("“" + quote.slice(0, 80) + "”", "27px " + SERIF, maxW - 44).slice(0, 3);
+      var boxH = qLines.length * 39 + 34;
+      if (y + boxH <= 824) {
+        ctx.fillStyle = "#FBF3E2"; ctx.strokeStyle = "#E9DCC0"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(x0, y, maxW, boxH, 14); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#d39a3c"; ctx.fillRect(x0 + 16, y + 15, 4, boxH - 30);
+        ctx.fillStyle = "#5a4c38"; ctx.font = "27px " + SERIF;
+        var qy = y + 42;
+        qLines.forEach(function (ln) { ctx.fillText(ln, x0 + 34, qy); qy += 39; });
+        y += boxH + 16;
+      }
+    }
+    var reason = weeklyReasonFor(w.dates[0]).trim();
+    if (reason && !weeklySkipReview && !masked(reason) && y + 100 <= 846) {
+      ctx.fillStyle = "#9e4232"; ctx.font = "700 21px " + SERIF;
+      ctx.fillText("这周我想留下的理由", x0, y + 20);
+      var rLines = wrapLines(reason.slice(0, 48), "25px " + SERIF, maxW).slice(0, 2);
+      ctx.fillStyle = "#4a4438"; ctx.font = "25px " + SERIF;
+      var ry = y + 52;
+      rLines.forEach(function (ln) { ctx.fillText(ln, x0, ry); ry += 35; });
+      y = ry + 2;
+    }
+    var footY = Math.max(y + 24, 872);
+    if (footY > 892) footY = 892;
+    ctx.fillStyle = "#a89c80"; ctx.font = "20px " + SERIF;
+    ctx.fillText(story.foot, x0, footY);
+    ctx.fillStyle = "#9d9179"; ctx.font = "20px " + SERIF; ctx.textAlign = "center";
+    ctx.fillText("任务手账 · 慢慢来，比较快", W / 2, 930);
+    ctx.textAlign = "left";
+  }
   function drawWeekly() {
+    if (!weeklyData) return;
+    if (weeklyMode === "data") drawWeeklyData(); else drawWeeklyStory();
+  }
+
+  function drawWeeklyData() {
     var cv = $("weeklyCanvas");
     if (!cv || !weeklyData) return;
     var ctx = cv.getContext("2d");
@@ -13028,7 +13385,7 @@ window.addEventListener("error", function (event) {
     // 三个数字
     var stats = [
       { label: "本周完成", value: String(w.weekDone), unit: "项" },
-      gentleStats ? { label: "平均每天", value: (w.weekDone / 7).toFixed(1), unit: "项" } : { label: "连续打卡", value: String(w.streak), unit: "天" },
+    gentleStats ? { label: "平均每天", value: (w.weekDone / 7).toFixed(1), unit: "项" } : { label: "连着写", value: String(w.streak), unit: "天" },
       { label: "本周复盘", value: String(w.weekReviews), unit: "天" }
     ];
     stats.forEach(function (item, i) {
@@ -13137,6 +13494,18 @@ window.addEventListener("error", function (event) {
   function focusMinShort(sec) {
     return Math.max(1, Math.round((Number(sec) || 0) / 60)) + " 分";
   }
+  function weeklyMoodSummary(data, dates) {
+    var counts = {}, days = 0;
+    ((data && data.reviews) || []).forEach(function (r) {
+      if (r.date && dates.indexOf(r.date) >= 0 && r.mood) {
+        counts[r.mood] = (counts[r.mood] || 0) + 1;
+        days += 1;
+      }
+    });
+    var list = Object.keys(counts).map(function (k) { return { mood: k, count: counts[k] }; })
+      .sort(function (a, b) { return b.count - a.count; });
+    return { counts: counts, list: list, days: days, top: list.length ? list[0].mood : "" };
+  }
   function weeklyReviewData() {
     if (!weeklyRaw) return null;
     var data = weeklyRaw;
@@ -13160,12 +13529,17 @@ window.addEventListener("error", function (event) {
     var byTag = Object.keys(byTagMap).map(function (k) { return { tag: k, sec: byTagMap[k] }; })
       .sort(function (a, b) { return b.sec - a.sec; });
     byTaskArr.sort(function (a, b) { return b.sec - a.sec; });
+    var mood = weeklyMoodSummary(data, dates);
+    var leaves = (data.stats && data.stats.leaves) || [];
+    var leavesInWeek = leaves.filter(function (d) { return dates.indexOf(d) >= 0 && d <= localTodayISO(); }).length;
     return {
       dates: dates, w: w, doneCount: doneTasks.length, activeDays: activeDays,
       dueTotal: dueTasks.length, dueDone: dueDone.length,
       rate: dueTasks.length ? Math.round(dueDone.length / dueTasks.length * 100) : null,
       focusSec: focusSec, byTag: byTag, byTask: byTaskArr.slice(0, 5),
-      restCount: w.restCount || 0
+      restCount: w.restCount || 0,
+      moodCounts: mood.counts, moodList: mood.list, moodDays: mood.days, moodTop: mood.top,
+      leavesInWeek: leavesInWeek
     };
   }
   function renderWeeklyReview() {
@@ -13189,6 +13563,13 @@ window.addEventListener("error", function (event) {
       html += '<div class="wr-rest">其中 <b>' + r.restCount + '</b> 件是休息 / 充电——休息也算数 🌿</div>';
     } else {
       html += '<div class="wr-rest">这周还没记休息的小事；散步、看综艺、早睡也算一件。</div>';
+    }
+    if (r.moodDays > 0) {
+      html += '<div class="wr-moods">这周心情：' + r.moodList.map(function (m) {
+        return '<span>' + shEsc(m.mood) + ' ×' + m.count + '</span>';
+      }).join(" · ") + '</div>';
+    } else {
+      html += '<div class="wr-moods">这周还没记心情；想记的话，点一颗就好。</div>';
     }
     if (r.byTag.length) {
       var maxSec = r.byTag[0].sec;
@@ -13219,11 +13600,13 @@ window.addEventListener("error", function (event) {
     $("weeklyRange").textContent = weeklyData.dates[0] + " ～ " + weeklyData.dates[6];
     $("weeklyNext").disabled = weeklyWeek >= 0;
     $("weeklyPrev").disabled = weeklyWeek <= -11;
+    if ($("weeklyReason")) $("weeklyReason").value = weeklyReasonFor(weeklyData.dates[0]);
     var label = weeklyWeek === 0 ? "本周" : (Math.abs(weeklyWeek) + " 周前");
     var rv = weeklyReviewData();
     $("weeklyHint").textContent = label + " · 完成 " + (rv ? rv.doneCount : weeklyData.done) + " 件 · 有记录 " +
       (rv ? rv.activeDays : weeklyData.dayCounts.filter(function (c) { return c > 0; }).length) + " 天 · 休息/充电 " +
-      (rv ? rv.restCount : 0) + " 件 · 下方是复盘速览，可输入遮挡词后保存图片";
+      (rv ? rv.restCount : 0) + " 件 · 图片可切手账体 / 数据版；下方复盘速览，可输入遮挡词后保存图片";
+    syncWeeklyModeUI();
     drawWeekly();
     renderWeeklyReview();
   }
@@ -13260,6 +13643,16 @@ window.addEventListener("error", function (event) {
     $("weeklyMask").addEventListener("input", function () {
       localStorage.setItem("tj_weekly_mask", this.value);
       drawWeekly();
+    });
+    if ($("weeklyReason")) $("weeklyReason").addEventListener("input", function () {
+      if (!weeklyData) return;
+      try { localStorage.setItem(weeklyReasonKey(weeklyData.dates[0]), this.value.trim()); } catch (err) {}
+      drawWeekly();
+    });
+    if ($("weeklyMode")) $("weeklyMode").addEventListener("click", function (event) {
+      var btn = event.target.closest("button[data-wmode]");
+      if (!btn) return;
+      setWeeklyMode(btn.dataset.wmode);
     });
     if (navigator.canShare && $("weeklyShare")) {
       $("weeklyShare").hidden = false;
@@ -13316,6 +13709,10 @@ window.addEventListener("error", function (event) {
       lines.push("  休息 / 充电：" + rv.restCount + " 件" + (rv.restCount > 0
         ? "（休息也算数）"
         : "（散步、看综艺、早睡也算一件）"));
+      if (rv.leavesInWeek > 0) lines.push("  假条：这周用了 " + rv.leavesInWeek + " 天休息日（只衔接，不算断签）");
+      if (rv.moodDays > 0) lines.push("  心情：" + rv.moodList.map(function (m) { return m.mood + " " + m.count + " 天"; }).join("、"));
+      var weeklyWhy = weeklyReasonFor(w.dates[0]).trim();
+      if (weeklyWhy) lines.push("  这周想留下的理由：" + maskLine(weeklyWhy));
       if (rv.byTask.length) lines.push("  专注最多：" + rv.byTask.slice(0, 3).map(function (t) {
         return "《" + maskLine(t.title) + "》" + focusMinShort(t.sec);
       }).join("、"));
@@ -13345,13 +13742,13 @@ window.addEventListener("error", function (event) {
       title: "导出周报图片前，再确认一次",
       lead: "先把要带出去的内容看一遍；这张图片会保存到本地，不会上传服务器。",
       items: [
-        "图片：" + weeklyData.dates[0] + " ～ " + weeklyData.dates[6] + " · 720×960 周报卡片",
-        "包含：完成数、7 日节奏、关键词、复盘摘录（如有）",
+        "图片：" + weeklyData.dates[0] + " ～ " + weeklyData.dates[6] + " · 720×960 · " + (weeklyMode === "story" ? "手账体（叙事）" : "数据版"),
+        "包含：" + (weeklyMode === "story" ? "完成数、节奏、休息/假条、复盘摘录（如有）、你写的理由（如有）" : "完成数、7 日节奏、关键词、复盘摘录（如有）"),
         "不含：任务标题明细、账号名、定位、照片附件",
         "遮挡词：" + (mask ? "已填「" + mask + "」" : "未填（如需遮挡请先填写）")
       ],
       risks: [
-        "复盘摘录会写进图片：请确认遮挡词已经覆盖不想露出的名字 / 公司 / 学校等；系统不会自动识别照片或背景。",
+        "复盘摘录或你写的理由可能写进图片：请确认遮挡词已经覆盖不想露出的名字 / 公司 / 学校等；系统不会自动识别照片或背景。",
         "图片保存后可被转发，发出去后无法撤回。"
       ],
       agreeText: "我看过周报内容，确认遮挡已足够、没有不想公开的信息",
@@ -13383,13 +13780,13 @@ window.addEventListener("error", function (event) {
       lead: "会逐周生成 " + n + " 张干净的周报图片，打包成一个 ZIP 下载（不上传服务器）。",
       items: [
         "范围：最近 " + n + " 周（含本周，每周一张）",
-        "尺寸：720×960 PNG · 不含任务标题、账号名、定位、照片附件",
-        "复盘摘录：" + (safe ? "已选择「批量不含复盘原文」（更安全）" : "会包含复盘摘录；当前遮挡词：" + (mask || "未填")),
+        "尺寸与样式：720×960 PNG · " + (weeklyMode === "story" ? "手账体（叙事）" : "数据版") + " · 不含任务标题、账号名、定位、照片附件",
+        "复盘摘录：" + (safe ? "已选择「批量不含复盘原文」（更安全）" : "会包含复盘摘录；当前遮挡词：" + (mask || "未填")) + (weeklyMode === "story" && !safe ? "；手账体里的理由也会一并带上" : ""),
         "打包：ZIP 下载到本机"
       ],
       risks: safe
-        ? ["批量导出为简化版，仅统计、节奏、关键词；仍建议核对关键词没有暴露不想公开的信息。"]
-        : ["复盘摘录会写进每张图片；请确认遮挡词足够，或勾选「批量不含复盘原文」。", "ZIP 里的图片可被转发，发出去后无法撤回。"],
+        ? ["批量导出为简化版，仅保留手账体叙述/统计、节奏与关键词；仍建议核对关键词与叙述没有暴露不想公开的信息。"]
+        : ["复盘摘录（以及手账体里的理由）会写进每张图片；请确认遮挡词足够，或勾选「批量不含复盘原文」。", "ZIP 里的图片可被转发，发出去后无法撤回。"],
       agreeText: "我确认这 " + n + " 张周报可以导出",
       goText: "确认导出 ZIP"
     }, function () {
