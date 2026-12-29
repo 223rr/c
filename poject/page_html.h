@@ -10735,15 +10735,28 @@ window.addEventListener("error", function (event) {
       parts.push('<circle cx="120" cy="166" r="9" fill="none" stroke="#D8BFA6" stroke-width="1.6" stroke-dasharray="3 4"/>');
     } else {
       var bigLeaves = info.leaves >= 4;
+      var flowerStems = [];
+      if (n >= 3) {
+        var fsx = bigLeaves ? 105 : 111;
+        var fsy = bigLeaves ? 157 : 152;
+        flowerStems.push('<path d="M' + fsx + ' ' + fsy + ' C ' + (fsx - 11) + ' ' + (fsy - 8) + ' 88 128 82 104" stroke-width="2.2"/>');
+        flowerStems.push('<path d="M82 104 C 76 92 72 80 70 72" stroke-width="1.9"/>');
+        flowerStems.push('<path d="M82 104 C 73 100 63 96 55 92" stroke-width="1.9"/>');
+        flowerStems.push('<path d="M82 104 C 81 100 80 95 79 91" stroke-width="1.9"/>');
+      }
+      if (info.flowers >= 4) flowerStems.push('<path d="M107 168 C 88 161 62 147 38 130" stroke-width="2.2"/>');
+      if (info.flowers >= 5) flowerStems.push('<path d="M117 90 C 112 76 103 59 91 46" stroke-width="2.2"/>');
+      if (info.flowers >= 3) flowerStems.push('<path d="M187 100 C 188 78 186 56 188 38" stroke-width="1.9"/>');
+      if (flowerStems.length) parts.push('<g fill="none" stroke="#7E9064" stroke-linecap="round">' + flowerStems.join("") + '</g>');
       parts.push('<use href="#pf-leaf-01" x="' + (bigLeaves ? 48 : 64) + '" y="' + (bigLeaves ? 66 : 78) + '" width="' + (bigLeaves ? 112 : 92) + '" height="' + (bigLeaves ? 112 : 92) + '" opacity=".95"/>');
       if (info.leaves >= 2) parts.push('<use href="#pf-leaf-01" x="126" y="88" width="' + (info.leaves >= 5 ? 78 : 66) + '" height="' + (info.leaves >= 5 ? 78 : 66) + '" opacity=".9" transform="rotate(10 160 126)"/>');
       if (n >= 3) parts.push('<use href="#pf-flower-03" x="34" y="54" width="64" height="64"/>');
       if (n >= 9) parts.push('<use href="#pf-flower-02" x="148" y="38" width="76" height="76"/>');
       if (info.flowers >= 1) parts.push('<use href="#pf-flower-01" x="76" y="52" width="94" height="94"/>');
       if (info.flowers >= 2) parts.push('<use href="#pf-flower-04" x="130" y="86" width="76" height="76"/>');
-      if (info.flowers >= 3) parts.push('<use href="#pf-flower-03" x="158" y="18" width="54" height="54" opacity=".9"/>');
+      if (info.flowers >= 3) parts.push('<use href="#pf-flower-03" x="158" y="22" width="54" height="54" opacity=".9"/>');
       if (info.flowers >= 4) parts.push('<use href="#pf-flower-01" x="10" y="100" width="54" height="54" opacity=".95"/>');
-      if (info.flowers >= 5) parts.push('<use href="#pf-flower-04" x="24" y="54" width="52" height="52" opacity=".88"/>');
+      if (info.flowers >= 5) parts.push('<use href="#pf-flower-04" x="63" y="18" width="54" height="54" opacity=".88"/>');
     }
     parts.push('</g>');
     parts.push('<rect x="80" y="180" width="80" height="12" rx="4" fill="rgba(238,219,148,.82)" transform="rotate(-2 120 186)"/>');

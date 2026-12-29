@@ -95,6 +95,10 @@ const testCode = `  function ok(name, cond) { results.push((cond ? "ok   " : "FA
     ok("growth is monotonic: leaves and flowers never shrink", nkMono);
     var nkSvg0 = nookPlantSvg(p0), nkSvg25 = nookPlantSvg(p25);
     ok("plant composition uses paper-flower SVG components", nkSvg0.indexOf("<svg") === 0 && nkSvg0.indexOf("pf-leaf-01") >= 0 && nkSvg25.indexOf("pf-flower-01") >= 0 && nkSvg25.indexOf("pf-flower-03") >= 0 && nkSvg25.indexOf("pf-flower-02") >= 0 && nkSvg25.indexOf("plant-sway") >= 0 && nkSvg25.indexOf("慢慢长") >= 0);
+    var nkSvg5 = nookPlantSvg(plantInfo(5)), nkSvg125 = nookPlantSvg(p125);
+    ok("small blossoms sit on a left stem branch, not floating", nkSvg5.indexOf('M111 152 C 100 144 88 128 82 104') >= 0 && nkSvg5.indexOf('M82 104 C 76 92 72 80 70 72') >= 0 && nkSvg5.indexOf('M82 104 C 73 100 63 96 55 92') >= 0 && nkSvg5.indexOf('M82 104 C 81 100 80 95 79 91') >= 0 && nkSvg5.indexOf('stroke="#7E9064"') > 0 && nkSvg5.indexOf('stroke="#7E9064"') < nkSvg5.indexOf("pf-flower-03"));
+    ok("larger plant moves the flower branch anchor with its bigger leaves", nookPlantSvg(plantInfo(9)).indexOf('M105 157 C 94 149 88 128 82 104') >= 0);
+    ok("bouquet flowers each have stems and layered blooms moved inward", nkSvg125.indexOf('M107 168 C 88 161 62 147 38 130') >= 0 && nkSvg125.indexOf('M117 90 C 112 76 103 59 91 46') >= 0 && nkSvg125.indexOf('M187 100 C 188 78 186 56 188 38') >= 0 && nkSvg125.indexOf('<use href="#pf-flower-04" x="63" y="18" width="54" height="54"') >= 0 && nkSvg125.indexOf('<use href="#pf-flower-03" x="158" y="22" width="54" height="54"') >= 0 && nkSvg125.indexOf('<use href="#pf-flower-01" x="10" y="100" width="54" height="54"') >= 0);
 
     // ===== 2) 今日一页：有记录/留白都收得下 =====
     localStorage.removeItem("tj_daypages");
