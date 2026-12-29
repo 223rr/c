@@ -621,3 +621,27 @@
 - 全套回归：`check-calendar` 41、`check-editing` 49、`check-sharing` 37、`check-style` 39、`check-resilience` 39、`check-scenarios` 69、`check-gentle` 50、`check-nook` 23、`check-cards` 33、`check-ui`、语法、构建全绿。
 - 线上验证：`app.js?v=b18784da3431e34d`、`app.css?v=38a0b5cd6dcdf658`；登录后页面有 5 个 `pf-*` symbol、`weekPlanModal/openWeekPlan/menuWeekPlan/weeklyPlanBtn/data-wmode="summary"`；`app.js` 含 `drawWeeklySummary/weeklySummaryItems/buildWeekPlan/renderWeekPlan/openWeekPlan/nookPickTask` 与「本周手账摘要」「保持节奏，慢慢来」「任务手账卡 · 今日一页」「复盘卡」；CSS 含 `.pf-icon/.task-card/.wr-card/.rc-row/.weekplan-modal/.wp-headrow/.wp-cell.today/.wp-chip.rest`；`/plans` 新文案生效；接口添加任务正常；`smoke` 通过；账号清回 8。
 **已知限制**：无真实浏览器/截图，纸花造型、卡片排版与 canvas 字体换行只通过 DOM 桩/假 canvas/线上资源标记验证，未做像素级视觉走查；周计划卡按自然周（周一–周日）而非周报的滚动 7 天；周计划卡不做图片导出，也没有具体时间槽/拖拽排期；周计划卡中周期任务只在完成当天出现，不预测未来重复；导出分享卡的条目来自标签/统计而非任务标题（隐私取舍），若想展示具体任务可在之后加开关；摘要卡仍使用本机保存的「理由」；设计稿里的装饰花束在 canvas 中由手绘路径近似（DOM 侧用 SVG 组件），并非逐像素复刻；既有 `dsh-session-manager` 未提交改动与本轮无关，未动。
+
+### 分享弹窗按钮不可见与临时链接换行的修复（2026-12-30，已上线）
+用户反馈分享弹窗第 4 步“页面显示错误”：临时链接区的「生成临时链接」、发布后的「标记已发布 / 清空草稿 / 记心情」、底部的「上一步」都像白字压在米白底上看不见；同时“临时链接”下拉框占满整行，把「生成临时链接」挤到下一行。
+**根因**
+- 样式层叠：通用 `.modal button`（元素+类，特异性 0,1,1）把弹窗内所有按钮设成奶白字 `#fff8ea`、红底、无边框、5px 圆角。`.sh-btn.ghost` 虽然后来用 0,2,0 把背景改回米白 `#FFFDF7`，但没有声明文字颜色；`.sh-btn` 的 `color: var(--ink)`（0,1,0）又输给 `.modal button`，最终成为白字白底。其它单类按钮 `.sh-help / .sh-step / .sh-step.on / .sh-type / .sh-type.on / .sh-priv-opt / .sh-priv-opt.on / .sh-mini / .sh-quick / .sh-buddy` 也被同一规则覆盖成红底/白字或错位。
+- 布局：全局 `select { width: 100% }` 在桌面把 `.sh-temp-row` 里的有效期下拉撑满整行；原来唯一的 `.sh-temp-row select { flex: 1 1 auto }` 写在 `@media (max-width: 640px)` 里，桌面不生效，于是 flex 容器把按钮折到下一行。
+- 连带：`.sh-mood` 使用 `align-items: stretch`，按钮恢复自适应宽度后被纵向拉高到与 textarea 同高（130px），需要单独 `align-self: flex-start`。
+**修复**
+- 保留通用 `.modal button` 不动（其它弹窗仍依赖它），在样式末尾新增完整的 `.sh-modal` 按钮作用域覆盖块：`.sh-modal .sh-help/.sh-step/.sh-step.on/.sh-type/.sh-type.on/.sh-priv-opt/.sh-priv-opt.on/.sh-mini/.sh-quick/.sh-btn`（含 primary/blue/green/ghost/danger/block/disabled/hidden）与 `.sh-buddy/.sh-buddy.on`，恢复分享弹窗自己的字号、字距、边框、圆角、底色和文字颜色；`.sh-modal .sh-btn.ghost` 明确 `color: var(--ink)`，hover 红字红边；`.sh-link-item button` 重置字距（链接条目里的复制/收回按钮沿用原有样式）。
+- 基础 `.sh-btn.ghost` 同步补 `color: var(--ink)` 与 hover；`.sh-help` 补 `font: inherit; padding: 0; inline-flex 居中`。
+- `.sh-temp-row select` 的基础规则补 `flex: 1 1 0; width: auto; min-width: 0; max-width: 100%;`，桌面/手机都能与按钮同一行；`@media (max-width: 640px)` 内同步为相同声明。
+- `.sh-modal .sh-mood .sh-btn` 增加 `align-self: flex-start`，「记心情」不再被拉伸。
+- 顺手给桌角弹窗按钮加 `.nook-actions .tape-btn` 作用域（不依赖通用 `.modal button` 的红底样式；`.primary` 仍优先），避免同类覆盖。
+**真实浏览器验证**
+- 用本机 Edge 159（`msedge --headless=new` + CDP）在 1425×1218 桌面视口登录并打开分享手账，点到第 4 步；读取 `getComputedStyle` 与 `getBoundingClientRect`，并保存截图目检。
+- 5 个原本看不见的 ghost 按钮（`#shMakeLink`、`#shMarkPosted`、`#shClearDraft`、`#shSaveMood`、`#shPrev`）实测均为：文字 `rgb(47, 39, 32)`、底 `rgb(255, 253, 247)`、边框 `1px solid rgb(201, 185, 154)`、圆角 8px、可见；高度 43/43/43/37/43（「记心情」由 130 → 37）。主按钮 `#shNext` 仍为红底奶白字。
+- 布局实测：`#shTtl` 宽 680、top 361；`#shMakeLink` 宽 108、top 357、left 996；`sameRow = true`，按钮回到下拉框右侧。
+- 步骤条非当前步为透明底灰字、当前第 4 步为红字淡红底；`.sh-type`、`.sh-priv-opt` 在第 4 步隐藏，计算样式颜色已恢复正常（rect 为 0）。
+- 最终线上资源：`app.css?v=ba8e6dfc7856ccf4`；JS 未改，仍为 `app.js?v=b18784da3431e34d`。
+**测试**
+- `dist/check-cards.js` 增加 3 条静态断言（33 → 36）：ghost 深色字+纸边框；桌面基础 select flex/width 与 mood 按钮对齐；通用 `.modal button` 仍在且 `.sh-modal` 有对应覆盖，防止回归。
+- 全套：check-calendar 41、check-editing 49、check-sharing 37、check-style 39、check-resilience 39、check-scenarios 69、check-gentle 50、check-nook 23、check-cards 36、check-ui、语法、构建全绿。
+- 测试账号 `scn9` 与浏览器 profile、临时脚本/截图已清理；线上账号回到 8 个（sessions 25、测试目录 0）。
+**已知限制**：视觉走查只覆盖桌面 1425×1218 的分享弹窗第 4 步；第 1–3 步、移动端宽度及其他弹窗未逐屏截图检查（其它步骤共用同一组作用域样式，移动端共用同一基础 select 规则）。通用 `.modal button` 的历史写法未重构，本轮只保证分享弹窗与桌角按钮；`dsh-session-manager` 未提交改动与本轮无关，未动。未 push。

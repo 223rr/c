@@ -3674,7 +3674,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .sh-head { display: flex; align-items: flex-start; gap: 10px; }
   .sh-head h2 { margin: 0 0 2px; }
   .sh-head .hint { margin: 0; }
-  .sh-help { margin-left: auto; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: #FFFDF7; color: var(--ink-soft); cursor: pointer; font-weight: 700; flex: 0 0 auto; }
+  .sh-help { margin-left: auto; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: #FFFDF7; color: var(--ink-soft); cursor: pointer; font: inherit; font-weight: 700; padding: 0; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
   .sh-steps { display: flex; gap: 6px; margin: 12px 0 14px; overflow-x: auto; padding-bottom: 2px; }
   .sh-step { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 12.5px; color: var(--ink-muted); background: transparent; border: 1px solid transparent; border-radius: 999px; padding: 5px 10px; cursor: pointer; white-space: nowrap; }
   .sh-step i { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 800; background: #F2E9D6; color: var(--ink-soft); }
@@ -3767,7 +3767,8 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .sh-btn.primary { background: var(--red); color: #FFF7EC; border-color: var(--red-deep); font-weight: 700; }
   .sh-btn.blue { background: var(--blue); color: #FFF7EC; border-color: #26374a; font-weight: 700; }
   .sh-btn.green { background: var(--green); color: #FFF7EC; border-color: #55643F; font-weight: 700; }
-  .sh-btn.ghost { background: #FFFDF7; }
+  .sh-btn.ghost { background: #FFFDF7; color: var(--ink); }
+  .sh-btn.ghost:hover { color: var(--red); border-color: var(--red); }
   .sh-btn:active { transform: translate(1px, 1px); box-shadow: none; }
   .sh-btn:disabled { opacity: .6; cursor: default; }
   .sh-btn[hidden] { display: none; }
@@ -4194,7 +4195,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .sh-temp { margin-top: 14px; padding-top: 10px; border-top: 1px dashed #E0D2B4; }
   .sh-temp .hint { font-size: 12px; margin: 4px 0 6px; }
   .sh-temp-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .sh-temp-row select { font: inherit; font-size: 12.5px; color: #5c503f; background: #FFFDF7; border: 1px solid #D9CDB4; border-radius: 8px; padding: 6px 8px; }
+  .sh-temp-row select { font: inherit; font-size: 12.5px; color: #5c503f; background: #FFFDF7; border: 1px solid #D9CDB4; border-radius: 8px; padding: 6px 8px; flex: 1 1 0; width: auto; min-width: 0; max-width: 100%; }
   .sh-link-box { margin-top: 8px; padding: 8px 10px; border: 1px dashed #D8C9A8; border-radius: 9px; background: #FBF6EA; }
   .sh-link-box[hidden] { display: none; }
   .sh-link-box input { width: 100%; box-sizing: border-box; font: inherit; font-size: 12px; color: #463a2c; background: #FFFDF7; border: 1px solid #E3D6BA; border-radius: 7px; padding: 6px 8px; margin-bottom: 6px; }
@@ -4212,7 +4213,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .report-export-row .re-label { font-size: 11.5px; color: var(--ink-muted); letter-spacing: .08em; }
   .report-export-row .tape-btn { font-size: 12px; padding: 4px 10px; }
   @media (max-width: 640px) {
-    .sh-temp-row select { flex: 1 1 auto; }
+  .sh-temp-row select { flex: 1 1 0; width: auto; min-width: 0; max-width: 100%; }
     .report-export-row .tape-btn { font-size: 11.5px; }
   }
 
@@ -4496,6 +4497,7 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
   .plant-chips .pc b { color: #b26e5b; }
   .plant-next { background: #fbf1e8; border-color: #ecd6c8; color: #83695a; }
   .nook-actions .tape-btn.primary { background: #d99887; border-color: #c98674; color: #fffaf4; }
+  .nook-actions .tape-btn { font: inherit; font-size: 12.5px; letter-spacing: normal; color: var(--ink); background: #FFFDF7; border: 1px solid #D9CDB4; border-radius: 999px; padding: 6px 14px; cursor: pointer; box-shadow: 2px 2px 0 rgba(47, 39, 32, .12); }
   .nook-foot { color: #9a8376; }
   .task-card { position: relative; background: #fefbf6; border: 1px solid #eadacf; border-radius: 20px; padding: 15px 15px 11px; box-shadow: 0 14px 30px -22px rgba(120, 80, 60, .45); overflow: hidden; }
   .task-card::before { content: ""; position: absolute; inset: 7px; border: 1px solid rgba(214, 176, 160, .22); border-radius: 14px; pointer-events: none; }
@@ -4555,6 +4557,67 @@ const char kIndexHtml[] = R"HTML(<!DOCTYPE html>
     .tc-date { width: 56px; height: 56px; }
     .tc-title { font-size: 16px; }
   }
+
+  /* ================= 分享弹窗按钮作用域：不被通用 .modal button 红按钮样式覆盖 ================= */
+  .sh-modal .sh-help {
+    margin-left: auto; width: 30px; height: 30px; border-radius: 50%;
+    border: 1px solid var(--line); background: #FFFDF7; color: var(--ink-soft);
+    cursor: pointer; font: inherit; font-weight: 700; padding: 0; letter-spacing: normal;
+    display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  }
+  .sh-modal .sh-step {
+    display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 12.5px;
+    color: var(--ink-muted); background: transparent; border: 1px solid transparent;
+    border-radius: 999px; padding: 5px 10px; cursor: pointer; white-space: nowrap; letter-spacing: normal;
+  }
+  .sh-modal .sh-step.on { color: var(--red); background: var(--red-wash); border-color: rgba(var(--red-rgb), .3); }
+  .sh-modal .sh-type {
+    position: relative; text-align: left; font: inherit; letter-spacing: normal;
+    background: #FFFDF7; border: 1.5px solid var(--line); border-radius: 12px;
+    padding: 12px 12px 11px; cursor: pointer; color: var(--ink);
+    box-shadow: 2px 2px 0 rgba(47, 39, 32, .08);
+  }
+  .sh-modal .sh-type.on { border-color: var(--red); background: #FFF9EF; box-shadow: 2px 2px 0 rgba(168, 58, 42, .18); }
+  .sh-modal .sh-priv-opt {
+    text-align: left; font: inherit; display: block; width: 100%;
+    background: #FFFDF7; border: 1.5px solid var(--line); border-radius: 10px;
+    padding: 9px 12px; cursor: pointer; color: var(--ink); letter-spacing: normal;
+  }
+  .sh-modal .sh-priv-opt.on { border-color: var(--red); background: #FFF9EF; box-shadow: 2px 2px 0 rgba(168, 58, 42, .14); }
+  .sh-modal .sh-mini {
+    font: inherit; font-size: 12px; color: var(--red-deep); background: #FFFDF7;
+    border: 1px solid #E0C9B6; border-radius: 8px; padding: 6px 12px; cursor: pointer;
+    box-shadow: 2px 2px 0 rgba(47, 39, 32, .10); letter-spacing: normal;
+  }
+  .sh-modal .sh-mini:disabled { opacity: .55; cursor: default; }
+  .sh-modal .sh-quick {
+    display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left;
+    font: inherit; background: #FBF3E2; border: 1px dashed #DFCBA4; border-radius: 10px;
+    padding: 10px 12px; cursor: pointer; color: var(--ink); margin-top: 4px; letter-spacing: normal;
+  }
+  .sh-modal .sh-btn {
+    font: inherit; font-size: 13px; letter-spacing: normal; border-radius: 8px; padding: 8px 14px;
+    cursor: pointer; border: 1px solid #C9B99A; background: #FFFDF7; color: var(--ink);
+    box-shadow: 2px 2px 0 rgba(47, 39, 32, .12); display: inline-flex; align-items: center;
+    justify-content: center; text-decoration: none;
+  }
+  .sh-modal .sh-btn.primary { background: var(--red); color: #FFF7EC; border-color: var(--red-deep); font-weight: 700; }
+  .sh-modal .sh-btn.blue { background: var(--blue); color: #FFF7EC; border-color: #26374a; font-weight: 700; }
+  .sh-modal .sh-btn.green { background: var(--green); color: #FFF7EC; border-color: #55643F; font-weight: 700; }
+  .sh-modal .sh-btn.ghost { background: #FFFDF7; color: var(--ink); }
+  .sh-modal .sh-btn.ghost:hover { color: var(--red); border-color: var(--red); }
+  .sh-modal .sh-btn.danger { color: #9a4a35; border-color: #E3C4B6; }
+  .sh-modal .sh-btn.block { width: 100%; }
+  .sh-modal .sh-btn:disabled { opacity: .6; cursor: default; }
+  .sh-modal .sh-btn[hidden] { display: none; }
+  .sh-modal .sh-buddy {
+    display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 12.5px;
+    color: var(--ink-soft); background: #FBF3E2; border: 1px solid #E6DCC2;
+    border-radius: 999px; padding: 4px 10px 4px 4px; cursor: pointer; letter-spacing: normal;
+  }
+  .sh-modal .sh-buddy.on { background: var(--red-wash); border-color: var(--red); color: var(--red-deep); font-weight: 700; }
+  .sh-modal .sh-link-item button { letter-spacing: normal; }
+  .sh-modal .sh-mood .sh-btn { flex: 0 0 auto; font-size: 12px; padding: 6px 12px; align-self: flex-start; }
 </style>
 </head>
 <body>
