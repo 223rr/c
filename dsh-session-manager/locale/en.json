@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Session manager",
-    "description": "Lists every saved session from a left sidebar entry and permanently deletes the ones you pick."
+    "description": "Lists saved sessions in a left sidebar panel. Sort or filter them, show child sessions, select several, and permanently delete them through DSH's session service."
   }
 }

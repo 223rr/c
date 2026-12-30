@@ -1,8 +1,8 @@
 {
   "name": "dsh-session-manager",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "Lists saved sessions from a left sidebar entry and permanently deletes the ones you pick.",
+  "description": "Lists saved sessions from a left sidebar entry, with sorting, child-session toggle, batch selection and permanent deletion through DSH's session service.",
   "type": "module",
   "icon": "icon.svg",
   "exports": {
